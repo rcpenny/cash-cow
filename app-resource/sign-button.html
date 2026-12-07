@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CASH COW · 签收按钮组件规范</title>
+  <style>
+    :root {
+      --ink: #18181b;
+      --brand-red: #dc2e24;
+      --brand-navy: #1b4b84;
+      --green: #43a047;
+      --green-soft: rgba(67, 160, 71, 0.13);
+      --spring: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      background: #f8f7f4;
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1.5px solid rgba(24, 24, 27, 0.1);
+      border-radius: 20px;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .row {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    /* === CASH COW 签收按钮核心样式（可直接复用至 WXSS / CSS） === */
+    .sign-btn {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      background: var(--brand-red);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--brand-navy);
+      transition: all 0.2s var(--spring);
+      white-space: nowrap;
+    }
+
+    .sign-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 var(--brand-navy);
+    }
+
+    .sign-btn.signed {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: #15803d;
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div style="font-size:12px;color:#71717a;font-weight:600;">CASH COW · 签收按钮组件（点击切换状态）</div>
+    <div class="row">
+      <button class="sign-btn" id="demoBtn">签收</button>
+      <button class="sign-btn signed" type="button">✓ 已签收</button>
+    </div>
+  </div>
+  <script>
+    const btn = document.getElementById('demoBtn');
+    btn.addEventListener('click', () => {
+      const signed = btn.classList.toggle('signed');
+      btn.textContent = signed ? '✓ 已签收' : '签收';
+    });
+  </script>
+</body>
+</html>
