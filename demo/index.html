@@ -4,16 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CASH COW · 你的个人控股集团</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css?v=20261209f" />
 </head>
 <body>
-  <!-- 桌面端外框控制条（方便在手机小程序视角 / 宽屏视角切换） -->
+  <!-- 桌面端外框控制条 -->
   <div class="preview-toolbar">
     <div class="preview-brand">
       <span class="dot-live"></span>
       <span>CASH COW · 微信小程序交互原型</span>
     </div>
-    <div class="preview-hint">提示：点击任意实业卡片进入「沉浸式逛厂房」，支持拖动滑块实时模拟加仓</div>
+    <div class="preview-hint">点击任意盲盒公仔巡视自家实业 · 支持拖动排序与模拟加仓</div>
   </div>
 
   <!-- 居中模拟 iPhone / 微信小程序容器 -->
@@ -38,7 +44,7 @@
           <!-- 极简清爽 × CASH COW 复古手绘风 Hero 资产卡片 -->
           <div class="hero-card">
             <div class="hero-top-row">
-              <span class="hero-label">2025 穿透年度现金分红</span>
+              <span class="hero-label">今年落袋</span>
               <button class="noise-pill active" id="noisePill">
                 <span class="noise-dot"></span>
                 <span id="noisePillText">已屏蔽市场先生</span>
@@ -48,36 +54,36 @@
             <div class="hero-main-split">
               <div>
                 <div class="hero-amount" id="heroDividend">¥115,659</div>
-                <div class="hero-monthly" id="heroMonthly">月均被动现金流 ¥9,638</div>
+                <div class="hero-monthly" id="heroMonthly">平均每月自动入账 ¥9,638</div>
               </div>
-              <img class="hero-mascot" src="./assets/cash-cow-emblem.jpg" alt="CASH COW" />
+              <img class="hero-mascot" src="./assets/cash-cow-emblem.png" alt="CASH COW" />
             </div>
 
             <div class="noise-toast hidden" id="noiseToast">
-              市场先生今天情绪报价 -0.42%，但你展柜里的 71 瓶飞天茅台与 28 台空调产能丝毫未变。
+              市场先生今天在门外喊价 -0.42%，但你酒厂里的 71 瓶飞天茅台和 28 台空调照常出货。
             </div>
 
             <div class="hero-stats-row">
               <div class="hero-stat">
-                <span class="stat-k">穿透总营收</span>
-                <strong class="stat-v" id="heroRevenue">¥55.8万</strong>
+                <span class="stat-k">旗下酒厂</span>
+                <strong class="stat-v" id="heroWineries">2 座</strong>
               </div>
               <div class="stat-divider"></div>
               <div class="hero-stat">
-                <span class="stat-k">穿透净利润</span>
-                <strong class="stat-v" id="heroProfit">¥17.7万</strong>
+                <span class="stat-k">旗下银行</span>
+                <strong class="stat-v" id="heroBanks">1 家</strong>
               </div>
               <div class="stat-divider"></div>
               <div class="hero-stat">
-                <span class="stat-k">专属运转</span>
-                <strong class="stat-v" id="heroSeconds">94.5秒</strong>
+                <span class="stat-k">家电科技</span>
+                <strong class="stat-v" id="heroTech">1 家</strong>
               </div>
             </div>
           </div>
 
-          <!-- 我的实业盲盒展示柜 / 清单切换 -->
+          <!-- 我的公司展柜 / 清单切换 -->
           <div class="section-bar">
-            <h2 class="section-h2">实业收藏柜</h2>
+            <h2 class="section-h2">我的公司展柜</h2>
             <div class="view-switch" role="group" aria-label="视图切换">
               <button class="switch-btn active" id="modeMapBtn">盲盒架</button>
               <button class="switch-btn" id="modeListBtn">清单</button>
@@ -91,7 +97,7 @@
               <span class="cabinet-drag-hint">可拖动排序</span>
             </div>
             <div class="blindbox-grid" id="estateMapViewport"></div>
-            <div class="map-caption">拖动展格自由摆放位置 · 点击任意展格逛厂房</div>
+            <div class="map-caption">拖动展格自由摆放 · 点击任意公仔巡视自家企业</div>
           </div>
 
           <!-- 清单视图（可一键切换） -->
@@ -114,15 +120,15 @@
               <div class="ring-center" id="treasuryPct">0%</div>
             </div>
             <div>
-              <div class="hero-label">年度利润上缴进度</div>
+              <div class="hero-label">今年已落袋进度</div>
               <div class="treasury-big" id="treasurySignedText">¥0</div>
-              <div class="hero-monthly" id="treasuryTotalText">全年预计上缴 ¥115,659</div>
+              <div class="hero-monthly" id="treasuryTotalText">旗下企业今年预计上缴 ¥115,659</div>
             </div>
           </div>
 
           <div class="section-bar">
-            <h2 class="section-h2">子公司派息支票</h2>
-            <span class="section-meta">点击即可签收入账</span>
+            <h2 class="section-h2">旗下企业上缴单</h2>
+            <span class="section-meta">点击即可签收落袋</span>
           </div>
 
           <div class="check-list" id="checkList"></div>
@@ -157,19 +163,19 @@
             <rect x="3" y="5" width="18" height="14" rx="3"/>
             <path d="M3 10h18M7 15h4"/>
           </svg>
-          <span>收息</span>
+          <span>收钱</span>
         </button>
         <button class="tab-item" data-view="report" role="tab">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>
             <path d="M14 3v5h5M9 13h6M9 17h4"/>
           </svg>
-          <span>年报</span>
+          <span>述职</span>
         </button>
       </nav>
     </div>
   </div>
 
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=20261209e"></script>
 </body>
 </html>

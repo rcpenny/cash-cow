@@ -1,4 +1,5 @@
 import { COMPANIES, SECONDS_PER_YEAR } from './data.js';
+import { renderCollectibleToySVG, renderScenicDioramaSVG, SCENE_META } from './art.js?v=20261209';
 
 const DEFAULT_IDS = ['moutai', 'wuliangye', 'cmb', 'midea'];
 
@@ -42,140 +43,80 @@ function getList() {
   return state.order.map(computeCompany);
 }
 
-// 对齐 CASH COW 品牌画风：粗黑手绘描边 + 美式复古红/钴蓝/钞票绿平面插画
-function render3DMiniatureSVG(id) {
-  if (id === 'moutai') {
-    return `
-      <svg viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="26" y="144" width="168" height="8" rx="4" fill="#DC2E24" stroke="#18181B" stroke-width="3"/>
-        <path d="M44 144 V78 L110 46 L176 78 V144 Z" fill="#FFFFFF" stroke="#18181B" stroke-width="3.5" stroke-linejoin="round"/>
-        <path d="M32 82 L110 38 L188 82 L176 90 L110 52 L44 90 Z" fill="#1B4B84" stroke="#18181B" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M32 76 L110 32 L188 76 L176 84 L110 46 L44 84 Z" fill="#DC2E24" stroke="#18181B" stroke-width="3.5" stroke-linejoin="round"/>
-        <rect x="64" y="96" width="22" height="48" rx="5" fill="#FAF7F0" stroke="#18181B" stroke-width="3"/>
-        <rect x="64" y="106" width="22" height="12" fill="#DC2E24" stroke="#18181B" stroke-width="2.5"/>
-        <rect x="70" y="88" width="10" height="8" rx="2" fill="#DC2E24" stroke="#18181B" stroke-width="2.5"/>
-        <rect x="94" y="102" width="20" height="42" rx="5" fill="#FAF7F0" stroke="#18181B" stroke-width="3"/>
-        <rect x="94" y="111" width="20" height="11" fill="#DC2E24" stroke="#18181B" stroke-width="2.5"/>
-        <rect x="99" y="94" width="10" height="8" rx="2" fill="#DC2E24" stroke="#18181B" stroke-width="2.5"/>
-        <rect x="130" y="106" width="32" height="38" rx="8" fill="#E8F5E9" stroke="#18181B" stroke-width="3"/>
-        <rect x="136" y="92" width="14" height="20" rx="2" transform="rotate(-10 136 92)" fill="#4CAF50" stroke="#18181B" stroke-width="2.5"/>
-        <rect x="145" y="90" width="14" height="20" rx="2" transform="rotate(12 145 90)" fill="#66BB6A" stroke="#18181B" stroke-width="2.5"/>
-      </svg>
-    `;
-  }
-
-  if (id === 'wuliangye') {
-    return `
-      <svg viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="26" y="144" width="168" height="8" rx="4" fill="#DC2E24" stroke="#18181B" stroke-width="3"/>
-        <rect x="52" y="84" width="116" height="60" rx="4" fill="#FFFFFF" stroke="#18181B" stroke-width="3.5"/>
-        <path d="M36 86 L110 54 L184 86 Z" fill="#F59E0B" stroke="#18181B" stroke-width="3.5" stroke-linejoin="round"/>
-        <path d="M58 58 L110 28 L162 58 Z" fill="#DC2E24" stroke="#18181B" stroke-width="3.5" stroke-linejoin="round"/>
-        <circle cx="110" cy="24" r="6" fill="#FBBF24" stroke="#18181B" stroke-width="3"/>
-        <rect x="70" y="98" width="22" height="46" rx="6" fill="#E0F2FE" stroke="#18181B" stroke-width="3"/>
-        <rect x="70" y="118" width="22" height="14" fill="#DC2E24" stroke="#18181B" stroke-width="2.5"/>
-        <rect x="76" y="90" width="10" height="8" rx="2" fill="#F59E0B" stroke="#18181B" stroke-width="2.5"/>
-        <ellipse cx="132" cy="126" rx="22" ry="18" fill="#FEF3C7" stroke="#18181B" stroke-width="3"/>
-        <rect x="122" y="96" width="14" height="18" rx="2" transform="rotate(-8 122 96)" fill="#4CAF50" stroke="#18181B" stroke-width="2.5"/>
-        <rect x="131" y="94" width="14" height="18" rx="2" transform="rotate(10 131 94)" fill="#66BB6A" stroke="#18181B" stroke-width="2.5"/>
-      </svg>
-    `;
-  }
-
-  if (id === 'cmb') {
-    return `
-      <svg viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="26" y="144" width="168" height="8" rx="4" fill="#DC2E24" stroke="#18181B" stroke-width="3"/>
-        <rect x="50" y="56" width="120" height="88" rx="6" fill="#FFFFFF" stroke="#18181B" stroke-width="3.5"/>
-        <path d="M38 60 L110 24 L182 60 Z" fill="#1B4B84" stroke="#18181B" stroke-width="3.5" stroke-linejoin="round"/>
-        <circle cx="110" cy="44" r="7" fill="#DC2E24" stroke="#18181B" stroke-width="2.5"/>
-        <rect x="62" y="66" width="14" height="78" fill="#F4F4F5" stroke="#18181B" stroke-width="3"/>
-        <rect x="144" y="66" width="14" height="78" fill="#F4F4F5" stroke="#18181B" stroke-width="3"/>
-        <rect x="86" y="84" width="48" height="60" rx="8" fill="#FEF3C7" stroke="#18181B" stroke-width="3"/>
-        <circle cx="110" cy="112" r="14" fill="#FFFFFF" stroke="#18181B" stroke-width="3"/>
-        <rect x="98" y="68" width="14" height="18" rx="2" transform="rotate(-12 98 68)" fill="#4CAF50" stroke="#18181B" stroke-width="2.5"/>
-        <rect x="110" y="66" width="14" height="18" rx="2" transform="rotate(10 110 66)" fill="#66BB6A" stroke="#18181B" stroke-width="2.5"/>
-      </svg>
-    `;
-  }
-
-  return `
-    <svg viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="26" y="144" width="168" height="8" rx="4" fill="#DC2E24" stroke="#18181B" stroke-width="3"/>
-      <path d="M40 144 V72 L78 52 V72 L116 52 V72 L154 52 V72 H180 V144 Z" fill="#FFFFFF" stroke="#18181B" stroke-width="3.5" stroke-linejoin="round"/>
-      <rect x="40" y="72" width="140" height="16" fill="#1B4B84" stroke="#18181B" stroke-width="3"/>
-      <rect x="56" y="98" width="66" height="46" rx="8" fill="#F8FAFC" stroke="#18181B" stroke-width="3.2"/>
-      <g transform="translate(82,121)">
-        <circle cx="0" cy="0" r="15" fill="#E0F2FE" stroke="#18181B" stroke-width="2.8"/>
-        <path d="M-9,0 L9,0 M0,-9 L0,9" stroke="#1B4B84" stroke-width="3" stroke-linecap="round">
-          <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="2.6s" repeatCount="indefinite"/>
-        </path>
-      </g>
-      <line x1="106" y1="108" x2="114" y2="108" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="106" y1="116" x2="114" y2="116" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="106" y1="124" x2="114" y2="124" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
-      <rect x="134" y="108" width="32" height="36" rx="6" fill="#E8F5E9" stroke="#18181B" stroke-width="3"/>
-      <rect x="140" y="94" width="14" height="18" rx="2" transform="rotate(-10 140 94)" fill="#4CAF50" stroke="#18181B" stroke-width="2.5"/>
-      <rect x="150" y="92" width="14" height="18" rx="2" transform="rotate(10 150 92)" fill="#66BB6A" stroke="#18181B" stroke-width="2.5"/>
-    </svg>
-  `;
-}
-
-// 渲染极简「实业收藏柜」（默认 4 个免费槽位，只保留 NO.、Ticker、Icon、名字，支持拖动排序）
+// 渲染「横贯立体层板展架」实业收藏柜（方案一：去掉方框表格感，公仔直接站在立体层板上，支持拖动排序）
 function renderEstateMap(list) {
   const grid = document.getElementById('estateMapViewport');
+  grid.className = 'shelf-cabinet';
 
-  const ownedHTML = list
-    .map((c, idx) => {
-      const no = String(idx + 1).padStart(2, '0');
-      return `
-        <div class="cubby" draggable="true" data-cubby-id="${c.id}" data-open-sheet="${c.id}">
-          <div class="cubby-head">
-            <span class="cubby-no">NO.${no}</span>
-            <span class="cubby-ticker">${c.code}</span>
+  const ownedTiers = [];
+  for (let i = 0; i < list.length; i += 2) {
+    const a = list[i];
+    const b = list[i + 1];
+    const noA = String(i + 1).padStart(2, '0');
+    const noB = String(i + 2).padStart(2, '0');
+    ownedTiers.push(`
+      <div class="shelf-tier">
+        <div class="shelf-row">
+          <div class="shelf-spot" draggable="true" data-cubby-id="${a.id}" data-open-sheet="${a.id}">
+            ${renderCollectibleToySVG(a.id)}
           </div>
-          <div class="cubby-figure">
-            ${render3DMiniatureSVG(c.id)}
-          </div>
-          <div class="cubby-pedestal">
-            <div class="cubby-name">${c.name}</div>
+          ${
+            b
+              ? `<div class="shelf-spot" draggable="true" data-cubby-id="${b.id}" data-open-sheet="${b.id}">${renderCollectibleToySVG(b.id)}</div>`
+              : `<div class="shelf-empty-prop"><div class="mystery-box">＋</div><div class="stand-ring"></div></div>`
+          }
+        </div>
+        <div class="shelf-plank">
+          <div class="shelf-plank-top"></div>
+          <div class="shelf-plank-front">
+            <div class="shelf-plaque" data-open-sheet="${a.id}">
+              <span class="plaque-code">${a.code}</span>
+            </div>
+            ${
+              b
+                ? `<div class="shelf-plaque" data-open-sheet="${b.id}">
+                    <span class="plaque-code">${b.code}</span>
+                  </div>`
+                : `<div class="shelf-plaque dashed">
+                    <span class="plaque-code muted">EMPTY</span>
+                  </div>`
+            }
           </div>
         </div>
-      `;
-    })
-    .join('');
+      </div>
+    `);
+  }
 
-  const extraSlotsHTML = `
-    <div class="cubby empty" title="空置展格">
-      <div class="cubby-head">
-        <span class="cubby-no">NO.05</span>
-        <span class="cubby-ticker">EMPTY</span>
+  const extraTier = `
+    <div class="shelf-tier">
+      <div class="shelf-row">
+        <div class="shelf-empty-prop" title="空置展格">
+          <div class="mystery-box">＋</div>
+          <div class="stand-ring"></div>
+        </div>
+        <div class="shelf-empty-prop" title="待解锁槽位">
+          <div class="mystery-box locked">🔒</div>
+          <div class="stand-ring"></div>
+        </div>
       </div>
-      <div class="cubby-empty-slot">
-        <div class="cubby-plus">＋</div>
-      </div>
-      <div class="cubby-pedestal" style="background:transparent;border-style:dashed;">
-        <div class="cubby-name" style="color:var(--ink-tertiary);font-weight:600;">空置展格</div>
-      </div>
-    </div>
-    <div class="cubby empty" title="待解锁槽位">
-      <div class="cubby-head">
-        <span class="cubby-no">NO.06</span>
-        <span class="cubby-ticker">LOCKED</span>
-      </div>
-      <div class="cubby-empty-slot">
-        <div class="cubby-plus">🔒</div>
-      </div>
-      <div class="cubby-pedestal" style="background:transparent;border-style:dashed;">
-        <div class="cubby-name" style="color:var(--ink-tertiary);font-weight:600;">待解锁</div>
+      <div class="shelf-plank">
+        <div class="shelf-plank-top"></div>
+        <div class="shelf-plank-front">
+          <div class="shelf-plaque dashed">
+            <span class="plaque-code muted">EMPTY</span>
+          </div>
+          <div class="shelf-plaque dashed">
+            <span class="plaque-code muted">LOCKED</span>
+          </div>
+        </div>
       </div>
     </div>
   `;
 
-  grid.innerHTML = ownedHTML + extraSlotsHTML;
+  grid.innerHTML = ownedTiers.join('') + extraTier;
 
-  // 绑定拖动换位交互（仅已入藏展格支持拖动）
-  grid.querySelectorAll('.cubby[draggable="true"]').forEach((el) => {
+  // 绑定拖动换位交互（仅已入藏公仔支持拖动）
+  grid.querySelectorAll('.shelf-spot[draggable="true"]').forEach((el) => {
     el.addEventListener('dragstart', (e) => {
       state.draggedId = el.dataset.cubbyId;
       el.classList.add('dragging');
@@ -185,7 +126,7 @@ function renderEstateMap(list) {
 
     el.addEventListener('dragend', () => {
       state.draggedId = null;
-      grid.querySelectorAll('.cubby').forEach((c) => c.classList.remove('dragging', 'drag-over'));
+      grid.querySelectorAll('.shelf-spot').forEach((c) => c.classList.remove('dragging', 'drag-over'));
     });
 
     el.addEventListener('dragover', (e) => {
@@ -210,7 +151,6 @@ function renderEstateMap(list) {
       const toIdx = state.order.indexOf(toId);
       if (fromIdx === -1 || toIdx === -1) return;
 
-      // 交换或移动槽位顺序
       const next = [...state.order];
       const [moved] = next.splice(fromIdx, 1);
       next.splice(toIdx, 0, moved);
@@ -223,15 +163,15 @@ function renderEstateMap(list) {
 // 渲染首页 Hero 与实业卡片列表
 function renderHome(list) {
   const totalDiv = list.reduce((s, c) => s + c.dividend, 0);
-  const totalRev = list.reduce((s, c) => s + c.revenue, 0);
-  const totalProfit = list.reduce((s, c) => s + c.netProfit, 0);
-  const totalSec = list.reduce((s, c) => s + c.exclusiveSeconds, 0);
+  const wineries = list.filter((c) => c.physical.type.startsWith('wine')).length;
+  const banks = list.filter((c) => c.physical.type === 'bank').length;
+  const tech = list.filter((c) => c.physical.type === 'appliance').length;
 
   document.getElementById('heroDividend').textContent = fmtExact(totalDiv);
-  document.getElementById('heroMonthly').textContent = `月均被动现金流 ${fmtExact(totalDiv / 12)}`;
-  document.getElementById('heroRevenue').textContent = fmtWan(totalRev);
-  document.getElementById('heroProfit').textContent = fmtWan(totalProfit);
-  document.getElementById('heroSeconds').textContent = `${totalSec.toFixed(1)}秒`;
+  document.getElementById('heroMonthly').textContent = `平均每月自动入账 ${fmtExact(totalDiv / 12)}`;
+  document.getElementById('heroWineries').textContent = `${wineries} 座`;
+  document.getElementById('heroBanks').textContent = `${banks} 家`;
+  document.getElementById('heroTech').textContent = `${tech} 家`;
 
   renderEstateMap(list);
   document.getElementById('estateMapCard').classList.toggle('hidden', state.homeMode !== 'map');
@@ -249,7 +189,7 @@ function renderHome(list) {
 
       return `
         <article class="sub-card" data-open-sheet="${c.id}">
-          <div class="sub-thumb">${render3DMiniatureSVG(c.id)}</div>
+          <div class="sub-thumb">${renderCollectibleToySVG(c.id)}</div>
           <div class="sub-info">
             <div class="sub-head-row">
               <span class="sub-alias">${c.alias}</span>
@@ -350,30 +290,35 @@ function renderFactorySheet() {
       <button class="sheet-close-btn" id="sheetCloseBtn" aria-label="关闭">✕</button>
     </div>
 
-    <!-- 3D 视差微缩厂房舞台 -->
+    <!-- 3D 视差实景微缩风物舞台 -->
     <div class="diorama-3d-card">
-      <div class="diorama-stage" id="tiltStage">
-        ${render3DMiniatureSVG(c.id)}
-        <div class="stage-output-pill">
-          ${Math.round(c.physicalVal).toLocaleString()} ${c.physical.unitName}
+      <div class="diorama-stage scenic-stage" id="tiltStage">
+        <div class="scenic-viewport">
+          ${renderScenicDioramaSVG(c.id)}
+          <div class="scenic-location-badge">📍 ${SCENE_META[c.id].location}</div>
         </div>
-        <div class="stage-sub-note">${c.physical.secondaryText(c.physicalVal, c.ratio)}</div>
+        <div class="scenic-footer-bar">
+          <div class="stage-output-pill">
+            ${Math.round(c.physicalVal).toLocaleString()} ${c.physical.unitName}
+          </div>
+          <div class="stage-sub-note">${c.physical.secondaryText(c.physicalVal, c.ratio)}</div>
+        </div>
       </div>
     </div>
 
-    <!-- 股权三联胶囊（无 0.0000%） -->
+    <!-- 老板视角三联胶囊（去专业术语） -->
     <div class="equity-pills-grid">
       <div class="eq-pill-card" title="精确持股比例：${(c.ratio * 100).toFixed(7)}%">
         <small>每赚 1 亿归你</small>
         <strong>¥${c.per100M.toFixed(1)}</strong>
       </div>
       <div class="eq-pill-card">
-        <small>权益份额</small>
-        <strong>${c.per100M.toFixed(1)} / 亿</strong>
+        <small>为你全力开工</small>
+        <strong>${c.exclusiveSeconds.toFixed(1)} 秒/年</strong>
       </div>
       <div class="eq-pill-card">
-        <small>专属为你运转</small>
-        <strong>${c.exclusiveSeconds.toFixed(1)} 秒/年</strong>
+        <small>今年上缴现金</small>
+        <strong>${fmtExact(c.dividend)}</strong>
       </div>
     </div>
 
@@ -389,8 +334,8 @@ function renderFactorySheet() {
     <!-- 实时调仓滑块 -->
     <div class="slider-card">
       <div class="slider-head">
-        <span class="shelf-card-title">模拟增减持股</span>
-        <span class="shelf-card-count">${c.shares.toLocaleString()} 股 → 分红 ${fmtExact(c.dividend)}/年</span>
+        <span class="shelf-card-title">假如再多买一点这家公司</span>
+        <span class="shelf-card-count">持有 ${c.shares.toLocaleString()} 股 · 年落袋 ${fmtExact(c.dividend)}</span>
       </div>
       <input
         class="apple-range"
@@ -403,22 +348,22 @@ function renderFactorySheet() {
       />
     </div>
 
-    <!-- 极简现金流漏斗 -->
+    <!-- 极简老板账本 -->
     <div class="shelf-card">
       <div class="shelf-card-head">
-        <span class="shelf-card-title">现金流漏斗（2025 年报）</span>
-        <span class="section-meta">钱从哪来</span>
+        <span class="shelf-card-title">这门生意今年干得咋样</span>
+        <span class="section-meta">经营账本</span>
       </div>
       <div class="funnel-row">
-        <div class="funnel-meta"><span>归属营收</span><strong>${fmtExact(c.revenue)}</strong></div>
+        <div class="funnel-meta"><span>今年帮咱卖出</span><strong>${fmtExact(c.revenue)}</strong></div>
         <div class="funnel-track"><div class="funnel-fill fill-rev" style="width:${(c.revenue / maxBar) * 100}%"></div></div>
       </div>
       <div class="funnel-row">
-        <div class="funnel-meta"><span>归属净利润</span><strong>${fmtExact(c.netProfit)}</strong></div>
+        <div class="funnel-meta"><span>扣完开销净赚</span><strong>${fmtExact(c.netProfit)}</strong></div>
         <div class="funnel-track"><div class="funnel-fill fill-prof" style="width:${(c.netProfit / maxBar) * 100}%"></div></div>
       </div>
       <div class="funnel-row">
-        <div class="funnel-meta"><span>年度现金分红（含税）</span><strong style="color:var(--blue)">${fmtExact(c.dividend)}</strong></div>
+        <div class="funnel-meta"><span>直接打进你口袋</span><strong style="color:var(--blue)">${fmtExact(c.dividend)}</strong></div>
         <div class="funnel-track"><div class="funnel-fill fill-div" style="width:${(c.dividend / maxBar) * 100}%"></div></div>
       </div>
       <div class="callout-box ${c.dividendWarning ? 'warn' : ''}">
@@ -475,7 +420,7 @@ function renderTreasury(list) {
 
   document.getElementById('treasuryPct').textContent = `${pct}%`;
   document.getElementById('treasurySignedText').textContent = fmtExact(signed);
-  document.getElementById('treasuryTotalText').textContent = `全年预计上缴 ${fmtExact(total)}`;
+  document.getElementById('treasuryTotalText').textContent = `旗下企业今年预计上缴 ${fmtExact(total)}`;
 
   const circumference = 213.6;
   document.getElementById('treasuryRing').style.strokeDashoffset =
@@ -500,12 +445,12 @@ function renderTreasury(list) {
     .join('');
 }
 
-// 渲染 Tab 3：年度经营报告
+// 渲染 Tab 3：年度实业总结
 function renderReport(list) {
   const totalDiv = list.reduce((s, c) => s + c.dividend, 0);
-  const totalRev = list.reduce((s, c) => s + c.revenue, 0);
-  const totalSec = list.reduce((s, c) => s + c.exclusiveSeconds, 0);
-  const totalWorkforce = list.reduce((s, c) => s + COMPANIES[c.id].employees, 0);
+  const wineries = list.filter((c) => c.physical.type.startsWith('wine')).length;
+  const banks = list.filter((c) => c.physical.type === 'bank').length;
+  const tech = list.filter((c) => c.physical.type === 'appliance').length;
 
   const rows = list
     .map(
@@ -519,7 +464,7 @@ function renderReport(list) {
         </div>
         <div style="text-align:right;">
           <strong>${fmtExact(c.dividend)}</strong>
-          <div style="font-size:11px;color:var(--ink-tertiary);">每亿归你 ¥${c.per100M.toFixed(1)}</div>
+          <div style="font-size:11px;color:var(--ink-tertiary);">每赚1亿归你 ¥${c.per100M.toFixed(1)}</div>
         </div>
       </div>
     `
@@ -530,16 +475,16 @@ function renderReport(list) {
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
       <div>
         <div class="replay-kicker">CASH COW · 2025 ANNUAL SUMMARY</div>
-        <h2 class="replay-title" style="margin-bottom:0;">致董事长年度经营报告</h2>
+        <h2 class="replay-title" style="margin-bottom:0;">2025 年度实业来信</h2>
       </div>
-      <img src="./assets/cash-cow-emblem.jpg" alt="CASH COW" style="width:58px;height:58px;border-radius:50%;mix-blend-mode:multiply;" />
+      <img src="./assets/cash-cow-emblem.png" alt="CASH COW" style="width:58px;height:58px;" />
     </div>
     <p class="replay-p">
-      这一年里，无论市场先生如何报价，你旗下的 <strong>${list.length} 家实业子公司</strong>（背后 ${(totalWorkforce / 10000).toFixed(1)} 万名员工）合计为你专属运转了 <strong>${totalSec.toFixed(1)} 秒</strong>，创造穿透营收 <strong>${fmtWan(totalRev)}</strong>，并向你上缴了 <strong>${fmtExact(totalDiv)}</strong> 现金分红。
+      这一年里，无论市场先生在外面怎么喊价，你名下的 <strong>${wineries} 座酒厂、${banks} 家银行、${tech} 家家电科技企业</strong> 都在踏踏实实为你运转，今年一共为你带来 <strong>${fmtExact(totalDiv)}</strong> 真金白银。
     </p>
     <div class="replay-list">${rows}</div>
     <p class="replay-p" style="margin-bottom:10px;font-size:13px;color:var(--ink-tertiary);">
-      买股票，就是买公司的一部分。愿新的一年继续安心持有优质现金牛，静待复利生长。
+      买股票，就是买公司。新的一年继续安心持有好生意，享受源源不断的现金流。
     </p>
     <div class="disclaimer-text" style="padding:10px 0 0;border-top:1px solid var(--hairline);">
       免责声明：数据均来自上市公司公开披露财报，本工具仅用于个人资产记录与可视化展示，与所涉上市公司无任何官方关联或合作。

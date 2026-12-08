@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CASH COW · 实业收藏柜 3 套方案对比</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    body {
+      background: #eceae3;
+      padding: 24px 20px 60px;
+      align-items: center;
+    }
+
+    .compare-header {
+      width: 100%;
+      max-width: 1280px;
+      margin-bottom: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .compare-title {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .compare-sub {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin-top: 4px;
+    }
+
+    .back-link {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: none;
+      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(24, 24, 27, 0.14);
+      box-shadow: 0 2px 0 rgba(24, 24, 27, 0.08);
+    }
+
+    .compare-grid {
+      width: 100%;
+      max-width: 1280px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(340px, 390px));
+      justify-content: center;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .compare-grid {
+        grid-template-columns: repeat(auto-fit, minmax(340px, 390px));
+      }
+    }
+
+    .proto-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .proto-tag {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+    }
+
+    .proto-badge {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .proto-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.08);
+      color: var(--ink-secondary);
+    }
+
+    .proto-pill.rec {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .proto-desc {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      padding: 0 4px;
+      line-height: 1.5;
+      min-height: 36px;
+    }
+
+    .mobile-mock {
+      background: var(--canvas);
+      border-radius: 30px;
+      padding: 16px 14px 18px;
+      border: 1.5px solid rgba(24, 24, 27, 0.12);
+      box-shadow: 0 12px 32px rgba(24, 24, 27, 0.08);
+    }
+
+    .mock-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0 4px 10px;
+    }
+
+    .mock-h2 {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .mock-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-tertiary);
+    }
+
+    /* ============================================================
+       方案一：横贯式立体层板展架（Shelf Cabinet）
+       ============================================================ */
+    .shelf-cabinet {
+      background: #f3efe6;
+      border-radius: 22px;
+      border: 2px solid #26231f;
+      box-shadow: inset 0 8px 18px rgba(24, 24, 27, 0.07), 0 4px 0 rgba(24, 24, 27, 0.08);
+      padding: 14px 12px 16px;
+      overflow: hidden;
+    }
+
+    .shelf-tier {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .shelf-tier:last-child {
+      margin-bottom: 0;
+    }
+
+    .shelf-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      padding: 0 8px;
+      align-items: end;
+      position: relative;
+      z-index: 2;
+    }
+
+    .shelf-spot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: grab;
+      transition: transform 0.25s var(--spring), opacity 0.2s ease;
+      position: relative;
+      padding-bottom: 2px;
+    }
+
+    .shelf-spot:hover {
+      transform: translateY(-4px);
+    }
+
+    .shelf-spot.dragging {
+      opacity: 0.4;
+      transform: scale(0.95);
+    }
+
+    .shelf-spot.drag-over::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 14px;
+      border: 2px dashed var(--brand-red);
+      background: rgba(220, 46, 36, 0.05);
+      pointer-events: none;
+    }
+
+    .shelf-spot svg {
+      width: 112px;
+      height: 104px;
+      display: block;
+      margin-bottom: -6px;
+    }
+
+    /* 立体横贯层板 */
+    .shelf-plank {
+      position: relative;
+      z-index: 3;
+      margin-top: -2px;
+    }
+
+    .shelf-plank-top {
+      height: 8px;
+      background: linear-gradient(180deg, #fffdf9 0%, #ede6d6 100%);
+      border: 1.5px solid #26231f;
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+    }
+
+    .shelf-plank-front {
+      background: linear-gradient(180deg, #e7decb 0%, #d9ceb6 100%);
+      border: 1.5px solid #26231f;
+      border-radius: 0 0 8px 8px;
+      padding: 5px 8px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      box-shadow: 0 6px 10px -2px rgba(24, 24, 27, 0.14);
+    }
+
+    /* 嵌在层板前立面的小铭牌 */
+    .shelf-plaque {
+      background: #fffdf8;
+      border: 1px solid rgba(24, 24, 27, 0.22);
+      border-radius: 6px;
+      padding: 3px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: inset 0 1px 0 #ffffff;
+    }
+
+    .shelf-plaque.dashed {
+      background: rgba(255, 253, 248, 0.55);
+      border-style: dashed;
+      border-color: rgba(24, 24, 27, 0.24);
+    }
+
+    .plaque-top {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      color: var(--ink-tertiary);
+      display: flex;
+      gap: 5px;
+      line-height: 1.2;
+    }
+
+    .plaque-name {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .plaque-name.muted {
+      color: var(--ink-tertiary);
+      font-weight: 600;
+    }
+
+    /* 层板上的空位 & 待解锁盲盒剪影 */
+    .shelf-empty-prop {
+      height: 98px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 6px;
+    }
+
+    .mystery-box {
+      width: 56px;
+      height: 58px;
+      border-radius: 12px;
+      border: 2px dashed rgba(24, 24, 27, 0.28);
+      background: rgba(255, 255, 255, 0.52);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      color: var(--ink-secondary);
+      position: relative;
+    }
+
+    .mystery-box.locked {
+      border-style: solid;
+      border-color: rgba(24, 24, 27, 0.16);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.7), rgba(226, 222, 212, 0.85));
+      backdrop-filter: blur(4px);
+    }
+
+    .stand-ring {
+      width: 66px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(24, 24, 27, 0.2);
+      margin-top: 5px;
+    }
+
+    /* ============================================================
+       方案二：错落阶梯亚克力展台（Tiered Riser Stage）
+       ============================================================ */
+    .riser-case {
+      background: linear-gradient(180deg, #faf8f3 0%, #ede8dc 100%);
+      border-radius: 24px;
+      border: 2px solid #26231f;
+      box-shadow: inset 0 1px 0 #ffffff, 0 4px 0 rgba(24, 24, 27, 0.08);
+      padding: 14px 12px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 顶部微弱玻璃反光条 */
+    .riser-case::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 16px;
+      height: 10px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), transparent);
+      border-radius: 0 0 12px 12px;
+      pointer-events: none;
+    }
+
+    .riser-stage {
+      position: relative;
+      padding-top: 6px;
+    }
+
+    /* 后排高阶梯 */
+    .riser-back-row {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      padding: 0 14px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .riser-step {
+      height: 16px;
+      margin: -8px 8px 0;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(232, 237, 244, 0.72) 100%);
+      border: 1.5px solid rgba(24, 24, 27, 0.16);
+      box-shadow: 0 8px 14px -4px rgba(24, 24, 27, 0.12), inset 0 2px 0 #ffffff;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 前排低阶梯（略微向外错开，形成全家福景深） */
+    .riser-front-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 10px;
+      margin-top: -12px;
+      position: relative;
+      z-index: 4;
+    }
+
+    .riser-front-step {
+      height: 18px;
+      margin: -8px 2px 0;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(226, 232, 240, 0.78) 100%);
+      border: 1.5px solid rgba(24, 24, 27, 0.18);
+      box-shadow: 0 10px 18px -6px rgba(24, 24, 27, 0.16), inset 0 2px 0 #ffffff;
+      position: relative;
+      z-index: 3;
+    }
+
+    .riser-fig {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: grab;
+      transition: transform 0.25s var(--spring), opacity 0.2s ease;
+      position: relative;
+    }
+
+    .riser-fig:hover {
+      transform: translateY(-4px) scale(1.03);
+    }
+
+    .riser-fig.dragging {
+      opacity: 0.4;
+    }
+
+    .riser-fig.drag-over .riser-pill {
+      border-color: var(--brand-red);
+      background: #fef2f2;
+    }
+
+    .riser-fig svg {
+      width: 112px;
+      height: 104px;
+      display: block;
+    }
+
+    .riser-pill {
+      margin-top: -6px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.2px solid rgba(24, 24, 27, 0.16);
+      border-radius: 999px;
+      padding: 3px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 8px rgba(24, 24, 27, 0.08);
+      position: relative;
+      z-index: 5;
+    }
+
+    .riser-no {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--brand-red);
+      font-weight: 700;
+    }
+
+    .riser-name {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .riser-code {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      color: var(--ink-tertiary);
+    }
+
+    /* 展台下方扩容托盘（优雅收起空位，不做大虚线格） */
+    .riser-tray {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(24, 24, 27, 0.15);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .tray-pad {
+      background: rgba(255, 255, 255, 0.65);
+      border: 1.2px dashed rgba(24, 24, 27, 0.22);
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tray-pad.locked {
+      border-style: solid;
+      border-color: rgba(24, 24, 27, 0.1);
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    .tray-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 1.2px solid rgba(24, 24, 27, 0.16);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .tray-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+
+    .tray-no {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      color: var(--ink-tertiary);
+    }
+
+    .tray-label {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    /* ============================================================
+       方案三：拱形防尘玻璃罩陈列（Arch Glass Dome）
+       ============================================================ */
+    .dome-cabinet {
+      background: #f4f0e8;
+      border-radius: 24px;
+      border: 2px solid #26231f;
+      padding: 14px 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px 12px;
+      box-shadow: inset 0 6px 14px rgba(24, 24, 27, 0.05), 0 4px 0 rgba(24, 24, 27, 0.08);
+    }
+
+    .dome-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: grab;
+      transition: transform 0.25s var(--spring), opacity 0.2s ease;
+    }
+
+    .dome-unit:hover {
+      transform: translateY(-3px);
+    }
+
+    .dome-unit.dragging {
+      opacity: 0.4;
+      transform: scale(0.95);
+    }
+
+    .dome-unit.drag-over .dome-glass {
+      border-color: var(--brand-red);
+      box-shadow: 0 0 0 3px rgba(220, 46, 36, 0.16);
+    }
+
+    .dome-glass {
+      width: 100%;
+      height: 124px;
+      border-radius: 999px 999px 10px 10px;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #f6f4ee 82%, #eae5d9 100%);
+      border: 1.6px solid rgba(24, 24, 27, 0.22);
+      border-bottom: none;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 4px;
+      overflow: hidden;
+      box-shadow: inset 0 4px 10px rgba(255, 255, 255, 0.9);
+    }
+
+    /* 玻璃穹顶左侧弧形高光 */
+    .dome-glass::before {
+      content: "";
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      width: 14px;
+      height: 54px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+      transform: rotate(14deg);
+      pointer-events: none;
+    }
+
+    .dome-no-tag {
+      position: absolute;
+      top: 10px;
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      color: var(--ink-tertiary);
+      background: rgba(255, 255, 255, 0.8);
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(24, 24, 27, 0.08);
+    }
+
+    .dome-glass svg {
+      width: 98px;
+      height: 92px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .dome-glass.empty-dome {
+      background: rgba(255, 255, 255, 0.45);
+      border-style: dashed;
+      border-color: rgba(24, 24, 27, 0.24);
+      justify-content: center;
+    }
+
+    .dome-glass.locked-dome {
+      background: linear-gradient(180deg, rgba(226, 222, 214, 0.72), rgba(240, 236, 228, 0.9));
+      justify-content: center;
+    }
+
+    .dome-empty-glyph {
+      font-size: 22px;
+      color: var(--ink-tertiary);
+      margin-top: 12px;
+    }
+
+    /* 深色厚实陈列圆台底座 */
+    .dome-base {
+      width: 106%;
+      background: #232220;
+      border-radius: 10px;
+      padding: 6px 8px;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(24, 24, 27, 0.16);
+      border: 1.5px solid #18181b;
+    }
+
+    .dome-base.muted-base {
+      background: #e5e0d5;
+      border-color: rgba(24, 24, 27, 0.18);
+      box-shadow: none;
+    }
+
+    .dome-name {
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fffdf8;
+      line-height: 1.2;
+    }
+
+    .dome-base.muted-base .dome-name {
+      color: var(--ink-secondary);
+    }
+
+    .dome-ticker {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      color: #a8a29e;
+      margin-top: 1px;
+    }
+
+    .dome-base.muted-base .dome-ticker {
+      color: var(--ink-tertiary);
+    }
+  </style>
+</head>
+<body>
+  <header class="compare-header">
+    <div>
+      <h1 class="compare-title">实业收藏柜 · 3 套去表格化方案对比</h1>
+      <p class="compare-sub">三个方案均支持直接拖动公仔换位体验，保留极简信息（NO. / 代码 / 盲盒公仔 / 名字），彻底告别九宫格表格感。</p>
+    </div>
+    <a class="back-link" href="./index.html">← 返回主 Demo</a>
+  </header>
+
+  <main class="compare-grid">
+    <!-- 方案一 -->
+    <section class="proto-col">
+      <div class="proto-tag">
+        <span class="proto-badge">方案一 · 横贯立体层板展架</span>
+        <span class="proto-pill rec">推荐 · 最像手办柜</span>
+      </div>
+      <p class="proto-desc">去掉每个公仔的独立方框，改成通透的横贯立体层板；NO. 和公司名嵌在层板前立面的小铭牌上，空位用未拆封盲盒表达。</p>
+      <div class="mobile-mock">
+        <div class="mock-bar">
+          <span class="mock-h2">我的实业收藏柜</span>
+          <span class="mock-meta">4 / 4 FREE · 可拖动</span>
+        </div>
+        <div class="shelf-cabinet" id="protoShelf"></div>
+      </div>
+    </section>
+
+    <!-- 方案二 -->
+    <section class="proto-col">
+      <div class="proto-tag">
+        <span class="proto-badge">方案二 · 错落阶梯亚克力展台</span>
+        <span class="proto-pill">泡泡玛特桌面盒</span>
+      </div>
+      <p class="proto-desc">一个完整透明展盒 + 前低后高错位双层亚克力阶梯，4 只公仔像全家福一样立体陈列，空位优雅收在下方扩容托盘。</p>
+      <div class="mobile-mock">
+        <div class="mock-bar">
+          <span class="mock-h2">我的实业收藏柜</span>
+          <span class="mock-meta">4 / 4 FREE · 可拖动</span>
+        </div>
+        <div class="riser-case" id="protoRiser"></div>
+      </div>
+    </section>
+
+    <!-- 方案三 -->
+    <section class="proto-col">
+      <div class="proto-tag">
+        <span class="proto-badge">方案三 · 拱形防尘玻璃罩</span>
+        <span class="proto-pill">博物馆珍藏感</span>
+      </div>
+      <p class="proto-desc">用圆拱玻璃穹顶 + 深色厚实圆台底座取代方形格子，彻底打破横平竖直的表格轮廓，每只公仔都像限量珍藏品。</p>
+      <div class="mobile-mock">
+        <div class="mock-bar">
+          <span class="mock-h2">我的实业收藏柜</span>
+          <span class="mock-meta">4 / 4 FREE · 可拖动</span>
+        </div>
+        <div class="dome-cabinet" id="protoDome"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { COMPANIES } from './data.js';
+    import { renderCollectibleToySVG } from './art.js';
+
+    const orders = {
+      shelf: ['moutai', 'wuliangye', 'cmb', 'midea'],
+      riser: ['moutai', 'wuliangye', 'cmb', 'midea'],
+      dome: ['moutai', 'wuliangye', 'cmb', 'midea'],
+    };
+
+    function bindDrag(container, key, rerender) {
+      let draggedId = null;
+      container.querySelectorAll('[draggable="true"]').forEach((el) => {
+        el.addEventListener('dragstart', (e) => {
+          draggedId = el.dataset.id;
+          el.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', draggedId);
+        });
+        el.addEventListener('dragend', () => {
+          draggedId = null;
+          container.querySelectorAll('[draggable="true"]').forEach((n) => n.classList.remove('dragging', 'drag-over'));
+        });
+        el.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (draggedId && draggedId !== el.dataset.id) el.classList.add('drag-over');
+        });
+        el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+        el.addEventListener('drop', (e) => {
+          e.preventDefault();
+          el.classList.remove('drag-over');
+          const fromId = draggedId || e.dataTransfer.getData('text/plain');
+          const toId = el.dataset.id;
+          if (!fromId || !toId || fromId === toId) return;
+          const list = orders[key];
+          const fromIdx = list.indexOf(fromId);
+          const toIdx = list.indexOf(toId);
+          if (fromIdx === -1 || toIdx === -1) return;
+          const [moved] = list.splice(fromIdx, 1);
+          list.splice(toIdx, 0, moved);
+          rerender();
+        });
+      });
+    }
+
+    // 渲染方案一：横贯式立体层板
+    function renderShelf() {
+      const el = document.getElementById('protoShelf');
+      const list = orders.shelf.map((id) => COMPANIES[id]);
+      const tiers = [
+        [list[0], list[1], 1],
+        [list[2], list[3], 3],
+      ];
+
+      const ownedTiers = tiers
+        .map(([a, b, startNo]) => `
+          <div class="shelf-tier">
+            <div class="shelf-row">
+              <div class="shelf-spot" draggable="true" data-id="${a.id}">${renderCollectibleToySVG(a.id)}</div>
+              <div class="shelf-spot" draggable="true" data-id="${b.id}">${renderCollectibleToySVG(b.id)}</div>
+            </div>
+            <div class="shelf-plank">
+              <div class="shelf-plank-top"></div>
+              <div class="shelf-plank-front">
+                <div class="shelf-plaque">
+                  <div class="plaque-top"><span>NO.0${startNo}</span><span>${a.code}</span></div>
+                  <div class="plaque-name">${a.name}</div>
+                </div>
+                <div class="shelf-plaque">
+                  <div class="plaque-top"><span>NO.0${startNo + 1}</span><span>${b.code}</span></div>
+                  <div class="plaque-name">${b.name}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `)
+        .join('');
+
+      const extraTier = `
+        <div class="shelf-tier">
+          <div class="shelf-row">
+            <div class="shelf-empty-prop">
+              <div class="mystery-box">＋</div>
+              <div class="stand-ring"></div>
+            </div>
+            <div class="shelf-empty-prop">
+              <div class="mystery-box locked">🔒</div>
+              <div class="stand-ring"></div>
+            </div>
+          </div>
+          <div class="shelf-plank">
+            <div class="shelf-plank-top"></div>
+            <div class="shelf-plank-front">
+              <div class="shelf-plaque dashed">
+                <div class="plaque-top"><span>NO.05</span><span>EMPTY</span></div>
+                <div class="plaque-name muted">空置展格</div>
+              </div>
+              <div class="shelf-plaque dashed">
+                <div class="plaque-top"><span>NO.06</span><span>LOCKED</span></div>
+                <div class="plaque-name muted">待解锁</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      el.innerHTML = ownedTiers + extraTier;
+      bindDrag(el, 'shelf', renderShelf);
+    }
+
+    // 渲染方案二：错落阶梯亚克力展台
+    function renderRiser() {
+      const el = document.getElementById('protoRiser');
+      const list = orders.riser.map((id) => COMPANIES[id]);
+      const renderFig = (c, idx) => `
+        <div class="riser-fig" draggable="true" data-id="${c.id}">
+          ${renderCollectibleToySVG(c.id)}
+          <div class="riser-pill">
+            <span class="riser-no">0${idx + 1}</span>
+            <span class="riser-name">${c.name}</span>
+          </div>
+          <span class="riser-code" style="margin-top:3px;">${c.code}</span>
+        </div>
+      `;
+
+      el.innerHTML = `
+        <div class="riser-stage">
+          <div class="riser-back-row">
+            ${renderFig(list[0], 0)}
+            ${renderFig(list[1], 1)}
+          </div>
+          <div class="riser-step"></div>
+          <div class="riser-front-row">
+            ${renderFig(list[2], 2)}
+            ${renderFig(list[3], 3)}
+          </div>
+          <div class="riser-front-step"></div>
+        </div>
+        <div class="riser-tray">
+          <div class="tray-pad">
+            <div class="tray-icon">＋</div>
+            <div class="tray-text">
+              <span class="tray-no">NO.05 · EMPTY</span>
+              <span class="tray-label">空置展位</span>
+            </div>
+          </div>
+          <div class="tray-pad locked">
+            <div class="tray-icon">🔒</div>
+            <div class="tray-text">
+              <span class="tray-no">NO.06 · LOCKED</span>
+              <span class="tray-label">待解锁槽位</span>
+            </div>
+          </div>
+        </div>
+      `;
+      bindDrag(el, 'riser', renderRiser);
+    }
+
+    // 渲染方案三：拱形防尘玻璃罩
+    function renderDome() {
+      const el = document.getElementById('protoDome');
+      const list = orders.dome.map((id) => COMPANIES[id]);
+
+      const ownedHTML = list
+        .map((c, idx) => `
+          <div class="dome-unit" draggable="true" data-id="${c.id}">
+            <div class="dome-glass">
+              <span class="dome-no-tag">NO.0${idx + 1}</span>
+              ${renderCollectibleToySVG(c.id)}
+            </div>
+            <div class="dome-base">
+              <div class="dome-name">${c.name}</div>
+              <div class="dome-ticker">${c.code}</div>
+            </div>
+          </div>
+        `)
+        .join('');
+
+      const extraHTML = `
+        <div class="dome-unit" style="cursor:default;">
+          <div class="dome-glass empty-dome">
+            <span class="dome-no-tag">NO.05</span>
+            <div class="dome-empty-glyph">＋</div>
+          </div>
+          <div class="dome-base muted-base">
+            <div class="dome-name">空置展格</div>
+            <div class="dome-ticker">EMPTY</div>
+          </div>
+        </div>
+        <div class="dome-unit" style="cursor:default;">
+          <div class="dome-glass locked-dome">
+            <span class="dome-no-tag">NO.06</span>
+            <div class="dome-empty-glyph">🔒</div>
+          </div>
+          <div class="dome-base muted-base">
+            <div class="dome-name">待解锁</div>
+            <div class="dome-ticker">LOCKED</div>
+          </div>
+        </div>
+      `;
+
+      el.innerHTML = ownedHTML + extraHTML;
+      bindDrag(el, 'dome', renderDome);
+    }
+
+    renderShelf();
+    renderRiser();
+    renderDome();
+  </script>
+</body>
+</html>
