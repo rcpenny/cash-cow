@@ -19,6 +19,22 @@ export const SCENE_META = {
     location: '广东 · 顺德 · 灯塔智造园',
     toyName: '清风小牛',
   },
+  cypc: {
+    location: '湖北 · 宜昌 · 三峡梯级电站',
+    toyName: '水电小牛',
+  },
+  shenhua: {
+    location: '内蒙古 · 鄂尔多斯 · 能源矿山',
+    toyName: '矿山小牛',
+  },
+  tencent: {
+    location: '广东 · 深圳 · 滨海科技园',
+    toyName: '云端小牛',
+  },
+  yili: {
+    location: '内蒙古 · 呼伦贝尔 · 草原大牧场',
+    toyName: '牧场小牛',
+  },
 };
 
 // =========================================================
@@ -108,6 +124,8 @@ const TOY_IMAGES = {
   wuliangye: './assets/toys/wuliangye-toy.png',
   cmb: './assets/toys/cmb-toy.png',
   midea: './assets/toys/midea-toy.png',
+  cypc: './assets/toys/cypc-toy.png',
+  tencent: './assets/toys/tencent-toy.png',
 };
 
 const TOY_DELAYS = {
@@ -115,6 +133,8 @@ const TOY_DELAYS = {
   wuliangye: '-0.8s',
   cmb: '-1.5s',
   midea: '-2.1s',
+  cypc: '-0.5s',
+  tencent: '-1.2s',
 };
 
 function renderToyFxOverlay(id) {
@@ -184,6 +204,213 @@ export function renderCollectibleToySVG(id) {
           draggable="false"
         />
         ${renderToyFxOverlay(id)}
+      </div>
+    `;
+  }
+  if (id === 'cypc') {
+    // 长江电力 · 水滴水电小公仔（3D 潮玩渐变质感临时款）
+    return `
+      <div class="toy-figure-wrap toy-wrap-cypc">
+        <span class="toy-ground-shadow" aria-hidden="true"></span>
+        <svg class="toy-svg toy-photo toy-photo-midea" viewBox="0 0 160 156" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="cyDrop" cx="38%" cy="30%" r="65%">
+              <stop offset="0%" stop-color="#E0F2FE"/>
+              <stop offset="55%" stop-color="#38BDF8"/>
+              <stop offset="100%" stop-color="#0284C7"/>
+            </radialGradient>
+            <radialGradient id="cyHat" cx="35%" cy="28%" r="70%">
+              <stop offset="0%" stop-color="#FEF08A"/>
+              <stop offset="60%" stop-color="#FACC15"/>
+              <stop offset="100%" stop-color="#CA8A04"/>
+            </radialGradient>
+            <radialGradient id="cyOrb" cx="35%" cy="30%" r="65%">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="55%" stop-color="#5EEAD4"/>
+              <stop offset="100%" stop-color="#0F766E"/>
+            </radialGradient>
+          </defs>
+          <!-- 小脚 -->
+          <ellipse cx="64" cy="136" rx="12" ry="7.5" fill="#0F766E" stroke="${INK}" stroke-width="2.6"/>
+          <ellipse cx="96" cy="136" rx="12" ry="7.5" fill="#0F766E" stroke="${INK}" stroke-width="2.6"/>
+          <!-- 圆润小身体（水电蓝工装） -->
+          <rect x="48" y="88" width="64" height="48" rx="24" fill="#0F766E" stroke="${INK}" stroke-width="2.8"/>
+          <path d="M56 112 Q68 104 80 112 T104 112" stroke="#5EEAD4" stroke-width="3" stroke-linecap="round"/>
+          <!-- 小短手 -->
+          <ellipse cx="45" cy="108" rx="9" ry="12" transform="rotate(20 45 108)" fill="url(#cyDrop)" stroke="${INK}" stroke-width="2.6"/>
+          <ellipse cx="115" cy="108" rx="9" ry="12" transform="rotate(-20 115 108)" fill="url(#cyDrop)" stroke="${INK}" stroke-width="2.6"/>
+          <!-- 水滴大头 -->
+          <path d="M80 24 C106 46, 122 64, 122 82 C122 104, 103 114, 80 114 C57 114, 38 104, 38 82 C38 64, 54 46, 80 24 Z" fill="url(#cyDrop)" stroke="${INK}" stroke-width="2.8"/>
+          <ellipse cx="60" cy="60" rx="8" ry="14" transform="rotate(24 60 60)" fill="#FFFFFF" opacity="0.45"/>
+          <!-- 黄色工程安全帽 -->
+          <path d="M44 58 C46 32, 114 32, 116 58 Z" fill="url(#cyHat)" stroke="${INK}" stroke-width="2.6"/>
+          <rect x="38" y="54" width="84" height="9" rx="4.5" fill="#FACC15" stroke="${INK}" stroke-width="2.4"/>
+          <path d="M81 36 L75 46 H81 L78 53 L87 43 H81 Z" fill="#0284C7" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+          <!-- 大眼睛 + 腮红 -->
+          <g class="toy-eyes">
+            <circle cx="64" cy="82" r="6" fill="${INK}"/><circle cx="62" cy="79.5" r="2.2" fill="#FFF"/>
+            <circle cx="96" cy="82" r="6" fill="${INK}"/><circle cx="94" cy="79.5" r="2.2" fill="#FFF"/>
+          </g>
+          <ellipse cx="52" cy="91" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.75"/>
+          <ellipse cx="108" cy="91" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.75"/>
+          <path d="M74 91 Q80 96 86 91" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- 手捧发光水电能量球 -->
+          <circle cx="80" cy="116" r="14" fill="url(#cyOrb)" stroke="${INK}" stroke-width="2.4"/>
+          <path d="M81 108 L76 116 H81 L79 124 L86 114 H81 Z" fill="#FFFFFF"/>
+        </svg>
+      </div>
+    `;
+  }
+  if (id === 'shenhua') {
+    // 中国神华 · 矿山小火车公仔（3D 潮玩渐变质感临时款）
+    return `
+      <div class="toy-figure-wrap toy-wrap-shenhua">
+        <span class="toy-ground-shadow" aria-hidden="true"></span>
+        <svg class="toy-svg toy-photo toy-photo-cmb" viewBox="0 0 160 156" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="shFace" cx="40%" cy="32%" r="65%">
+              <stop offset="0%" stop-color="#FFF7ED"/>
+              <stop offset="65%" stop-color="#FED7AA"/>
+              <stop offset="100%" stop-color="#FDBA74"/>
+            </radialGradient>
+            <radialGradient id="shHat" cx="35%" cy="28%" r="68%">
+              <stop offset="0%" stop-color="#FDBA74"/>
+              <stop offset="55%" stop-color="#EA580C"/>
+              <stop offset="100%" stop-color="#9A3412"/>
+            </radialGradient>
+          </defs>
+          <!-- 小靴子 -->
+          <ellipse cx="64" cy="136" rx="12" ry="7.5" fill="#1E293B" stroke="${INK}" stroke-width="2.6"/>
+          <ellipse cx="96" cy="136" rx="12" ry="7.5" fill="#1E293B" stroke="${INK}" stroke-width="2.6"/>
+          <!-- 深蓝矿工背带裤 -->
+          <rect x="48" y="88" width="64" height="48" rx="22" fill="#334155" stroke="${INK}" stroke-width="2.8"/>
+          <rect x="56" y="92" width="8" height="30" rx="3" fill="#F59E0B"/>
+          <rect x="96" y="92" width="8" height="30" rx="3" fill="#F59E0B"/>
+          <!-- 小短手 -->
+          <ellipse cx="45" cy="108" rx="9" ry="11" transform="rotate(18 45 108)" fill="#475569" stroke="${INK}" stroke-width="2.6"/>
+          <ellipse cx="115" cy="108" rx="9" ry="11" transform="rotate(-18 115 108)" fill="#475569" stroke="${INK}" stroke-width="2.6"/>
+          <!-- 圆滚滚大头 -->
+          <ellipse cx="80" cy="70" rx="39" ry="34" fill="url(#shFace)" stroke="${INK}" stroke-width="2.8"/>
+          <!-- 橙色安全帽 + 发光探照灯 -->
+          <path d="M40 60 C42 28, 118 28, 120 60 Z" fill="url(#shHat)" stroke="${INK}" stroke-width="2.8"/>
+          <rect x="35" y="56" width="90" height="9" rx="4.5" fill="#EA580C" stroke="${INK}" stroke-width="2.4"/>
+          <circle cx="80" cy="43" r="10" fill="#FEF08A" stroke="${INK}" stroke-width="2.4"/>
+          <circle cx="78" cy="41" r="4" fill="#FFFFFF"/>
+          <!-- 眼睛 + 腮红 -->
+          <g class="toy-eyes">
+            <circle cx="64" cy="77" r="5.8" fill="${INK}"/><circle cx="62" cy="74.5" r="2.1" fill="#FFF"/>
+            <circle cx="96" cy="77" r="5.8" fill="${INK}"/><circle cx="94" cy="74.5" r="2.1" fill="#FFF"/>
+          </g>
+          <ellipse cx="52" cy="86" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.8"/>
+          <ellipse cx="108" cy="86" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.8"/>
+          <path d="M74 86 Q80 91 86 86" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- 怀抱迷你运煤小火车 -->
+          <g transform="translate(56, 102)">
+            <rect x="0" y="6" width="48" height="22" rx="6" fill="#DC2E24" stroke="${INK}" stroke-width="2.4"/>
+            <rect x="26" y="0" width="18" height="12" rx="3" fill="#1E293B" stroke="${INK}" stroke-width="2"/>
+            <rect x="6" y="0" width="8" height="8" rx="2" fill="#1E293B" stroke="${INK}" stroke-width="2"/>
+            <circle cx="12" cy="28" r="5" fill="#FACC15" stroke="${INK}" stroke-width="2"/>
+            <circle cx="36" cy="28" r="5" fill="#FACC15" stroke="${INK}" stroke-width="2"/>
+          </g>
+        </svg>
+      </div>
+    `;
+  }
+  if (id === 'tencent') {
+    // 腾讯控股 · 企鹅云端小公仔（3D 潮玩渐变质感临时款，去商标原创）
+    return `
+      <div class="toy-figure-wrap toy-wrap-tencent">
+        <span class="toy-ground-shadow" aria-hidden="true"></span>
+        <svg class="toy-svg toy-photo toy-photo-wuliangye" viewBox="0 0 160 156" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="txBody" cx="35%" cy="25%" r="72%">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="65%" stop-color="#1E293B"/>
+              <stop offset="100%" stop-color="#0F172A"/>
+            </radialGradient>
+            <radialGradient id="txCloud" cx="35%" cy="30%" r="65%">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="65%" stop-color="#BAE6FD"/>
+              <stop offset="100%" stop-color="#38BDF8"/>
+            </radialGradient>
+          </defs>
+          <!-- 小橘脚丫 -->
+          <ellipse cx="64" cy="136" rx="13" ry="7" fill="#F59E0B" stroke="${INK}" stroke-width="2.6"/>
+          <ellipse cx="96" cy="136" rx="13" ry="7" fill="#F59E0B" stroke="${INK}" stroke-width="2.6"/>
+          <!-- 圆胖企鹅身体 -->
+          <ellipse cx="80" cy="88" rx="44" ry="48" fill="url(#txBody)" stroke="${INK}" stroke-width="2.8"/>
+          <ellipse cx="80" cy="96" rx="31" ry="34" fill="#FFFFFF"/>
+          <!-- 蓝白头戴式耳机 -->
+          <path d="M36 74 C36 28, 124 28, 124 74" stroke="#1B4B84" stroke-width="7" stroke-linecap="round"/>
+          <rect x="28" y="64" width="13" height="24" rx="6" fill="#38BDF8" stroke="${INK}" stroke-width="2.4"/>
+          <rect x="119" y="64" width="13" height="24" rx="6" fill="#38BDF8" stroke="${INK}" stroke-width="2.4"/>
+          <!-- 大眼睛 + 小嘴 -->
+          <g class="toy-eyes">
+            <circle cx="65" cy="72" r="6" fill="${INK}"/><circle cx="63" cy="69.5" r="2.2" fill="#FFF"/>
+            <circle cx="95" cy="72" r="6" fill="${INK}"/><circle cx="93" cy="69.5" r="2.2" fill="#FFF"/>
+          </g>
+          <ellipse cx="53" cy="80" rx="5" ry="3" fill="#FDA4AF" opacity="0.8"/>
+          <ellipse cx="107" cy="80" rx="5" ry="3" fill="#FDA4AF" opacity="0.8"/>
+          <path d="M72 80 Q80 88 88 80 Q80 76 72 80 Z" fill="#F59E0B" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+          <!-- 经典复古红围巾 -->
+          <rect x="44" y="89" width="72" height="12" rx="6" fill="#DC2E24" stroke="${INK}" stroke-width="2.4"/>
+          <path d="M96 98 L108 118 L94 120 L88 100 Z" fill="#DC2E24" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+          <!-- 怀抱发光云朵 -->
+          <path d="M60 122 C54 122, 52 114, 58 111 C58 104, 68 101, 74 106 C79 100, 91 103, 91 111 C97 112, 97 122, 90 122 Z" fill="url(#txCloud)" stroke="${INK}" stroke-width="2.2"/>
+        </svg>
+      </div>
+    `;
+  }
+  if (id === 'yili') {
+    // 伊利股份 · 草原牧场奶牛公仔（3D 潮玩渐变质感临时款）
+    return `
+      <div class="toy-figure-wrap toy-wrap-yili">
+        <span class="toy-ground-shadow" aria-hidden="true"></span>
+        <svg class="toy-svg toy-photo toy-photo-moutai" viewBox="0 0 160 156" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="ylBody" cx="38%" cy="30%" r="68%">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="75%" stop-color="#F8FAFC"/>
+              <stop offset="100%" stop-color="#E2E8F0"/>
+            </radialGradient>
+            <radialGradient id="ylHat" cx="40%" cy="28%" r="68%">
+              <stop offset="0%" stop-color="#FEF9C3"/>
+              <stop offset="65%" stop-color="#FCD34D"/>
+              <stop offset="100%" stop-color="#D97706"/>
+            </radialGradient>
+          </defs>
+          <!-- 小牛蹄 -->
+          <ellipse cx="64" cy="136" rx="11" ry="7" fill="#3F3F46" stroke="${INK}" stroke-width="2.6"/>
+          <ellipse cx="96" cy="136" rx="11" ry="7" fill="#3F3F46" stroke="${INK}" stroke-width="2.6"/>
+          <!-- 绿色牧场背带裤 -->
+          <rect x="48" y="88" width="64" height="48" rx="22" fill="#16A34A" stroke="${INK}" stroke-width="2.8"/>
+          <rect x="57" y="90" width="7" height="28" rx="3" fill="#DCFCE7"/>
+          <rect x="96" y="90" width="7" height="28" rx="3" fill="#DCFCE7"/>
+          <!-- 小牛耳 -->
+          <ellipse cx="38" cy="64" rx="13" ry="7" transform="rotate(-22 38 64)" fill="#FFFFFF" stroke="${INK}" stroke-width="2.6"/>
+          <ellipse cx="122" cy="64" rx="13" ry="7" transform="rotate(22 122 64)" fill="${INK}" stroke="${INK}" stroke-width="2.6"/>
+          <!-- 奶牛大头 + 奶牛斑 -->
+          <ellipse cx="80" cy="70" rx="40" ry="33" fill="url(#ylBody)" stroke="${INK}" stroke-width="2.8"/>
+          <path d="M84 38 C100 36, 114 46, 117 58 C105 60, 96 54, 84 38 Z" fill="${INK}"/>
+          <!-- 草原草帽 + 红丝带 -->
+          <ellipse cx="80" cy="44" rx="42" ry="9" fill="url(#ylHat)" stroke="${INK}" stroke-width="2.6"/>
+          <path d="M54 43 C58 24, 102 24, 106 43 Z" fill="url(#ylHat)" stroke="${INK}" stroke-width="2.6"/>
+          <path d="M56 39 H104" stroke="#DC2E24" stroke-width="4"/>
+          <!-- 大眼睛 + 粉鼻头 -->
+          <g class="toy-eyes">
+            <circle cx="64" cy="69" r="5.6" fill="${INK}"/><circle cx="62" cy="66.8" r="2.1" fill="#FFF"/>
+            <circle cx="96" cy="69" r="5.6" fill="${INK}"/><circle cx="94" cy="66.8" r="2.1" fill="#FFF"/>
+          </g>
+          <ellipse cx="80" cy="86" rx="20" ry="11.5" fill="#F9A8B8" stroke="${INK}" stroke-width="2.4"/>
+          <ellipse cx="73" cy="84.5" rx="2.4" ry="3.2" fill="#BE5A6E"/>
+          <ellipse cx="87" cy="84.5" rx="2.4" ry="3.2" fill="#BE5A6E"/>
+          <!-- 怀抱纯牛奶瓶 -->
+          <g transform="translate(68, 102)">
+            <rect x="0" y="6" width="24" height="28" rx="7" fill="#FFFFFF" stroke="${INK}" stroke-width="2.4"/>
+            <rect x="4" y="0" width="16" height="7" rx="3" fill="#38BDF8" stroke="${INK}" stroke-width="2"/>
+            <rect x="2" y="15" width="20" height="10" fill="#BAE6FD"/>
+          </g>
+        </svg>
       </div>
     `;
   }
@@ -575,6 +802,123 @@ export function renderScenicDioramaSVG(id) {
         <g class="scene-sail">
           <path d="M214 166 L224 148 L228 166 Z" fill="#FFFFFF"/>
           <path d="M210 166 H232 L228 170 H214 Z" fill="#DC2E24"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  if (id === 'cypc') {
+    return `
+      <svg class="scenic-svg" viewBox="0 0 360 215" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="cySky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#99F6E4"/>
+            <stop offset="65%" stop-color="#ECFEFF"/>
+            <stop offset="100%" stop-color="#CCFBF1"/>
+          </linearGradient>
+        </defs>
+        <rect width="360" height="215" fill="url(#cySky)"/>
+        <path d="M-10 132 L78 54 L158 118 L244 48 L370 124 L370 215 L-10 215 Z" fill="#0F766E" opacity="0.45"/>
+        <path d="M-10 148 L96 86 L184 136 L282 78 L370 142 L370 215 L-10 215 Z" fill="#115E59" opacity="0.65"/>
+        <!-- 三峡大坝 -->
+        <rect x="64" y="106" width="232" height="44" rx="4" fill="#E2E8F0" stroke="#1E293B" stroke-width="1.8"/>
+        <g fill="#38BDF8" opacity="0.85">
+          <rect x="92" y="114" width="18" height="36" rx="2"/>
+          <rect x="134" y="114" width="18" height="36" rx="2"/>
+          <rect x="176" y="114" width="18" height="36" rx="2"/>
+          <rect x="218" y="114" width="18" height="36" rx="2"/>
+        </g>
+        <rect x="0" y="148" width="360" height="67" fill="#0EA5E9" opacity="0.72"/>
+        <g class="scene-water-flow">
+          <path d="M24 170 Q92 162 160 170 T296 170" fill="none" stroke="#E0F2FE" stroke-width="3" stroke-linecap="round"/>
+          <path d="M54 190 Q122 182 190 190 T326 190" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.75"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  if (id === 'shenhua') {
+    return `
+      <svg class="scenic-svg" viewBox="0 0 360 215" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="shSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FDE68A"/>
+            <stop offset="65%" stop-color="#FEF3C7"/>
+            <stop offset="100%" stop-color="#E2E8F0"/>
+          </linearGradient>
+        </defs>
+        <rect width="360" height="215" fill="url(#shSky)"/>
+        <circle cx="294" cy="48" r="20" fill="#F59E0B" opacity="0.8"/>
+        <path d="M-10 142 Q96 96 196 128 Q284 94 370 132 L370 215 L-10 215 Z" fill="#64748B" opacity="0.55"/>
+        <path d="M-10 156 Q114 120 228 148 Q308 128 370 152 L370 215 L-10 215 Z" fill="#334155"/>
+        <!-- 运煤铁路与车厢 -->
+        <line x1="0" y1="176" x2="360" y2="176" stroke="#0F172A" stroke-width="4"/>
+        <g class="scene-sail">
+          <rect x="64" y="148" width="52" height="24" rx="4" fill="#DC2E24" stroke="#18181B" stroke-width="1.8"/>
+          <rect x="122" y="152" width="46" height="20" rx="3" fill="#1E293B" stroke="#18181B" stroke-width="1.8"/>
+          <rect x="174" y="152" width="46" height="20" rx="3" fill="#1E293B" stroke="#18181B" stroke-width="1.8"/>
+          <rect x="226" y="152" width="46" height="20" rx="3" fill="#1E293B" stroke="#18181B" stroke-width="1.8"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  if (id === 'tencent') {
+    return `
+      <svg class="scenic-svg" viewBox="0 0 360 215" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="txSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1E3A8A"/>
+            <stop offset="65%" stop-color="#2563EB"/>
+            <stop offset="100%" stop-color="#93C5FD"/>
+          </linearGradient>
+        </defs>
+        <rect width="360" height="215" fill="url(#txSky)"/>
+        <g class="scene-mist-slow">
+          <ellipse cx="90" cy="46" rx="44" ry="12" fill="#FFFFFF" opacity="0.22"/>
+          <ellipse cx="268" cy="38" rx="52" ry="13" fill="#FFFFFF" opacity="0.18"/>
+        </g>
+        <!-- 双塔科技园区 + 空中连廊 -->
+        <rect x="92" y="54" width="52" height="122" rx="6" fill="#E0F2FE" stroke="#0F172A" stroke-width="1.8"/>
+        <rect x="216" y="42" width="52" height="134" rx="6" fill="#DBEAFE" stroke="#0F172A" stroke-width="1.8"/>
+        <rect x="144" y="88" width="72" height="18" rx="4" fill="#38BDF8" stroke="#0F172A" stroke-width="1.6"/>
+        <rect x="144" y="128" width="72" height="16" rx="4" fill="#60A5FA" stroke="#0F172A" stroke-width="1.6"/>
+        <rect x="0" y="174" width="360" height="41" fill="#1D4ED8"/>
+        <g class="scene-water-flow">
+          <path d="M24 192 H130 M180 198 H320" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  if (id === 'yili') {
+    return `
+      <svg class="scenic-svg" viewBox="0 0 360 215" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="ylSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#7DD3FC"/>
+            <stop offset="62%" stop-color="#E0F2FE"/>
+            <stop offset="100%" stop-color="#DCFCE7"/>
+          </linearGradient>
+        </defs>
+        <rect width="360" height="215" fill="url(#ylSky)"/>
+        <g class="scene-mist-slow">
+          <ellipse cx="84" cy="44" rx="42" ry="13" fill="#FFFFFF" opacity="0.9"/>
+          <ellipse cx="264" cy="36" rx="52" ry="14" fill="#FFFFFF" opacity="0.88"/>
+        </g>
+        <!-- 呼伦贝尔大草原 -->
+        <path d="M-10 134 Q90 96 184 128 Q276 94 370 126 L370 215 L-10 215 Z" fill="#4ADE80"/>
+        <path d="M-10 158 Q112 128 228 156 Q310 138 370 156 L370 215 L-10 215 Z" fill="#22C55E"/>
+        <!-- 红色牧场谷仓与风车 -->
+        <g transform="translate(226, 98)">
+          <path d="M0 44 V18 L28 0 L56 18 V44 Z" fill="#DC2E24" stroke="#18181B" stroke-width="1.8"/>
+          <rect x="20" y="24" width="16" height="20" fill="#FEF3C7" stroke="#18181B" stroke-width="1.4"/>
+        </g>
+        <!-- 草原小奶牛剪影 -->
+        <g transform="translate(88, 146)">
+          <ellipse cx="0" cy="0" rx="16" ry="10" fill="#FFFFFF" stroke="#18181B" stroke-width="1.6"/>
+          <circle cx="-6" cy="-2" r="4" fill="#18181B"/>
+          <circle cx="14" cy="-5" r="6" fill="#FFFFFF" stroke="#18181B" stroke-width="1.6"/>
         </g>
       </svg>
     `;

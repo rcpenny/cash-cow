@@ -18,8 +18,23 @@ export const COMPANIES = {
     dividendNote: '分红率约 79%，自由现金流充沛，连续稳定高额派息。',
     dividendWarning: false,
     payoutMonths: [
-      { month: '6月', label: '年度期末派息', ratio: 0.539 },
-      { month: '12月', label: '中期现金派息', ratio: 0.461 },
+      { date: '2026-06-18', month: '6月', label: '年度期末派息', ratio: 0.539 },
+      { date: '2026-12-08', month: '12月', label: '中期现金派息', ratio: 0.461 },
+    ],
+    buyback: {
+      date: '2026-09-20',
+      cancelPct: 0.35,
+      totalAmount: 6_000_000_000,
+      label: '股份回购注销',
+    },
+    events: [
+      {
+        id: 'moutai-ev-1',
+        date: '2026-10-26',
+        tag: '经营动态',
+        title: '三季报出炉 · 直销与系列酒稳健放量',
+        summary: '赤水河畔基酒产能按计划扩建，合同负债保持高位，现金流依然充沛。',
+      },
     ],
     // 实体产出：4.68 万吨茅台酒 ≈ 46,800 * 2124 瓶 (500ml 53度)
     physical: {
@@ -53,8 +68,17 @@ export const COMPANIES = {
     dividendNote: '2025 年行业深度调整净利润下滑，公司动用留存现金履约“不低于 200 亿分红”承诺，建议持续关注动销与现金流恢复。',
     dividendWarning: true,
     payoutMonths: [
-      { month: '7月', label: '年度期末派息', ratio: 0.5 },
-      { month: '12月', label: '中期现金派息', ratio: 0.5 },
+      { date: '2026-07-10', month: '7月', label: '年度期末派息', ratio: 0.5 },
+      { date: '2026-12-05', month: '12月', label: '中期现金派息', ratio: 0.5 },
+    ],
+    events: [
+      {
+        id: 'wly-ev-1',
+        date: '2026-08-29',
+        tag: '分红承诺',
+        title: '重申年度分红规划 · 坚守股东现金回报',
+        summary: '管理层明确持续优化渠道库存与控量稳价，坚持高比例现金分红回馈长期持有者。',
+      },
     ],
     // 主品牌五粮液 19,455 吨 * 2120 瓶；系列酒 93,505 吨 * 2120 瓶
     physical: {
@@ -89,8 +113,17 @@ export const COMPANIES = {
     dividendNote: '现金分红率稳居 35% 以上，不良率仅 0.94%，拨备覆盖率 391.8%，留存利润持续增厚净资产。',
     dividendWarning: false,
     payoutMonths: [
-      { month: '7月', label: '年度期末派息', ratio: 0.498 },
-      { month: '1月', label: '中期现金派息', ratio: 0.502 },
+      { date: '2026-07-16', month: '7月', label: '年度期末派息', ratio: 0.498 },
+      { date: '2026-01-16', month: '1月', label: '中期现金派息', ratio: 0.502 },
+    ],
+    events: [
+      {
+        id: 'cmb-ev-1',
+        date: '2026-10-30',
+        tag: '经营动态',
+        title: '零售 AUM 稳步增长 · 资产质量维持行业标杆',
+        summary: '不良贷款率保持低位，拨备覆盖率充足，财富管理与活期存款护城河继续巩固。',
+      },
     ],
     // 客户存款 9.836 万亿，贷款 7.258 万亿
     physical: {
@@ -125,8 +158,23 @@ export const COMPANIES = {
     dividendNote: '全球家电与压缩机龙头，营收净利双位数增长，分红率超 70% 且持续回购注销。',
     dividendWarning: false,
     payoutMonths: [
-      { month: '5月', label: '年度期末派息', ratio: 0.884 },
-      { month: '10月', label: '中期现金派息', ratio: 0.116 },
+      { date: '2026-05-22', month: '5月', label: '年度期末派息', ratio: 0.884 },
+      { date: '2026-10-18', month: '10月', label: '中期现金派息', ratio: 0.116 },
+    ],
+    buyback: {
+      date: '2026-11-12',
+      cancelPct: 0.9,
+      totalAmount: 5_000_000_000,
+      label: '年度回购注销',
+    },
+    events: [
+      {
+        id: 'midea-ev-1',
+        date: '2026-09-05',
+        tag: '全球化进展',
+        title: '海外 OBM 自主品牌与工业技术双线提速',
+        summary: '顺德灯塔工厂自动化效率再创新高，海外市场自有品牌占比持续提升。',
+      },
     ],
     // 全球空调销量 7,183 万台
     physical: {
@@ -142,48 +190,13 @@ export const COMPANIES = {
     admission: '连续 10+ 年高比例分红 · 持续大额回购注销 · FCF 充沛',
   },
 
-  // 额外严选扩建标的：供体验“扩建卡槽 + 动态流水线”
-  fuyao: {
-    id: 'fuyao',
-    code: '600660.SH',
-    name: '福耀玻璃',
-    alias: '汽车玻璃自动化车间',
-    sector: '精密制造',
-    color: '#2B6CB0',
-    accent: '#7CC4FA',
-    defaultShares: 0,
-    demoAddShares: 4000,
-    stepShares: 500,
-    totalShares: 2_609_743_532,
-    revenue: 44_200_000_000,
-    netProfit: 8_500_000_000,
-    totalDividend: 5_220_000_000,
-    employees: 37_000,
-    dividendNote: '全球汽车玻璃绝对龙头，高毛利高分红，现金流极其稳健。',
-    dividendWarning: false,
-    payoutMonths: [
-      { month: '6月', label: '年度期末派息', ratio: 1.0 },
-    ],
-    // 年产汽车玻璃约 1.55 亿平方米（每辆车约 4.2 平米 ≈ 3700 万辆份）
-    physical: {
-      unitName: '套汽车玻璃',
-      shortUnit: '套',
-      totalOutput: 37_000_000,
-      secondaryText: (val) => `折合精密汽车玻璃约 ${(val * 4.2).toFixed(0)} 平方米`,
-      warehouseTitle: '福清自动化车间 · 浮法玻璃流水线',
-      warehouseDesc: '24 小时运转的精密流水线，为全球每三辆新车中的一辆装上你的玻璃。',
-      type: 'glass-line',
-    },
-    isometric: { x: 155, y: 275, plotLabel: '精密产线区' },
-    admission: '连续 15+ 年稳定高分红 · 全球市占率超 34% · 现金牛典范',
-  },
-
+  // 现金牛名录候选标的：可在「总部 → 公司名录」一键加入展柜
   cypc: {
     id: 'cypc',
     code: '600900.SH',
     name: '长江电力',
-    alias: '巨型水力发电站',
-    sector: '公用事业',
+    alias: '三峡梯级水电站',
+    sector: '水力发电',
     color: '#0F766E',
     accent: '#5EEAD4',
     defaultShares: 0,
@@ -194,24 +207,171 @@ export const COMPANIES = {
     netProfit: 34_200_000_000,
     totalDividend: 24_000_000_000,
     employees: 4_850,
-    dividendNote: '六库联调世界级水电印钞机，章程承诺分红率不低于 70%。',
+    dividendNote: '六库联调世界级水电印钞机，公司章程写明分红率不低于 70%。',
     dividendWarning: false,
     payoutMonths: [
-      { month: '7月', label: '年度期末派息', ratio: 0.78 },
-      { month: '1月', label: '中期现金派息', ratio: 0.22 },
+      { date: '2026-07-20', month: '7月', label: '年度期末派息', ratio: 0.78 },
+      { date: '2026-01-22', month: '1月', label: '中期现金派息', ratio: 0.22 },
+    ],
+    events: [
+      {
+        id: 'cypc-ev-1',
+        date: '2026-10-12',
+        tag: '经营动态',
+        title: '汛期六库联调增发绿电 · 发电量稳步提升',
+        summary: '长江流域来水改善，梯级电站联合调度释放显著节水增发效益。',
+      },
     ],
     // 年发电量约 2,950 亿度
     physical: {
       unitName: '度清洁水电',
       shortUnit: '度',
       totalOutput: 295_000_000_000,
-      secondaryText: (val) => `足够约 ${Math.max(1, Math.round(val / 3000))} 户中国家庭使用一整年`,
+      secondaryText: (val) => `足够约 ${Math.max(1, Math.round(val / 3000))} 户家庭使用一整年`,
       warehouseTitle: '三峡梯级电站 · 涡轮发电机组',
-      warehouseDesc: '江水昼夜奔流不息，只要长江不断流，你的涡轮机就在源源不断产生自由现金流。',
+      warehouseDesc: '江水昼夜奔流不息，只要长江不断流，你的水电机组就在源源不断产生自由现金流。',
       type: 'hydro',
     },
     isometric: { x: 355, y: 280, plotLabel: '清洁能源区' },
-    admission: '公司章程写明分红率 ≥ 70% · 永续类公用事业现金流',
+    admission: '章程承诺分红率 ≥ 70% · 永续类公用事业现金流',
+  },
+
+  shenhua: {
+    id: 'shenhua',
+    code: '601088.SH',
+    name: '中国神华',
+    alias: '一体化能源矿山',
+    sector: '能源矿山',
+    color: '#334155',
+    accent: '#F59E0B',
+    defaultShares: 0,
+    demoAddShares: 5000,
+    stepShares: 500,
+    totalShares: 19_868_519_955,
+    revenue: 338_000_000_000,
+    netProfit: 58_600_000_000,
+    totalDividend: 44_900_000_000,
+    employees: 83_000,
+    dividendNote: '煤电路港航一体化闭环，常年分红率超 75%，自由现金流极其充沛。',
+    dividendWarning: false,
+    payoutMonths: [
+      { date: '2026-07-08', month: '7月', label: '年度期末派息', ratio: 1.0 },
+    ],
+    events: [
+      {
+        id: 'shenhua-ev-1',
+        date: '2026-09-18',
+        tag: '经营动态',
+        title: '自有铁路运量稳健 · 一体化模式平滑周期波动',
+        summary: '长协煤占比高叠加自有运煤专线，经营现金流在行业波动中保持强劲韧性。',
+      },
+    ],
+    // 年产商品煤约 3.27 亿吨
+    physical: {
+      unitName: '吨优质商品煤',
+      shortUnit: '吨',
+      totalOutput: 327_000_000,
+      secondaryText: (val) => `另由自有铁路专线运送，折合约 ${Math.max(1, Math.round(val / 60))} 节火车车皮`,
+      warehouseTitle: '鄂尔多斯矿区 · 运煤专线编组',
+      warehouseDesc: '矿山开采、自有铁路运输、港口装船到电厂发电全链路闭环，稳稳印钞。',
+      type: 'energy',
+    },
+    isometric: { x: 155, y: 275, plotLabel: '能源基建区' },
+    admission: '连续高分红（分红率 > 70%）· 煤电路港一体化护城河',
+  },
+
+  tencent: {
+    id: 'tencent',
+    code: '00700.HK',
+    name: '腾讯控股',
+    alias: '数字生态与云总部',
+    sector: '数字科技',
+    color: '#1D4ED8',
+    accent: '#38BDF8',
+    defaultShares: 0,
+    demoAddShares: 500,
+    stepShares: 100,
+    totalShares: 9_220_000_000,
+    revenue: 660_000_000_000,
+    netProfit: 194_000_000_000,
+    totalDividend: 38_000_000_000,
+    employees: 105_000,
+    dividendNote: '除现金分红外，全年另实施约千亿级回购注销，用「分红 + 注销」持续增厚你的持股比例。',
+    dividendWarning: false,
+    payoutMonths: [
+      { date: '2026-06-05', month: '6月', label: '年度现金派息', ratio: 1.0 },
+    ],
+    buyback: {
+      date: '2026-11-28',
+      cancelPct: 3.1,
+      totalAmount: 95_000_000_000,
+      label: '千亿级股份回购注销',
+    },
+    events: [
+      {
+        id: 'tencent-ev-1',
+        date: '2026-11-15',
+        tag: '经营动态',
+        title: '视频号与 AI 广告效率提升 · 毛利率持续走高',
+        summary: '高质量收入结构叠加千亿级注销式回购，每股自由现金流稳步抬升。',
+      },
+    ],
+    // 微信及 WeChat 合并月活约 13.8 亿
+    physical: {
+      unitName: '位微信日常用户',
+      shortUnit: '位用户',
+      totalOutput: 1_380_000_000,
+      secondaryText: () => '另含云端算力集群与数字内容生态，并持续大额回购注销',
+      warehouseTitle: '深圳滨海云中心 · 数字连接节点',
+      warehouseDesc: '你的数字生态每天为亿万用户提供沟通、支付与云服务，并把自由现金流通过分红与回购还给你。',
+      type: 'tech-cloud',
+    },
+    isometric: { x: 255, y: 280, plotLabel: '数字科技区' },
+    admission: '现金分红 + 千亿级回购注销 · 超级国民级数字基建',
+  },
+
+  yili: {
+    id: 'yili',
+    code: '600887.SH',
+    name: '伊利股份',
+    alias: '呼伦贝尔大牧场',
+    sector: '乳业牧场',
+    color: '#15803D',
+    accent: '#86EFAC',
+    defaultShares: 0,
+    demoAddShares: 3000,
+    stepShares: 500,
+    totalShares: 6_366_000_000,
+    revenue: 115_800_000_000,
+    netProfit: 10_800_000_000,
+    totalDividend: 7_760_000_000,
+    employees: 62_000,
+    dividendNote: '亚洲乳业龙头，分红率常年保持 70% 以上，名副其实的「真·现金牛牧场」。',
+    dividendWarning: false,
+    payoutMonths: [
+      { date: '2026-06-15', month: '6月', label: '年度现金派息', ratio: 1.0 },
+    ],
+    events: [
+      {
+        id: 'yili-ev-1',
+        date: '2026-08-26',
+        tag: '经营动态',
+        title: '液态奶与冷饮基本盘稳固 · 自由现金流充沛',
+        summary: '原奶成本温和回落改善毛利，公司继续保持 70% 以上高分红回报节奏。',
+      },
+    ],
+    // 折合年产约 35 亿箱纯牛奶/乳制品（每箱 12 盒）
+    physical: {
+      unitName: '箱草原纯牛奶',
+      shortUnit: '箱',
+      totalOutput: 3_500_000_000,
+      secondaryText: (val) => `约合 ${Math.round(val * 12).toLocaleString()} 盒 250ml 纯牛奶，全家喝不完`,
+      warehouseTitle: '呼伦贝尔牧场 · 鲜奶冷链仓',
+      warehouseDesc: '辽阔草原上的奶牛每天都在为你产奶，从牧场直达千家万户餐桌。',
+      type: 'dairy',
+    },
+    isometric: { x: 455, y: 280, plotLabel: '草原牧场区' },
+    admission: '连续多年高比例现金分红（分红率 > 70%）· 日常刚需消费现金流',
   },
 };
 
