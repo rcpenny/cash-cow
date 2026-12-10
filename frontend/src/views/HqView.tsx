@@ -2,27 +2,34 @@ import React from 'react';
 import { View, Text, Image } from '@tarojs/components';
 import { ALL_CATALOG_IDS } from '@/domain/catalog';
 import { fmtExact, getArchived2025List, getSignedDividend2026 } from '@/domain/calculator';
-import { useGroupStore } from '@/store/GroupContext';
+import {
+  MAX_ACTIVE_SLOTS,
+  PACK_PRICE_CNY,
+  PACK_PUNCH_SIZE,
+  useGroupStore,
+} from '@/store/GroupContext';
 import emblemPng from '@/assets/cash-cow-emblem.png';
 
 export const HqView: React.FC = () => {
   const {
     list,
     signedChecks,
-    slotsExpanded,
+    punchHistory,
+    totalPunchCapacity,
+    remainingPunches,
     feedbackSent,
     openSheet,
-    toggleExpandSlots,
+    buyPunchPack,
     sendFeedback,
     resetDemoData,
   } = useGroupStore();
 
   const used = list.length;
-  const maxSlots = slotsExpanded ? 10 : 4;
   const totalDiv2026 = list.reduce((s, c) => s + c.dividend, 0);
   const signed2026 = getSignedDividend2026(list, signedChecks);
   const archived2025 = getArchived2025List();
   const totalDiv2025 = archived2025.reduce((s, c) => s + c.dividend, 0);
+  const punchSlotsToShow = Math.max(MAX_ACTIVE_SLOTS, totalPunchCapacity);
 
   return (
     <View className='view active'>
@@ -90,48 +97,85 @@ export const HqView: React.FC = () => {
             onClick={() => openSheet('__company_catalog__')}
           >
             <Text>
-              打开公司名录（已持 {used} / {maxSlots} 格）
+              打开公司名录（在柜 {used} 槽 · 剩余 {remainingPunches} 次打孔）
             </Text>
             <Text>›</Text>
           </View>
         </View>
 
-        {/* 3. 展格扩容计划 */}
-        <View className='hq-card hq-plan-card'>
+        {/* 3. 巴菲特 20 孔打孔卡（卡槽扩容与纪律机制） */}
+        <View className='hq-card hq-punch-card'>
           <View className='hq-head-row'>
             <View className='hq-brand-wrap'>
               <Image className='hq-emblem' src={emblemPng} mode='aspectFit' />
               <View>
-                <View className='hq-kicker'>CASH COW HQ</View>
-                <View className='hq-title'>展格扩容计划</View>
+                <View className='hq-kicker'>BUFFETT 20-SLOT PUNCH CARD</View>
+                <View className='hq-title'>20 孔投资打孔卡</View>
               </View>
             </View>
-            <Text className={`hq-slot-badge ${slotsExpanded ? 'expanded' : ''}`}>
-              {used} / {maxSlots} 展格
+            <Text className={`hq-slot-badge ${remainingPunches > 0 ? 'expanded' : ''}`}>
+              已打 {punchHistory.length} / {totalPunchCapacity} 孔
             </Text>
           </View>
 
-          <View className='hq-slot-bar'>
-            {Array.from({ length: 10 }).map((_, idx) => {
-              const cls = idx < used ? 'filled' : idx < maxSlots ? 'unlocked' : 'locked';
-              return <View className={`hq-slot-pip ${cls}`} key={idx} />;
-            })}
+          <View className='punch-card-paper'>
+            <View className='punch-card-paper-head'>
+              <Text className='punch-paper-serial'>NO. 0001 · MAX 20 SLOTS</Text>
+              <Text className='punch-paper-left'>剩余 {remainingPunches} 次打孔</Text>
+            </View>
+            <View className='punch-grid'>
+              {Array.from({ length: punchSlotsToShow }).map((_, idx) => {
+                const rec = punchHistory[idx];
+                const numLabel = String(idx + 1).padStart(2, '0');
+                if (rec) {
+                  return (
+                    <View
+                      className={`punch-cell ${rec.active ? 'punched' : 'punched-retired'}`}
+                      key={idx}
+                    >
+                      <View className='punch-hole' />
+                      <Text className='punch-cell-label'>
+                        {rec.active ? rec.name.slice(0, 2) : '已移出'}
+                      </Text>
+                    </View>
+                  );
+                }
+                if (idx < totalPunchCapacity) {
+                  return (
+                    <View className='punch-cell available' key={idx}>
+                      <View className='punch-hole'>
+                        <Text className='punch-num'>{numLabel}</Text>
+                      </View>
+                      <Text className='punch-cell-label'>可打孔</Text>
+                    </View>
+                  );
+                }
+                return (
+                  <View className='punch-cell locked' key={idx}>
+                    <View className='punch-hole'>
+                      <Text className='punch-num'>{numLabel}</Text>
+                    </View>
+                    <Text className='punch-cell-label'>待解锁</Text>
+                  </View>
+                );
+              })}
+            </View>
           </View>
 
           <View className='hq-value-note'>
-            默认免费提供 <Text className='bold'>4 个公司展格</Text>
-            ，足够安放你的核心持仓。一次性买断即可永久扩容至{' '}
-            <Text className='bold'>10 个展格</Text>
-            ；这笔支持将买入优质高股息股权，用每年的永续分红来长期维护 CASH COW。
+            基础免费 <Text className='bold'>4 个卡槽</Text>，每{' '}
+            <Text className='bold'>¥{PACK_PRICE_CNY} 一次性买 {PACK_PUNCH_SIZE} 个卡槽</Text>
+            （展柜最多 {MAX_ACTIVE_SLOTS} 槽）。已有公司<Text className='bold'>加仓/复投不耗孔</Text>
+            ；但打过的孔不可逆，删旧换新需消耗新的打孔机会。
           </View>
 
-          <View
-            className={`hq-cta-btn ${slotsExpanded ? 'unlocked' : ''}`}
-            onClick={() => toggleExpandSlots()}
-          >
-            {slotsExpanded
-              ? '✓ 已扩容至 10 展格（演示模式 · 点击还原）'
-              : '一次性买断 · 解锁 10 个展格（演示体验）'}
+          <View className='hq-cta-btn' onClick={buyPunchPack}>
+            {totalPunchCapacity < MAX_ACTIVE_SLOTS
+              ? `¥${PACK_PRICE_CNY} 购买 ${PACK_PUNCH_SIZE} 个卡槽（${totalPunchCapacity} → ${Math.min(
+                  MAX_ACTIVE_SLOTS,
+                  totalPunchCapacity + PACK_PUNCH_SIZE
+                )} 槽 · 演示）`
+              : `¥${PACK_PRICE_CNY} 补充 ${PACK_PUNCH_SIZE} 次打孔机会（演示）`}
           </View>
         </View>
 

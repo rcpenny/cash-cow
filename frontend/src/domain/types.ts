@@ -143,11 +143,20 @@ export type SheetTarget =
   | '__annual_letter_2026__'
   | '__annual_letter_2025__';
 
+export interface PunchRecord {
+  companyId: CompanyId;
+  code: string;
+  name: string;
+  date: string;
+  active: boolean;
+}
+
 export interface PersistedGroupData {
   order: CompanyId[];
   holdings: Partial<Record<CompanyId, number>>;
   signedChecks: string[];
   signedBuybacks: CompanyId[];
   readEvents: string[];
-  slotsExpanded: boolean;
+  purchasedBatches?: number;
+  punchHistory?: PunchRecord[];
 }

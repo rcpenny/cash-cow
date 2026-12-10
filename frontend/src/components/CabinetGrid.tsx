@@ -1,13 +1,15 @@
 import React, { useRef, useState } from 'react';
 import { View, Text } from '@tarojs/components';
-import { useGroupStore } from '@/store/GroupContext';
+import { MAX_ACTIVE_SLOTS, useGroupStore } from '@/store/GroupContext';
 import type { CompanyId, ComputedCompany } from '@/domain/types';
 import { ToyFigure } from './ToyFigure';
 
 export const CabinetGrid: React.FC = () => {
   const {
     list,
-    slotsExpanded,
+    remainingPunches,
+    punchHistory,
+    totalPunchCapacity,
     pokedId,
     pokeText,
     justAddedId,
@@ -21,7 +23,7 @@ export const CabinetGrid: React.FC = () => {
   const [dragOverId, setDragOverId] = useState<CompanyId | null>(null);
   const justDraggedUntilRef = useRef(0);
 
-  const slotCap = slotsExpanded ? 10 : 4;
+  const canAddMore = remainingPunches > 0 && list.length < MAX_ACTIVE_SLOTS;
   const tiers: Array<[ComputedCompany, ComputedCompany | undefined]> = [];
   for (let i = 0; i < list.length; i += 2) {
     tiers.push([list[i], list[i + 1]]);
@@ -99,9 +101,7 @@ export const CabinetGrid: React.FC = () => {
     <View className='cabinet-card'>
       <View className='cabinet-top-bar'>
         <Text className='cabinet-plate'>
-          {slotsExpanded
-            ? `CASH COW COLLECTION · ${list.length} / ${slotCap} 已扩容槽位`
-            : `CASH COW COLLECTION · ${list.length} / ${slotCap} 免费槽位`}
+          {`PUNCH CARD · 已打 ${punchHistory.length}/${totalPunchCapacity} 孔 · 余 ${remainingPunches}`}
         </Text>
         <Text className='cabinet-drag-hint'>可拖动排序</Text>
       </View>
@@ -159,7 +159,7 @@ export const CabinetGrid: React.FC = () => {
               <View className='mystery-box'>＋</View>
               <View className='stand-ring' />
             </View>
-            {slotsExpanded ? (
+            {canAddMore ? (
               <View
                 className='shelf-empty-prop'
                 style={{ cursor: 'pointer' }}
@@ -189,7 +189,7 @@ export const CabinetGrid: React.FC = () => {
               >
                 <Text className='plaque-code muted'>EMPTY</Text>
               </View>
-              {slotsExpanded ? (
+              {canAddMore ? (
                 <View
                   className='shelf-plaque dashed'
                   style={{ cursor: 'pointer' }}

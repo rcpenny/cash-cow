@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-11（续）
+
+**Commit**：`feat: add Buffett 20-slot irreversible Punch Card monetization & HQ UI`
+
+- **商业化文档定稿（`product-design.md`）**：沉淀「**巴菲特 20 孔投资打孔卡**」模式——展柜最多 20 槽、基础免费 4 槽、每 ¥20 一次性买 4 个卡槽；已有公司加仓/复投不耗孔，新增公司打掉 1 个不可逆的孔，删旧换新需消耗新打孔机会。
+- **总部「20 孔投资打孔卡」组件落地（`frontend/`）**：
+  - 在 `GroupContext.tsx` 完整实现打孔历史（`punchHistory`）、按批买断（`purchasedBatches`）、删旧留孔不可逆与本地持久化；
+  - 在 `HqView.tsx` 与 `app.css` 打造复古牛皮纸 4×5 真实打孔卡 UI（区分「在柜已打孔 / 已移出留孔 / 可打孔 / 待解锁」四种状态），并与首页展柜铭牌、公司名录弹窗联动；
+  - 完成 `tsc --noEmit`、`build:h5`、`build:weapp` 与浏览器端到端验收（重置 → ¥20 买 4 槽 → 加伊利 → 删美的验证不返孔）。
+
+---
+
 ## 2026-12-11
 
 **Commit**：`feat: rewrite app in Taro 4 + React + TypeScript, add Yili 3D toy, compliant CMB scroll, Asset Map & interactive rituals`

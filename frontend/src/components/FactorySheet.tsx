@@ -8,7 +8,11 @@ import {
   getSignedDividend2026,
 } from '@/domain/calculator';
 import type { ComputedCompany } from '@/domain/types';
-import { useGroupStore } from '@/store/GroupContext';
+import {
+  PACK_PRICE_CNY,
+  PACK_PUNCH_SIZE,
+  useGroupStore,
+} from '@/store/GroupContext';
 import { renderScenicDioramaSVG } from '@/art/scenicDioramas';
 import emblemPng from '@/assets/cash-cow-emblem.png';
 import { ToyFigure } from './ToyFigure';
@@ -124,9 +128,11 @@ export const FactorySheet: React.FC = () => {
     list,
     holdings,
     signedChecks,
-    slotsExpanded,
+    punchHistory,
+    totalPunchCapacity,
+    remainingPunches,
     catalogCapWarning,
-    toggleExpandSlots,
+    buyPunchPack,
     addCompany,
     removeCompany,
     stepShares,
@@ -140,7 +146,6 @@ export const FactorySheet: React.FC = () => {
   const renderBody = () => {
     // 1. 公司名录与持股记录
     if (openSheetId === '__company_catalog__') {
-      const maxSlots = slotsExpanded ? 10 : 4;
       const availableIds = ALL_CATALOG_IDS.filter((id) => !order.includes(id));
 
       return (
@@ -148,7 +153,7 @@ export const FactorySheet: React.FC = () => {
           <View className='sheet-header'>
             <View>
               <View className='replay-kicker'>
-                CASH COW CATALOG · {list.length} / {maxSlots} 展格
+                PUNCH CARD · 已打 {punchHistory.length} / {totalPunchCapacity} 孔 · 余 {remainingPunches} 孔
               </View>
               <View className='sheet-title' style={{ marginTop: '2px' }}>
                 公司名录与持股记录
@@ -161,12 +166,9 @@ export const FactorySheet: React.FC = () => {
 
           {catalogCapWarning && (
             <View className='catalog-cap-alert'>
-              <Text>
-                当前 <Text className='bold'>{maxSlots} 个展格已满</Text>
-                。可以先扩容至 10 个展格，或移除一家腾出空位。
-              </Text>
-              <View className='catalog-cap-btn' onClick={() => toggleExpandSlots(true)}>
-                立即演示扩容至 10 格
+              <Text>{catalogCapWarning}</Text>
+              <View className='catalog-cap-btn' onClick={buyPunchPack}>
+                ¥{PACK_PRICE_CNY} 购买 {PACK_PUNCH_SIZE} 个卡槽（演示）
               </View>
             </View>
           )}

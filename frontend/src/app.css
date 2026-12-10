@@ -3502,6 +3502,133 @@ body {
   border-color: var(--brand-red);
 }
 
+/* =========================================================
+   巴菲特 20 孔打孔卡（复古牛皮纸质感 + 真实打孔凹陷）
+   ========================================================= */
+.hq-punch-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.hq-punch-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: var(--brand-red);
+}
+
+.punch-card-paper {
+  background: linear-gradient(160deg, #fdf8ea 0%, #f5ebd2 100%);
+  border: 1.8px dashed var(--brand-navy);
+  border-radius: 18px;
+  padding: 12px 12px 14px;
+  margin-bottom: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.punch-card-paper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px dashed rgba(27, 75, 132, 0.25);
+}
+
+.punch-paper-serial {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--brand-navy);
+}
+
+.punch-paper-left {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand-red);
+}
+
+.punch-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px 6px;
+}
+
+.punch-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.punch-hole {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s ease;
+}
+
+.punch-cell.punched .punch-hole {
+  background: #2b2926;
+  border: 2px solid var(--brand-red);
+  box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.punch-cell.punched-retired .punch-hole {
+  background: #52525b;
+  border: 1.8px dashed rgba(24, 24, 27, 0.5);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.punch-cell.available .punch-hole {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.6px dashed var(--brand-navy);
+}
+
+.punch-cell.locked .punch-hole {
+  background: rgba(255, 255, 255, 0.35);
+  border: 1.2px solid rgba(24, 24, 27, 0.16);
+}
+
+.punch-num {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.punch-cell.locked .punch-num {
+  color: var(--ink-tertiary);
+  opacity: 0.55;
+}
+
+.punch-cell-label {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.punch-cell.punched-retired .punch-cell-label {
+  color: var(--ink-tertiary);
+  text-decoration: line-through;
+}
+
+.punch-cell.available .punch-cell-label {
+  color: var(--brand-navy);
+}
+
+.punch-cell.locked .punch-cell-label {
+  color: var(--ink-tertiary);
+  opacity: 0.65;
+}
+
 /* Taro Image 内部 img 继承容器尺寸 */
 .toy-photo img,
 .wx-wordmark img,

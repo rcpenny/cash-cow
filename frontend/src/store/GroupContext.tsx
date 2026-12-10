@@ -7,6 +7,7 @@ import type {
   FeedFilter,
   HomeMode,
   PersistedGroupData,
+  PunchRecord,
   SheetTarget,
   TabKey,
 } from '@/domain/types';
@@ -26,6 +27,21 @@ function buildDefaultHoldings(): Record<CompanyId, number> {
   };
 }
 
+function buildDefaultPunchHistory(): PunchRecord[] {
+  return DEFAULT_IDS.map((id) => ({
+    companyId: id,
+    code: COMPANIES[id].code,
+    name: COMPANIES[id].name,
+    date: '2025-01-01',
+    active: true,
+  }));
+}
+
+export const MAX_ACTIVE_SLOTS = 20;
+export const FREE_PUNCH_SLOTS = 4;
+export const PACK_PUNCH_SIZE = 4;
+export const PACK_PRICE_CNY = 20;
+
 interface GroupContextValue {
   order: CompanyId[];
   holdings: Record<CompanyId, number>;
@@ -38,9 +54,12 @@ interface GroupContextValue {
   signedBuybacks: Set<CompanyId>;
   readEvents: Set<string>;
   feedFilter: FeedFilter;
-  slotsExpanded: boolean;
+  purchasedBatches: number;
+  punchHistory: PunchRecord[];
+  totalPunchCapacity: number;
+  remainingPunches: number;
   feedbackSent: boolean;
-  catalogCapWarning: boolean;
+  catalogCapWarning: string | null;
   pokedId: CompanyId | null;
   pokeText: string;
   freshStampId: string | null;
@@ -60,7 +79,7 @@ interface GroupContextValue {
   toggleSignBuyback: (id: CompanyId) => void;
   toggleReadEvent: (eventId: string) => void;
   setFeedFilter: (filter: FeedFilter) => void;
-  toggleExpandSlots: (forceTrue?: boolean) => void;
+  buyPunchPack: () => void;
   addCompany: (id: CompanyId) => void;
   removeCompany: (id: CompanyId) => void;
   stepShares: (id: CompanyId, delta: number) => void;
@@ -92,7 +111,15 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [readEvents, setReadEvents] = useState<Set<string>>(
     () => new Set(initial?.readEvents || [])
   );
-  const [slotsExpanded, setSlotsExpanded] = useState<boolean>(Boolean(initial?.slotsExpanded));
+  const [purchasedBatches, setPurchasedBatches] = useState<number>(
+    () => initial?.purchasedBatches ?? 0
+  );
+  const [punchHistory, setPunchHistory] = useState<PunchRecord[]>(() =>
+    initial?.punchHistory?.length ? initial.punchHistory : buildDefaultPunchHistory()
+  );
+
+  const totalPunchCapacity = FREE_PUNCH_SLOTS + purchasedBatches * PACK_PUNCH_SIZE;
+  const remainingPunches = Math.max(0, totalPunchCapacity - punchHistory.length);
 
   const [noiseFiltered, setNoiseFiltered] = useState(true);
   const [activeTab, setActiveTabState] = useState<TabKey>('home');
@@ -100,7 +127,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [openSheetId, setOpenSheetId] = useState<SheetTarget>(null);
   const [feedFilter, setFeedFilter] = useState<FeedFilter>('all');
   const [feedbackSent, setFeedbackSent] = useState(false);
-  const [catalogCapWarning, setCatalogCapWarning] = useState(false);
+  const [catalogCapWarning, setCatalogCapWarning] = useState<string | null>(null);
 
   const [pokedId, setPokedId] = useState<CompanyId | null>(null);
   const [pokeText, setPokeText] = useState('');
@@ -113,7 +140,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [justAddedId, setJustAddedId] = useState<CompanyId | null>(null);
   const unboxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 自动持久化核心持仓与签收状态
+  // 自动持久化核心持仓、签收与打孔卡状态
   useEffect(() => {
     const payload: PersistedGroupData = {
       order,
@@ -121,10 +148,11 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       signedChecks: Array.from(signedChecks),
       signedBuybacks: Array.from(signedBuybacks),
       readEvents: Array.from(readEvents),
-      slotsExpanded,
+      purchasedBatches,
+      punchHistory,
     };
     savePersistedState(payload);
-  }, [order, holdings, signedChecks, signedBuybacks, readEvents, slotsExpanded]);
+  }, [order, holdings, signedChecks, signedBuybacks, readEvents, purchasedBatches, punchHistory]);
 
   const list = useMemo(
     () => order.map((id) => computeCompanyWithShares(id, holdings[id] || 0)),
@@ -147,7 +175,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const closeSheet = useCallback(() => {
     setOpenSheetId(null);
-    setCatalogCapWarning(false);
+    setCatalogCapWarning(null);
   }, []);
 
   const reorderCompanies = useCallback((fromId: CompanyId, toId: CompanyId) => {
@@ -233,9 +261,10 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, []);
 
-  const toggleExpandSlots = useCallback((forceTrue?: boolean) => {
-    setSlotsExpanded((prev) => (forceTrue ? true : !prev));
-    setCatalogCapWarning(false);
+  const buyPunchPack = useCallback(() => {
+    setPurchasedBatches((prev) => prev + 1);
+    setCatalogCapWarning(null);
+    triggerHaptic('medium');
   }, []);
 
   const triggerUnbox = useCallback((id: CompanyId) => {
@@ -267,9 +296,16 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const addCompany = useCallback(
     (id: CompanyId) => {
-      const maxSlots = slotsExpanded ? 10 : 4;
-      if (order.length >= maxSlots) {
-        setCatalogCapWarning(true);
+      if (order.length >= MAX_ACTIVE_SLOTS) {
+        setCatalogCapWarning(
+          `展柜已达 ${MAX_ACTIVE_SLOTS} 个槽位上限，需先移除一家旧公司腾出展位，再使用新的打孔机会加入。`
+        );
+        return;
+      }
+      if (remainingPunches <= 0) {
+        setCatalogCapWarning(
+          `当前打孔机会已用完（已打 ${punchHistory.length} / ${totalPunchCapacity} 孔，删旧不返孔）。¥${PACK_PRICE_CNY} 可再买 ${PACK_PUNCH_SIZE} 个卡槽 / 打孔机会。`
+        );
         return;
       }
       if (!order.includes(id)) {
@@ -279,19 +315,40 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...prev,
           [id]: prev[id] || c.demoAddShares || c.defaultShares || c.stepShares,
         }));
-        setCatalogCapWarning(false);
+        setPunchHistory((prev) => [
+          ...prev,
+          {
+            companyId: id,
+            code: c.code,
+            name: c.name,
+            date: '2026-12-11',
+            active: true,
+          },
+        ]);
+        setCatalogCapWarning(null);
         setOpenSheetId(null);
         setHomeMode('map');
         setActiveTabState('home');
         triggerUnbox(id);
       }
     },
-    [order, slotsExpanded, triggerUnbox]
+    [order, remainingPunches, punchHistory.length, totalPunchCapacity, triggerUnbox]
   );
 
+  // 移除公司：展位空出，但打过的孔不可逆（不返还打孔次数）
   const removeCompany = useCallback((id: CompanyId) => {
     setOrder((prev) => prev.filter((x) => x !== id));
-    setCatalogCapWarning(false);
+    setPunchHistory((prev) => {
+      const next = [...prev];
+      for (let i = next.length - 1; i >= 0; i--) {
+        if (next[i].companyId === id && next[i].active) {
+          next[i] = { ...next[i], active: false };
+          break;
+        }
+      }
+      return next;
+    });
+    setCatalogCapWarning(null);
   }, []);
 
   const stepShares = useCallback((id: CompanyId, delta: number) => {
@@ -321,9 +378,10 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setSignedChecks(new Set());
     setSignedBuybacks(new Set());
     setReadEvents(new Set());
-    setSlotsExpanded(false);
+    setPurchasedBatches(0);
+    setPunchHistory(buildDefaultPunchHistory());
     setFeedbackSent(false);
-    setCatalogCapWarning(false);
+    setCatalogCapWarning(null);
     setPokedId(null);
     setActiveTabState('home');
   }, []);
@@ -340,7 +398,10 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     signedBuybacks,
     readEvents,
     feedFilter,
-    slotsExpanded,
+    purchasedBatches,
+    punchHistory,
+    totalPunchCapacity,
+    remainingPunches,
     feedbackSent,
     catalogCapWarning,
     pokedId,
@@ -361,7 +422,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     toggleSignBuyback,
     toggleReadEvent,
     setFeedFilter,
-    toggleExpandSlots,
+    buyPunchPack,
     addCompany,
     removeCompany,
     stepShares,
