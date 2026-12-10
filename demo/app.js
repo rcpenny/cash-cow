@@ -1,5 +1,5 @@
-import { COMPANIES, SECONDS_PER_YEAR } from './data.js?v=20261210e';
-import { renderCollectibleToySVG, renderScenicDioramaSVG, SCENE_META } from './art.js?v=20261210d';
+import { COMPANIES, SECONDS_PER_YEAR } from './data.js?v=20261211b';
+import { renderCollectibleToySVG, renderScenicDioramaSVG, renderChinaAtlasSVG, SCENE_META } from './art.js?v=20261211';
 
 const DEFAULT_IDS = ['moutai', 'wuliangye', 'cmb', 'midea'];
 const ALL_CATALOG_IDS = Object.keys(COMPANIES);
@@ -24,7 +24,24 @@ const state = {
   slotsExpanded: false,
   feedbackSent: false,
   catalogCapWarning: false,
+  pokedId: null,
+  pokeText: '',
+  pokeIndex: {},
+  freshStampId: null,
+  unboxId: null,
+  unboxPhase: 'idle',
+  justAddedId: null,
 };
+
+let pokeHideTimer = null;
+let unboxAutoTimer = null;
+let justDraggedUntil = 0;
+
+function vibrate(pattern) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  } catch (_) {}
+}
 
 const fmtExact = (v) => `¥${Math.round(v).toLocaleString('zh-CN')}`;
 const fmtWan = (v) => (v >= 10000 ? `¥${(v / 10000).toFixed(1)}万` : fmtExact(v));
@@ -79,18 +96,32 @@ function renderEstateMap(list) {
   for (let i = 0; i < list.length; i += 2) {
     const a = list[i];
     const b = list[i + 1];
-    const noA = String(i + 1).padStart(2, '0');
-    const noB = String(i + 2).padStart(2, '0');
+    const renderSpot = (item) => {
+      const isPoked = state.pokedId === item.id;
+      const isNew = state.justAddedId === item.id;
+      return `
+        <div class="shelf-spot ${isPoked ? 'is-poked' : ''} ${isNew ? 'just-added' : ''}" draggable="true" data-cubby-id="${item.id}" data-poke-toy="${item.id}">
+          ${
+            isPoked
+              ? `<div class="poke-bubble" data-open-sheet="${item.id}">
+                  <span>${state.pokeText}</span>
+                  <em class="poke-inspect-link">巡视 ›</em>
+                </div>`
+              : ''
+          }
+          ${renderCollectibleToySVG(item.id)}
+        </div>
+      `;
+    };
+
     ownedTiers.push(`
       <div class="shelf-tier">
         <div class="shelf-row">
-          <div class="shelf-spot" draggable="true" data-cubby-id="${a.id}" data-open-sheet="${a.id}">
-            ${renderCollectibleToySVG(a.id)}
-          </div>
+          ${renderSpot(a)}
           ${
             b
-              ? `<div class="shelf-spot" draggable="true" data-cubby-id="${b.id}" data-open-sheet="${b.id}">${renderCollectibleToySVG(b.id)}</div>`
-              : `<div class="shelf-empty-prop"><div class="mystery-box">＋</div><div class="stand-ring"></div></div>`
+              ? renderSpot(b)
+              : `<div class="shelf-empty-prop" data-open-sheet="__company_catalog__" style="cursor:pointer;"><div class="mystery-box">＋</div><div class="stand-ring"></div></div>`
           }
         </div>
         <div class="shelf-plank">
@@ -104,7 +135,7 @@ function renderEstateMap(list) {
                 ? `<div class="shelf-plaque" data-open-sheet="${b.id}">
                     <span class="plaque-code">${b.code}</span>
                   </div>`
-                : `<div class="shelf-plaque dashed">
+                : `<div class="shelf-plaque dashed" data-open-sheet="__company_catalog__" style="cursor:pointer;">
                     <span class="plaque-code muted">EMPTY</span>
                   </div>`
             }
@@ -203,8 +234,114 @@ function renderEstateMap(list) {
       const [moved] = next.splice(fromIdx, 1);
       next.splice(toIdx, 0, moved);
       state.order = next;
+      justDraggedUntil = Date.now() + 260;
       renderAll();
     });
+
+    // 移动端触屏长按拖拽换位（220ms 长按启动，轻滑不干扰页面滚动）
+    let touchTimer = null;
+    let touchDragging = false;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchGhost = null;
+    let touchTargetId = null;
+
+    const cleanupTouchDrag = () => {
+      if (touchTimer) {
+        clearTimeout(touchTimer);
+        touchTimer = null;
+      }
+      if (touchGhost) {
+        touchGhost.remove();
+        touchGhost = null;
+      }
+      el.classList.remove('dragging');
+      grid.querySelectorAll('.shelf-spot').forEach((c) => c.classList.remove('drag-over'));
+      touchDragging = false;
+      touchTargetId = null;
+    };
+
+    el.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length !== 1) return;
+        const t = e.touches[0];
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+        touchTimer = setTimeout(() => {
+          touchDragging = true;
+          vibrate(14);
+          el.classList.add('dragging');
+          const img = el.querySelector('.toy-photo, .toy-svg');
+          touchGhost = document.createElement('div');
+          touchGhost.className = 'touch-drag-ghost';
+          if (img) {
+            const clone = img.cloneNode(true);
+            clone.style.width = '76px';
+            clone.style.height = '76px';
+            clone.style.objectFit = 'contain';
+            touchGhost.appendChild(clone);
+          }
+          touchGhost.style.left = `${t.clientX}px`;
+          touchGhost.style.top = `${t.clientY}px`;
+          document.body.appendChild(touchGhost);
+        }, 220);
+      },
+      { passive: true }
+    );
+
+    el.addEventListener(
+      'touchmove',
+      (e) => {
+        const t = e.touches[0];
+        if (!touchDragging) {
+          if (Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY) > 8 && touchTimer) {
+            clearTimeout(touchTimer);
+            touchTimer = null;
+          }
+          return;
+        }
+        e.preventDefault();
+        if (touchGhost) {
+          touchGhost.style.left = `${t.clientX}px`;
+          touchGhost.style.top = `${t.clientY}px`;
+        }
+        const under = document.elementFromPoint(t.clientX, t.clientY)?.closest('.shelf-spot[data-cubby-id]');
+        grid.querySelectorAll('.shelf-spot').forEach((c) => c.classList.remove('drag-over'));
+        if (under && under.dataset.cubbyId !== el.dataset.cubbyId) {
+          under.classList.add('drag-over');
+          touchTargetId = under.dataset.cubbyId;
+        } else {
+          touchTargetId = null;
+        }
+      },
+      { passive: false }
+    );
+
+    el.addEventListener('touchend', () => {
+      if (touchDragging) {
+        const fromId = el.dataset.cubbyId;
+        const toId = touchTargetId;
+        cleanupTouchDrag();
+        justDraggedUntil = Date.now() + 300;
+        if (fromId && toId && fromId !== toId) {
+          const fromIdx = state.order.indexOf(fromId);
+          const toIdx = state.order.indexOf(toId);
+          if (fromIdx !== -1 && toIdx !== -1) {
+            const next = [...state.order];
+            const [moved] = next.splice(fromIdx, 1);
+            next.splice(toIdx, 0, moved);
+            state.order = next;
+            vibrate(10);
+            renderAll();
+          }
+        }
+      } else {
+        cleanupTouchDrag();
+      }
+    });
+
+    el.addEventListener('touchcancel', cleanupTouchDrag);
   });
 }
 
@@ -755,11 +892,17 @@ function renderTreasury(list) {
     .map((item) => {
       if (item.type === 'dividend') {
         const isSigned = state.signedChecks.has(item.id);
+        const isFresh = state.freshStampId === `div:${item.id}`;
         return `
           <div class="timeline-item">
             <span class="timeline-dot dividend"></span>
             <div class="timeline-date">${item.date} · 分红派息</div>
             <div class="pass-card ${isSigned ? 'signed' : ''}">
+              ${
+                isSigned
+                  ? `<div class="ink-stamp dividend ${isFresh ? 'slam' : ''}" aria-hidden="true"><span>已落袋</span><small>CASH COW</small></div>`
+                  : ''
+              }
               <div>
                 <span class="pass-month">${item.month} · ${item.label}</span>
                 <div class="pass-title">${item.alias}（${item.name}）</div>
@@ -775,12 +918,18 @@ function renderTreasury(list) {
 
       if (item.type === 'buyback') {
         const isAck = state.signedBuybacks.has(item.id);
+        const isFresh = state.freshStampId === `bb:${item.id}`;
         const bonusText = item.bonusShares >= 10 ? `${Math.round(item.bonusShares)} 股` : `${item.bonusShares.toFixed(1)} 股`;
         return `
           <div class="timeline-item">
             <span class="timeline-dot buyback"></span>
             <div class="timeline-date">${item.date} · 回购注销</div>
             <div class="pass-card buyback-card ${isAck ? 'signed' : ''}">
+              ${
+                isAck
+                  ? `<div class="ink-stamp buyback ${isFresh ? 'slam' : ''}" aria-hidden="true"><span>已增厚</span><small>+${item.pct}%</small></div>`
+                  : ''
+              }
               <div>
                 <span class="buyback-pill">${item.name} · ${item.label}</span>
                 <div class="buyback-headline">
@@ -819,7 +968,183 @@ function renderTreasury(list) {
     .join('');
 }
 
-// 渲染 Tab 3：总部（历年致股东信 / 展格扩容 / 运营基金 / 关于与合规）
+// 渲染 Tab 3：版图（手绘风中国实业资产地图）
+function renderAtlas(list) {
+  const container = document.getElementById('atlasContent');
+  if (!container) return;
+
+  const ownedSet = new Set(list.map((c) => c.id));
+  const provinces = new Set(list.map((c) => c.atlas?.province).filter(Boolean));
+  const totalEmployees = list.reduce((s, c) => s + (c.employees || 0), 0);
+
+  const pinsHTML = ALL_CATALOG_IDS.map((id) => {
+    const c = COMPANIES[id];
+    if (!c.atlas) return '';
+    const leftPct = (c.atlas.x / 360) * 100;
+    const topPct = (c.atlas.y / 300) * 100;
+    const isOwned = ownedSet.has(id);
+
+    if (isOwned) {
+      return `
+        <button
+          class="atlas-pin owned"
+          style="left:${leftPct.toFixed(2)}%;top:${topPct.toFixed(2)}%;"
+          data-open-sheet="${id}"
+          title="${c.name} · ${c.atlas.province}${c.atlas.city}"
+        >
+          <span class="atlas-pin-pulse"></span>
+          <span class="atlas-pin-avatar">${renderCollectibleToySVG(id)}</span>
+          <span class="atlas-pin-label">${c.atlas.city}</span>
+        </button>
+      `;
+    }
+
+    return `
+      <button
+        class="atlas-pin unowned"
+        style="left:${leftPct.toFixed(2)}%;top:${topPct.toFixed(2)}%;"
+        data-open-sheet="__company_catalog__"
+        title="点击名录点亮 ${c.name}（${c.atlas.city}）"
+      >
+        <span class="atlas-pin-dot">＋</span>
+        <span class="atlas-pin-label muted">${c.atlas.city}</span>
+      </button>
+    `;
+  }).join('');
+
+  const litCardsHTML = list
+    .map(
+      (c) => `
+      <button class="atlas-city-card" data-open-sheet="${c.id}">
+        <div class="atlas-city-thumb">${renderCollectibleToySVG(c.id)}</div>
+        <div class="atlas-city-info">
+          <div class="atlas-city-top">
+            <span class="atlas-city-loc">📍 ${c.atlas?.province || ''} · ${c.atlas?.city || ''}</span>
+            <span class="atlas-city-div">${fmtExact(c.dividend)}</span>
+          </div>
+          <div class="atlas-city-name">${c.alias}（${c.name}）</div>
+          <div class="atlas-city-out">今年产出约 ${Math.round(c.physicalVal).toLocaleString()} ${c.physical.unitName}</div>
+        </div>
+        <span class="hq-letter-arrow">›</span>
+      </button>
+    `
+    )
+    .join('');
+
+  container.innerHTML = `
+    <div class="atlas-stack">
+      <div class="atlas-header-card">
+        <div>
+          <div class="hq-kicker">REAL-ECONOMY ATLAS</div>
+          <h2 class="hq-title">我的实业版图</h2>
+        </div>
+        <button class="atlas-add-pill" data-open-sheet="__company_catalog__">＋ 点亮新据点</button>
+      </div>
+
+      <div class="atlas-map-card">
+        <div class="atlas-map-stage">
+          ${renderChinaAtlasSVG(state.order, COMPANIES)}
+          <div class="atlas-pins-layer">${pinsHTML}</div>
+        </div>
+        <div class="atlas-stats-bar">
+          <div class="atlas-stat">
+            <small>点亮省份</small>
+            <strong>${provinces.size} 个</strong>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="atlas-stat">
+            <small>名下据点</small>
+            <strong>${list.length} / ${ALL_CATALOG_IDS.length} 处</strong>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="atlas-stat">
+            <small>为你开工员工</small>
+            <strong>${(totalEmployees / 10000).toFixed(1)} 万人</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-bar" style="margin:4px 4px 10px;">
+        <h2 class="section-h2">已点亮实业据点</h2>
+        <span class="section-meta">点击直达实景巡视</span>
+      </div>
+
+      <div class="atlas-city-list">
+        ${litCardsHTML || '<div class="callout-box" style="margin-top:0;">还没有点亮任何实业据点，点击右上角添加公司吧。</div>'}
+      </div>
+    </div>
+  `;
+}
+
+// 渲染入柜拆盲盒开箱仪式弹层
+function renderUnboxOverlay() {
+  const overlay = document.getElementById('unboxOverlay');
+  const stage = document.getElementById('unboxStage');
+  if (!overlay || !stage) return;
+
+  if (!state.unboxId || state.unboxPhase === 'idle') {
+    overlay.classList.add('hidden');
+    stage.innerHTML = '';
+    return;
+  }
+
+  const c = computeCompany(state.unboxId);
+  overlay.classList.remove('hidden');
+
+  if (state.unboxPhase === 'shaking') {
+    stage.innerHTML = `
+      <div class="unbox-card shaking" id="unboxTapOpen">
+        <div class="unbox-kicker">CASH COW BLIND BOX</div>
+        <div class="unbox-box-wrap">
+          <div class="unbox-box">
+            <div class="unbox-box-lid"></div>
+            <div class="unbox-box-body">
+              <span class="unbox-qmark">?</span>
+            </div>
+          </div>
+        </div>
+        <div class="unbox-title">正在拆开新实业盲盒…</div>
+        <div class="unbox-sub">轻点盒身立即揭晓</div>
+      </div>
+    `;
+    return;
+  }
+
+  // revealed
+  stage.innerHTML = `
+    <div class="unbox-card revealed">
+      <div class="unbox-confetti" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="unbox-badge">NEW SUBSIDIARY · 入柜成功</div>
+      <div class="unbox-toy-hero">${renderCollectibleToySVG(c.id)}</div>
+      <h3 class="unbox-title">${c.alias}</h3>
+      <div class="unbox-code-pill">${c.name} · ${c.code}</div>
+      <div class="unbox-summary">
+        持有 <strong>${c.shares.toLocaleString()} 股</strong> · 预计年产出约 <strong>${Math.round(c.physicalVal).toLocaleString()} ${c.physical.unitName}</strong>，年落袋 <strong>${fmtExact(c.dividend)}</strong>
+      </div>
+      <button class="hq-cta-btn" id="unboxFinishBtn">放进我的展柜</button>
+    </div>
+  `;
+}
+
+function triggerBlindBoxUnbox(id) {
+  if (unboxAutoTimer) clearTimeout(unboxAutoTimer);
+  state.unboxId = id;
+  state.unboxPhase = 'shaking';
+  vibrate(15);
+  renderUnboxOverlay();
+  unboxAutoTimer = setTimeout(() => {
+    if (state.unboxId === id && state.unboxPhase === 'shaking') {
+      state.unboxPhase = 'revealed';
+      vibrate([12, 24, 18]);
+      renderUnboxOverlay();
+    }
+  }, 780);
+}
+
+// 渲染 Tab 4：总部（历年致股东信 / 展格扩容 / 运营基金 / 关于与合规）
 function renderHQ(list) {
   const used = list.length;
   const maxSlots = state.slotsExpanded ? 10 : 4;
@@ -995,6 +1320,7 @@ function renderAll() {
   const list = getList();
   renderHome(list);
   renderTreasury(list);
+  renderAtlas(list);
   renderHQ(list);
   if (state.openSheetId) renderFactorySheet();
 }
@@ -1028,20 +1354,96 @@ function bindEvents() {
     renderHome(getList());
   });
 
-  // 点击打开厂房 Sheet / 签收支票
+  // 点击打开厂房 Sheet / 戳一戳公仔 / 签收支票 / 拆盲盒
   document.addEventListener('click', (e) => {
+    if (Date.now() < justDraggedUntil) return;
+
+    // 拆盲盒弹层交互
+    if (e.target.closest('#unboxTapOpen') && state.unboxPhase === 'shaking') {
+      if (unboxAutoTimer) clearTimeout(unboxAutoTimer);
+      state.unboxPhase = 'revealed';
+      vibrate([12, 24, 18]);
+      renderUnboxOverlay();
+      return;
+    }
+
+    if (e.target.closest('#unboxFinishBtn') || e.target.id === 'unboxOverlay') {
+      const addedId = state.unboxId;
+      state.unboxId = null;
+      state.unboxPhase = 'idle';
+      state.justAddedId = addedId;
+      renderUnboxOverlay();
+      renderHome(getList());
+      setTimeout(() => {
+        if (state.justAddedId === addedId) {
+          state.justAddedId = null;
+          renderHome(getList());
+        }
+      }, 1500);
+      return;
+    }
+
     const openEl = e.target.closest('[data-open-sheet]');
     if (openEl) {
+      state.pokedId = null;
       state.openSheetId = openEl.dataset.openSheet;
       renderFactorySheet();
       return;
     }
 
+    // 戳一戳公仔：首次轻戳冒泡台词 + Q弹反馈；气泡显示期间再点一次直接进巡视弹窗
+    const pokeEl = e.target.closest('[data-poke-toy]');
+    if (pokeEl) {
+      const id = pokeEl.dataset.pokeToy;
+      if (state.pokedId === id) {
+        state.pokedId = null;
+        if (pokeHideTimer) clearTimeout(pokeHideTimer);
+        state.openSheetId = id;
+        renderHome(getList());
+        renderFactorySheet();
+        return;
+      }
+      const c = computeCompany(id);
+      const lines = c.pokeLines || [() => `今年预计为你落袋 ${fmtExact(c.dividend)}～`];
+      const idx = (state.pokeIndex[id] || 0) % lines.length;
+      state.pokeIndex[id] = idx + 1;
+      state.pokedId = id;
+      state.pokeText = lines[idx](c);
+      vibrate(10);
+      renderHome(getList());
+      if (pokeHideTimer) clearTimeout(pokeHideTimer);
+      pokeHideTimer = setTimeout(() => {
+        if (state.pokedId === id) {
+          state.pokedId = null;
+          renderHome(getList());
+        }
+      }, 3800);
+      return;
+    }
+
+    // 点击展柜外部空白收起冒泡台词
+    if (state.pokedId && !e.target.closest('.shelf-cabinet')) {
+      state.pokedId = null;
+      renderHome(getList());
+    }
+
     const signEl = e.target.closest('[data-sign]');
     if (signEl) {
       const id = signEl.dataset.sign;
-      if (state.signedChecks.has(id)) state.signedChecks.delete(id);
-      else state.signedChecks.add(id);
+      let justSigned = false;
+      if (state.signedChecks.has(id)) {
+        state.signedChecks.delete(id);
+      } else {
+        state.signedChecks.add(id);
+        justSigned = true;
+      }
+      if (justSigned) {
+        vibrate([14, 28, 16]);
+        state.freshStampId = `div:${id}`;
+        setTimeout(() => {
+          if (state.freshStampId === `div:${id}`) state.freshStampId = null;
+        }, 700);
+      }
       const currentList = getList();
       renderTreasury(currentList);
       renderHQ(currentList);
@@ -1051,8 +1453,20 @@ function bindEvents() {
     const signBuybackEl = e.target.closest('[data-sign-buyback]');
     if (signBuybackEl) {
       const id = signBuybackEl.dataset.signBuyback;
-      if (state.signedBuybacks.has(id)) state.signedBuybacks.delete(id);
-      else state.signedBuybacks.add(id);
+      let justAck = false;
+      if (state.signedBuybacks.has(id)) {
+        state.signedBuybacks.delete(id);
+      } else {
+        state.signedBuybacks.add(id);
+        justAck = true;
+      }
+      if (justAck) {
+        vibrate([14, 28, 16]);
+        state.freshStampId = `bb:${id}`;
+        setTimeout(() => {
+          if (state.freshStampId === `bb:${id}`) state.freshStampId = null;
+        }, 700);
+      }
       renderTreasury(getList());
       return;
     }
@@ -1100,7 +1514,12 @@ function bindEvents() {
         const c = COMPANIES[id];
         state.holdings[id] = state.holdings[id] || c.demoAddShares || c.defaultShares || c.stepShares;
         state.catalogCapWarning = false;
+        state.openSheetId = null;
+        state.homeMode = 'map';
+        switchView('home');
         renderAll();
+        renderFactorySheet();
+        triggerBlindBoxUnbox(id);
       }
       return;
     }

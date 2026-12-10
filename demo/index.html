@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261210" />
+  <link rel="stylesheet" href="./styles.css?v=20261211b" />
 </head>
 <body>
   <!-- 桌面端外框控制条 -->
@@ -97,7 +97,7 @@
               <span class="cabinet-drag-hint">可拖动排序</span>
             </div>
             <div class="blindbox-grid" id="estateMapViewport"></div>
-            <div class="map-caption">拖动展格自由摆放 · 点击任意公仔巡视自家企业</div>
+            <div class="map-caption">拖动展格排序 · 轻戳公仔听它汇报 · 再点或点铭牌巡视</div>
           </div>
 
           <!-- 清单视图（可一键切换） -->
@@ -142,11 +142,21 @@
           <div class="timeline-feed" id="timelineFeed"></div>
         </section>
 
-        <!-- Tab 3: 总部（年度实业来信 / 展格扩容 / 运营基金 / 关于） -->
+        <!-- Tab 3: 版图（手绘风中国实业资产地图） -->
+        <section class="view" id="view-atlas">
+          <div id="atlasContent"></div>
+        </section>
+
+        <!-- Tab 4: 总部（年度实业来信 / 展格扩容 / 运营基金 / 关于） -->
         <section class="view" id="view-hq">
           <div id="hqContent"></div>
         </section>
       </main>
+
+      <!-- 入柜拆盲盒开箱仪式弹层 -->
+      <div class="unbox-backdrop hidden" id="unboxOverlay">
+        <div class="unbox-stage" id="unboxStage"></div>
+      </div>
 
       <!-- 沉浸式「逛厂房」底部弹出 Sheet（苹果原生半屏/全屏 Sheet 质感） -->
       <div class="sheet-backdrop hidden" id="factorySheet">
@@ -173,6 +183,13 @@
           </svg>
           <span>动态</span>
         </button>
+        <button class="tab-item" data-view="atlas" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z"/>
+            <circle cx="12" cy="10" r="2.3"/>
+          </svg>
+          <span>版图</span>
+        </button>
         <button class="tab-item" data-view="hq" role="tab">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M4 21V7l8-4 8 4v14"/>
@@ -184,6 +201,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261210e"></script>
+  <script type="module" src="./app.js?v=20261211b"></script>
 </body>
 </html>

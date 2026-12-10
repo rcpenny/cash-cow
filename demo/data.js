@@ -47,6 +47,12 @@ export const COMPANIES = {
       type: 'wine-moutai',
     },
     isometric: { x: 155, y: 125, plotLabel: '名酒酿造区' },
+    atlas: { province: '贵州', city: '茅台镇', x: 174, y: 222 },
+    pokeLines: [
+      (c) => `赤水河飘香啦～今年帮你酿了约 ${Math.round(c.physicalVal)} 瓶飞天！`,
+      (c) => `公司每赚 1 个亿，就有 ¥${c.per100M.toFixed(1)} 归你口袋～`,
+      () => `别理门外喊价的市场先生，老酒越放越香！`,
+    ],
     admission: '连续 20+ 年现金分红 · 自由现金流覆盖 > 1.2x · 实施回购注销',
   },
 
@@ -92,6 +98,12 @@ export const COMPANIES = {
       type: 'wine-wly',
     },
     isometric: { x: 355, y: 115, plotLabel: '浓香老窖区' },
+    atlas: { province: '四川', city: '宜宾', x: 146, y: 178 },
+    pokeLines: [
+      (c) => `三江口老窖正在发酵，今年归你约 ${Math.round(c.physicalVal)} 瓶普五！`,
+      (c) => `今年稳稳上缴 ${Math.round(c.dividend).toLocaleString()} 元现金分红～`,
+      () => `明代古窖池日夜不停工，稳稳当当攒股收息！`,
+    ],
     admission: '连续 20+ 年现金分红 · 2024-2026 明确 200 亿保底分红承诺',
   },
 
@@ -137,6 +149,12 @@ export const COMPANIES = {
       type: 'bank',
     },
     isometric: { x: 255, y: 200, plotLabel: '金融总部区' },
+    atlas: { province: '广东', city: '深圳湾', x: 254, y: 256 },
+    pokeLines: [
+      (c) => `日进斗金！今年为你放出约 ${Math.round(c.physicalVal).toLocaleString()} 万优质贷款～`,
+      (c) => `全行 12 万员工，今年为你全力开工 ${c.exclusiveSeconds.toFixed(1)} 秒！`,
+      () => `深圳湾的微型金库运转顺畅，坐等下一次派息！`,
+    ],
     admission: '连续 20+ 年稳定分红 · 分红率 ≥ 35% · 零售金融护城河',
   },
 
@@ -187,6 +205,12 @@ export const COMPANIES = {
       type: 'appliance',
     },
     isometric: { x: 455, y: 205, plotLabel: '智能制造区' },
+    atlas: { province: '广东', city: '顺德', x: 212, y: 248 },
+    pokeLines: [
+      (c) => `顺德灯塔工厂嗡嗡转～今年帮你卖出约 ${Math.round(c.physicalVal)} 台空调！`,
+      (c) => `除了分红，今年还帮你注销回购，持股比例悄悄长大！`,
+      () => `清风徐来，实业制造的自由现金流就是踏实！`,
+    ],
     admission: '连续 10+ 年高比例分红 · 持续大额回购注销 · FCF 充沛',
   },
 
@@ -233,6 +257,12 @@ export const COMPANIES = {
       type: 'hydro',
     },
     isometric: { x: 355, y: 280, plotLabel: '清洁能源区' },
+    atlas: { province: '湖北', city: '宜昌三峡', x: 222, y: 174 },
+    pokeLines: [
+      (c) => `江水奔流不息～今年帮你发了 ${Math.round(c.physicalVal).toLocaleString()} 度绿电！`,
+      () => `只要长江不断流，三峡水轮机就在替你印现金！`,
+      (c) => `章程写明分红 ≥ 70%，今年预计落袋 ¥${Math.round(c.dividend).toLocaleString()}～`,
+    ],
     admission: '章程承诺分红率 ≥ 70% · 永续类公用事业现金流',
   },
 
@@ -277,6 +307,12 @@ export const COMPANIES = {
       type: 'energy',
     },
     isometric: { x: 155, y: 275, plotLabel: '能源基建区' },
+    atlas: { province: '内蒙古', city: '鄂尔多斯', x: 196, y: 118 },
+    pokeLines: [
+      (c) => `自有运煤专列发车啦！今年归你约 ${Math.round(c.physicalVal).toLocaleString()} 吨好煤～`,
+      () => `煤电路港航一条龙闭环，周期再怎么晃也稳得住！`,
+      (c) => `高分红硬通货，今年预计打进你口袋 ¥${Math.round(c.dividend).toLocaleString()}！`,
+    ],
     admission: '连续高分红（分红率 > 70%）· 煤电路港一体化护城河',
   },
 
@@ -327,6 +363,12 @@ export const COMPANIES = {
       type: 'tech-cloud',
     },
     isometric: { x: 255, y: 280, plotLabel: '数字科技区' },
+    atlas: { province: '广东', city: '深圳滨海', x: 286, y: 198 },
+    pokeLines: [
+      (c) => `云端算力全开！每天替你连接 ${Math.round(c.physicalVal).toLocaleString()} 位活跃用户～`,
+      () => `千亿级回购注销进行中，躺着不动你的持股比例也在长大！`,
+      (c) => `每赚 1 亿归你 ¥${c.per100M.toFixed(1)}，数字基建真省心～`,
+    ],
     admission: '现金分红 + 千亿级回购注销 · 超级国民级数字基建',
   },
 
@@ -371,6 +413,12 @@ export const COMPANIES = {
       type: 'dairy',
     },
     isometric: { x: 455, y: 280, plotLabel: '草原牧场区' },
+    atlas: { province: '内蒙古', city: '呼伦贝尔', x: 266, y: 66 },
+    pokeLines: [
+      (c) => `草原风吹草低～今年帮你产了约 ${Math.round(c.physicalVal).toLocaleString()} 箱纯牛奶！`,
+      () => `真·现金牛牧场报到，70%+ 分红率稳稳产奶！`,
+      (c) => `每天都有奶牛为你开工，今年预计落袋 ¥${Math.round(c.dividend).toLocaleString()}～`,
+    ],
     admission: '连续多年高比例现金分红（分红率 > 70%）· 日常刚需消费现金流',
   },
 };

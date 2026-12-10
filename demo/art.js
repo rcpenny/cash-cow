@@ -122,10 +122,11 @@ function cowToy({ id, outfit = '', hat = '', hand = '', back = '', extra = '', d
 const TOY_IMAGES = {
   moutai: './assets/toys/moutai-toy.png',
   wuliangye: './assets/toys/wuliangye-toy.png',
-  cmb: './assets/toys/cmb-toy.png',
+  cmb: './assets/toys/cmb-toy.png?v=20261211',
   midea: './assets/toys/midea-toy.png',
   cypc: './assets/toys/cypc-toy.png',
   tencent: './assets/toys/tencent-toy.png',
+  yili: './assets/toys/yili-toy.png',
 };
 
 const TOY_DELAYS = {
@@ -135,6 +136,8 @@ const TOY_DELAYS = {
   midea: '-2.1s',
   cypc: '-0.5s',
   tencent: '-1.2s',
+  yili: '-1.7s',
+  shenhua: '-0.9s',
 };
 
 function renderToyFxOverlay(id) {
@@ -173,6 +176,58 @@ function renderToyFxOverlay(id) {
         </g>
         <g class="toy-sparkle" style="animation-delay:-1.6s">
           <path d="M100 22 L101.6 25.6 L105 27 L101.6 28.4 L100 32 L98.4 28.4 L95 27 L98.4 25.6 Z" fill="#F59E0B"/>
+        </g>
+      </svg>
+    `;
+  }
+  if (id === 'cypc') {
+    // 水电清波星点
+    return `
+      <svg class="toy-fx-overlay" viewBox="0 0 120 110" fill="none" aria-hidden="true">
+        <g class="toy-sparkle" style="animation-delay:-0.3s">
+          <path d="M22 38 L24 43 L29 45 L24 47 L22 52 L20 47 L15 45 L20 43 Z" fill="#38BDF8"/>
+        </g>
+        <g class="toy-sparkle" style="animation-delay:-1.4s">
+          <path d="M98 32 L100 36 L104 38 L100 40 L98 44 L96 40 L92 38 L96 36 Z" fill="#2DD4BF"/>
+        </g>
+      </svg>
+    `;
+  }
+  if (id === 'tencent') {
+    // 云端像素微光
+    return `
+      <svg class="toy-fx-overlay" viewBox="0 0 120 110" fill="none" aria-hidden="true">
+        <g class="toy-sparkle" style="animation-delay:-0.6s">
+          <path d="M20 32 L22 36 L26 38 L22 40 L20 44 L18 40 L14 38 L18 36 Z" fill="#38BDF8"/>
+        </g>
+        <g class="toy-sparkle" style="animation-delay:-1.5s">
+          <path d="M100 38 L101.6 41.6 L105 43 L101.6 44.4 L100 48 L98.4 44.4 L95 43 L98.4 41.6 Z" fill="#60A5FA"/>
+        </g>
+      </svg>
+    `;
+  }
+  if (id === 'yili') {
+    // 草原清新叶光
+    return `
+      <svg class="toy-fx-overlay" viewBox="0 0 120 110" fill="none" aria-hidden="true">
+        <g class="toy-sparkle" style="animation-delay:-0.4s">
+          <path d="M21 36 L23 41 L28 43 L23 45 L21 50 L19 45 L14 43 L19 41 Z" fill="#43A047"/>
+        </g>
+        <g class="toy-sparkle" style="animation-delay:-1.3s">
+          <path d="M99 30 L100.6 33.6 L104 35 L100.6 36.4 L99 40 L97.4 36.4 L94 35 L97.4 33.6 Z" fill="#86EFAC"/>
+        </g>
+      </svg>
+    `;
+  }
+  if (id === 'shenhua') {
+    // 矿灯琥珀微芒
+    return `
+      <svg class="toy-fx-overlay" viewBox="0 0 120 110" fill="none" aria-hidden="true">
+        <g class="toy-sparkle" style="animation-delay:-0.2s">
+          <path d="M22 30 L24 35 L29 37 L24 39 L22 44 L20 39 L15 37 L20 35 Z" fill="#F59E0B"/>
+        </g>
+        <g class="toy-sparkle" style="animation-delay:-1.1s">
+          <path d="M98 34 L100 38 L104 40 L100 42 L98 46 L96 42 L92 40 L96 38 Z" fill="#FBBF24"/>
         </g>
       </svg>
     `;
@@ -968,6 +1023,110 @@ export function renderScenicDioramaSVG(id) {
       <g class="scene-water-flow">
         <path d="M24 182 Q92 170 160 182 T296 182" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.72"/>
         <path d="M64 196 Q132 186 200 196 T336 196" fill="none" stroke="#E0F2FE" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>
+      </g>
+    </svg>
+  `;
+}
+
+// =========================================================
+// 3. 手绘插画风「中国实业资产地图」底图（CASH COW 复古波普五色体系）
+// =========================================================
+export function renderChinaAtlasSVG(ownedIds, allCompanies) {
+  const ownedSet = new Set(ownedIds);
+
+  // 连接线：把已点亮的城市用柔和虚线连成「我的实业版图航线」
+  const ownedCoords = ownedIds
+    .map((id) => allCompanies[id]?.atlas)
+    .filter(Boolean);
+  let routeLines = '';
+  for (let i = 0; i < ownedCoords.length - 1; i++) {
+    const a = ownedCoords[i];
+    const b = ownedCoords[i + 1];
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2 - 14;
+    routeLines += `<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="#DC2E24" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.45"/>`;
+  }
+
+  return `
+    <svg class="atlas-map-svg" viewBox="0 0 360 300" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="中国实业资产地图">
+      <defs>
+        <linearGradient id="atlasSea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#EAF3FA"/>
+          <stop offset="100%" stop-color="#DCEAF6"/>
+        </linearGradient>
+        <linearGradient id="atlasLand" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FDF8EB"/>
+          <stop offset="55%" stop-color="#F6EBD3"/>
+          <stop offset="100%" stop-color="#EEDFB9"/>
+        </linearGradient>
+        <pattern id="atlasGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M24 0 H0 V24" fill="none" stroke="#1B4B84" stroke-width="0.5" opacity="0.09"/>
+        </pattern>
+      </defs>
+
+      <!-- 复古海图底色 + 经纬格 -->
+      <rect width="360" height="300" fill="url(#atlasSea)"/>
+      <rect width="360" height="300" fill="url(#atlasGrid)"/>
+
+      <!-- 海洋手绘波纹 -->
+      <g stroke="#1B4B84" stroke-width="1.2" stroke-linecap="round" opacity="0.22">
+        <path d="M294 148 Q304 144 314 148 T334 148"/>
+        <path d="M306 184 Q316 180 326 184 T344 184"/>
+        <path d="M296 266 Q306 262 316 266 T336 266"/>
+        <path d="M28 264 Q38 260 48 264 T68 264"/>
+      </g>
+
+      <!-- 中国陆地轮廓（手绘圆润插画版）钴蓝硬阴影 -->
+      <g transform="translate(3, 4)" opacity="0.22">
+        <path d="M62 84 C74 72 94 74 114 82 C132 90 156 94 180 86 C204 78 228 60 248 42 C264 28 286 24 302 36 C318 48 328 66 322 86 C318 98 302 108 290 116 C282 122 280 132 288 142 C298 154 304 170 298 188 C292 204 282 220 272 234 C260 248 242 256 222 258 C206 260 192 254 182 248 C170 242 156 248 142 246 C126 244 112 232 96 224 C78 214 54 206 38 190 C22 174 20 150 28 130 C36 112 48 96 62 84 Z" fill="#1B4B84"/>
+      </g>
+
+      <!-- 中国陆地主体 -->
+      <path d="M62 84 C74 72 94 74 114 82 C132 90 156 94 180 86 C204 78 228 60 248 42 C264 28 286 24 302 36 C318 48 328 66 322 86 C318 98 302 108 290 116 C282 122 280 132 288 142 C298 154 304 170 298 188 C292 204 282 220 272 234 C260 248 242 256 222 258 C206 260 192 254 182 248 C170 242 156 248 142 246 C126 244 112 232 96 224 C78 214 54 206 38 190 C22 174 20 150 28 130 C36 112 48 96 62 84 Z" fill="url(#atlasLand)" stroke="#18181B" stroke-width="2.2" stroke-linejoin="round"/>
+
+      <!-- 台湾岛 & 海南岛 -->
+      <path d="M294 218 C300 214 306 220 304 232 C302 242 296 246 292 242 C288 238 289 224 294 218 Z" fill="#F6EBD3" stroke="#18181B" stroke-width="1.8"/>
+      <ellipse cx="218" cy="274" rx="10" ry="6.5" transform="rotate(-12 218 274)" fill="#F6EBD3" stroke="#18181B" stroke-width="1.8"/>
+
+      <!-- 呼伦贝尔大草原绿意晕染 -->
+      <ellipse cx="268" cy="68" rx="28" ry="15" fill="#86EFAC" opacity="0.45"/>
+      <!-- 西南青山绿意 -->
+      <ellipse cx="174" cy="204" rx="24" ry="18" fill="#A7F3D0" opacity="0.38"/>
+
+      <!-- 手绘小山脉（西部青藏/秦岭） -->
+      <g stroke="#B49A6E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.65">
+        <path d="M68 158 L78 142 L88 158"/>
+        <path d="M84 162 L94 148 L104 162"/>
+        <path d="M116 172 L126 158 L136 172"/>
+      </g>
+
+      <!-- 手绘小草丛（内蒙古草原） -->
+      <g stroke="#43A047" stroke-width="1.4" stroke-linecap="round" opacity="0.65">
+        <path d="M244 74 Q246 66 248 74 M246 74 Q250 67 252 74"/>
+        <path d="M282 78 Q284 71 286 78 M284 78 Q288 72 290 78"/>
+      </g>
+
+      <!-- 黄河 & 长江（水蓝丝带） -->
+      <path d="M116 156 C142 152 162 126 188 122 C214 118 230 132 262 134" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+      <path d="M104 184 C136 186 156 196 186 190 C216 184 244 176 284 174" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
+
+      <!-- 实业航线虚线 -->
+      ${routeLines}
+
+      <!-- 复古罗盘（左下角） -->
+      <g transform="translate(38, 252)">
+        <circle cx="0" cy="0" r="16" fill="#FCFBF7" stroke="#18181B" stroke-width="1.5" opacity="0.92"/>
+        <path d="M0 -11 L3.2 0 L0 11 L-3.2 0 Z" fill="#DC2E24" stroke="#18181B" stroke-width="0.9"/>
+        <path d="M-11 0 L0 -3.2 L11 0 L0 3.2 Z" fill="#1B4B84" stroke="#18181B" stroke-width="0.9"/>
+        <circle cx="0" cy="0" r="2.2" fill="#FCFBF7" stroke="#18181B" stroke-width="1"/>
+        <text x="0" y="-19" text-anchor="middle" font-size="8" font-weight="700" fill="#1B4B84" font-family="Space Mono, monospace">N</text>
+      </g>
+
+      <!-- 地图左下/左上复古图例 -->
+      <g transform="translate(14, 14)">
+        <rect x="0" y="0" width="128" height="24" rx="8" fill="#FCFBF7" stroke="#18181B" stroke-width="1.4"/>
+        <circle cx="12" cy="12" r="4" fill="#DC2E24"/>
+        <text x="22" y="15.5" font-size="9.5" font-weight="700" fill="#18181B" font-family="Fredoka, PingFang SC, sans-serif">已点亮实业据点 (${ownedSet.size})</text>
       </g>
     </svg>
   `;

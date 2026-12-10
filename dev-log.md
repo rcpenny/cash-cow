@@ -4,6 +4,32 @@
 
 ---
 
+## 2026-12-11
+
+**Commit**：`feat: rewrite app in Taro 4 + React + TypeScript, add Yili 3D toy, compliant CMB scroll, Asset Map & interactive rituals`
+
+### Taro 4 + React + TypeScript 双端工程重写（`frontend/`）
+- **落地 `tech-design.md` 前端选型**：在 `frontend/` 初始化 **Taro 4.3.3 + Vite + React 18 + TypeScript** 工程，同一套代码同时支持 `build:h5`（浏览器预览自检）与 `build:weapp`（微信小程序构建），`tsc --noEmit`、`build:h5` 与 `build:weapp` 全部零报错通过。
+- **清晰分层架构**：
+  - `src/domain/`（`types.ts`、`catalog.ts`、`calculator.ts`）：纯 TypeScript 穿透计算引擎，零平台依赖；
+  - `src/platform/`（`storage.ts`、`haptic.ts`、`request.ts`）：10% 平台薄适配层（支持 `localStorage` / 小程序 Storage 自动持久化与轻震动反馈）；
+  - `src/store/GroupContext.tsx`：全局状态管理与本地持久化（含总部一键「重置本地演示数据」）；
+  - `src/components/` & `src/views/`：统一采用 `@tarojs/components`（`View`、`Text`、`Image`、`Slider`）重构首页展柜、动态时间线、中国实业版图、总部、实景巡视 Sheet 与拆盲盒弹层。
+
+### 视觉收口：3D 公仔与合规微调
+- **伊利股份 3D 潮玩公仔上线**：生成草原奶牛盲盒公仔，经 macOS Vision 透明底抠图归档至 `inc-resource/yili/`，接入 `frontend/src/assets/toys/yili-toy.png` 与 `demo/assets/toys/yili-toy.png`。
+- **招行公仔卷轴合规微调**：将招行公仔卷轴上的「因您而变」无缝替换为金色书法「日进斗金」，同步更新 `inc-resource/cmb/`、`demo/` 与 `frontend/`。
+- **中国神华 3D 公仔待补**：本次生图服务遇 `HTTP 503` 算力暂时不足，暂保留 3D 渐变质感 SVG 公仔兜底。
+
+### 趣味交互与「版图」资产地图
+- **底栏扩为 4 Tab（`实业 · 动态 · 版图 · 总部`）**：新增手绘插画风 **中国实业资产地图**（`ChinaAtlasMap`），按持仓点亮各城市迷你 3D 公仔坐标钉与实业航线，点击已点亮据点直达实景巡视，点击未点亮据点打开名录一键点亮。
+- **分红 / 回购盖章仪式感**：点击「签收」或「收下增厚」触发复古红章（`已落袋 CASH COW`）/ 钴蓝章（`已增厚 +X%`）落印动效与微震动反馈。
+- **展柜公仔「戳一戳」冒泡台词**：轻戳公仔触发 Q 弹反馈与专属动态实业台词气泡，再点或点底部代码铭牌进入巡视弹窗。
+- **新公司「入柜拆盲盒」开箱动画**：添加新公司时自动切回展柜并播放波普盲盒摇晃 + 彩纸开箱揭晓动画。
+- **移动端触屏长按拖拽排序**：补齐触屏长按换位交互；同步修复 Taro H5 `<Image>` 显式宽高渲染问题并完成全流程浏览器验收。
+
+---
+
 ## 2026-12-10
 
 **Commit**：`feat: BRK-inspired HQ tab, 2026/2025 shareholder letters, 8-company catalog & chronological business timeline`
