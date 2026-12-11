@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-11（晚）
+
+**Commit**：`docs: add ux-design.md with Cash Cow unified cow-IP guidelines & CMB cat-cow fusion concept`
+
+- **新增视觉与交互规范文档（`ux-design.md`）**：沉淀 CASH COW 五色体系、字体规范、**「现金奶牛」唯一母体 IP 换装公式**、8 家严选名录奶牛换装规划表、公仔生产抠图 SOP 与核心交互仪式感标准。
+- **沉淀招商银行公仔融合构想**：记录将「招小喵 / 招财猫」意象与「现金奶牛」本体融合的二创设计方向，并明确去商标化的合规边界。
+- **更新 `README.md` 文档索引**：补齐 `ux-design.md` 与 `frontend/` 工程入口链接。
+
+---
+
 ## 2026-12-11（续）
 
 **Commit**：`feat: add Buffett 20-slot irreversible Punch Card monetization & HQ UI`

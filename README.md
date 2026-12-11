@@ -77,11 +77,13 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [product-design.md](./product-design.md) | 功能清单、玩法池、标的收录、商业化草案、待定问题 |
+| [product-design.md](./product-design.md) | 功能清单、玩法池、标的收录、20 孔打孔卡商业化方案 |
+| [ux-design.md](./ux-design.md) | 品牌视觉规范、「现金奶牛」IP 公仔设计（含招小喵融合构想）与交互仪式感 |
 | [tech-design.md](./tech-design.md) | 小程序与后端技术选型、微信云托管架构、数据存储原则 |
 | [dev-log.md](./dev-log.md) | 每次提交后的开发与优化日志 |
 | [legal.md](./legal.md) | 商标与素材合规、小程序审核红线、隐私、免责声明 |
-| [demo/](./demo/) | Web 交互原型 |
+| [frontend/](./frontend/) | Taro 4 + React + TypeScript 双端工程（H5 / 微信小程序） |
+| [demo/](./demo/) | 早期 Web 交互原型 |
 | [app-resource/](./app-resource/) | 可复用品牌资源（字标、签收按钮等） |
 
 ---
