@@ -19,10 +19,12 @@ export const TimelineView: React.FC = () => {
     readEvents,
     feedFilter,
     freshStampId,
+    vaultAvailable,
     setFeedFilter,
     toggleSignCheck,
     toggleSignBuyback,
     toggleReadEvent,
+    openSheet,
   } = useGroupStore();
 
   const summary = buildTimeline(list, signedChecks, signedBuybacks);
@@ -67,6 +69,20 @@ export const TimelineView: React.FC = () => {
             </View>
           )}
         </View>
+      </View>
+
+      {/* 奥马哈金库入口：把已签收分红拿去复投养新牛 / 替我买单 */}
+      <View className='vault-banner' onClick={() => openSheet('__omaha_vault__')}>
+        <View className='vault-banner-left'>
+          <Text className='vault-banner-kicker'>OMAHA VAULT · 主动玩法</Text>
+          <View className='vault-banner-title'>
+            🏛️ 奥马哈金库 · 可支配 {fmtExact(vaultAvailable)}
+          </View>
+          <View className='vault-banner-sub'>
+            拿落袋分红去「复投养新牛」或「实业替我买单」
+          </View>
+        </View>
+        <View className='vault-banner-cta'>去分配 ›</View>
       </View>
 
       <View className='section-bar' style={{ marginBottom: '10px' }}>

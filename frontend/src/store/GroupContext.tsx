@@ -1,6 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { COMPANIES, DEFAULT_IDS } from '@/domain/catalog';
-import { computeCompanyWithShares } from '@/domain/calculator';
+import { computeCompanyWithShares, getSignedDividend2026 } from '@/domain/calculator';
+import {
+  DEFAULT_LIFE_BILLS,
+  DEMO_REINVEST_PRICE,
+  TRIP_NOTES,
+  pickRandomPostcard,
+  type CollectedPostcard,
+  type LifeBill,
+  type TripState,
+} from '@/domain/frogWorld';
 import type {
   CompanyId,
   ComputedCompany,
@@ -37,6 +46,29 @@ function buildDefaultPunchHistory(): PunchRecord[] {
   }));
 }
 
+function buildDefaultAwayMap(): Partial<Record<CompanyId, TripState>> {
+  return {
+    midea: {
+      companyId: 'midea',
+      note: TRIP_NOTES.midea[0],
+      departedAt: '今天 09:30',
+      charm: 'ticket',
+    },
+  };
+}
+
+function buildDefaultPostcards(): CollectedPostcard[] {
+  return [
+    {
+      uid: 'init-pc-1',
+      templateId: 'pc-moutai-chongyang',
+      receivedAt: '2026-12-10',
+      isNew: true,
+      charmUsed: '草根调研本',
+    },
+  ];
+}
+
 export const MAX_ACTIVE_SLOTS = 20;
 export const FREE_PUNCH_SLOTS = 4;
 export const PACK_PUNCH_SIZE = 4;
@@ -66,6 +98,16 @@ interface GroupContextValue {
   unboxId: CompanyId | null;
   unboxPhase: 'idle' | 'shaking' | 'revealed';
   justAddedId: CompanyId | null;
+  // 旅行青蛙式「自主公仔世界」
+  awayMap: Partial<Record<CompanyId, TripState>>;
+  postcards: CollectedPostcard[];
+  unreadPostcardsCount: number;
+  selectedCharm: string;
+  // 奥马哈金库（复投养新牛 / 实业替我买单）
+  signedTotal2026: number;
+  vaultSpent: number;
+  vaultAvailable: number;
+  lifeBills: LifeBill[];
 
   setActiveTab: (tab: TabKey) => void;
   setHomeMode: (mode: HomeMode) => void;
@@ -88,6 +130,14 @@ interface GroupContextValue {
   revealUnboxNow: () => void;
   finishUnbox: () => void;
   resetDemoData: () => void;
+  setSelectedCharm: (charmId: string) => void;
+  dispatchToyTrip: (id?: CompanyId) => CompanyId | null;
+  recallToyWithPostcard: (id: CompanyId) => CollectedPostcard | null;
+  markAllPostcardsRead: () => void;
+  reinvestDividend: (targetId: CompanyId, amount: number) => number;
+  payLifeBill: (billId: string, sponsorId?: CompanyId) => boolean;
+  addCustomBill: (title: string, annualAmount: number) => void;
+  quickSignOneDividend: () => void;
 }
 
 const GroupContext = createContext<GroupContextValue | null>(null);
@@ -117,6 +167,17 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [punchHistory, setPunchHistory] = useState<PunchRecord[]>(() =>
     initial?.punchHistory?.length ? initial.punchHistory : buildDefaultPunchHistory()
   );
+  const [awayMap, setAwayMap] = useState<Partial<Record<CompanyId, TripState>>>(() =>
+    initial?.awayMap !== undefined ? initial.awayMap : buildDefaultAwayMap()
+  );
+  const [postcards, setPostcards] = useState<CollectedPostcard[]>(() =>
+    initial?.postcards?.length ? initial.postcards : buildDefaultPostcards()
+  );
+  const [selectedCharm, setSelectedCharm] = useState<string>('ticket');
+  const [vaultSpent, setVaultSpent] = useState<number>(() => initial?.vaultSpent ?? 0);
+  const [lifeBills, setLifeBills] = useState<LifeBill[]>(() =>
+    initial?.lifeBills?.length ? initial.lifeBills : DEFAULT_LIFE_BILLS
+  );
 
   const totalPunchCapacity = FREE_PUNCH_SLOTS + purchasedBatches * PACK_PUNCH_SIZE;
   const remainingPunches = Math.max(0, totalPunchCapacity - punchHistory.length);
@@ -140,7 +201,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [justAddedId, setJustAddedId] = useState<CompanyId | null>(null);
   const unboxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 自动持久化核心持仓、签收与打孔卡状态
+  // 自动持久化核心持仓、签收、打孔卡、明信片与金库状态
   useEffect(() => {
     const payload: PersistedGroupData = {
       order,
@@ -150,13 +211,39 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       readEvents: Array.from(readEvents),
       purchasedBatches,
       punchHistory,
+      awayMap,
+      postcards,
+      vaultSpent,
+      lifeBills,
     };
     savePersistedState(payload);
-  }, [order, holdings, signedChecks, signedBuybacks, readEvents, purchasedBatches, punchHistory]);
+  }, [
+    order,
+    holdings,
+    signedChecks,
+    signedBuybacks,
+    readEvents,
+    purchasedBatches,
+    punchHistory,
+    awayMap,
+    postcards,
+    vaultSpent,
+    lifeBills,
+  ]);
 
   const list = useMemo(
     () => order.map((id) => computeCompanyWithShares(id, holdings[id] || 0)),
     [order, holdings]
+  );
+
+  const signedTotal2026 = useMemo(
+    () => getSignedDividend2026(list, signedChecks),
+    [list, signedChecks]
+  );
+  const vaultAvailable = Math.max(0, Math.round(signedTotal2026 - vaultSpent));
+  const unreadPostcardsCount = useMemo(
+    () => postcards.filter((p) => p.isNew).length,
+    [postcards]
   );
 
   const setActiveTab = useCallback((tab: TabKey) => {
@@ -371,6 +458,128 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setFeedbackSent(true);
   }, []);
 
+  const dispatchToyTrip = useCallback(
+    (explicitId?: CompanyId): CompanyId | null => {
+      const homeCandidates = order.filter((id) => !awayMap[id]);
+      const targetId =
+        explicitId && order.includes(explicitId) && !awayMap[explicitId]
+          ? explicitId
+          : homeCandidates[Math.floor(Math.random() * homeCandidates.length)];
+      if (!targetId) return null;
+      const notes = TRIP_NOTES[targetId];
+      const note = notes[Math.floor(Math.random() * notes.length)];
+      setAwayMap((prev) => ({
+        ...prev,
+        [targetId]: {
+          companyId: targetId,
+          note,
+          departedAt: '刚刚出发',
+          charm: selectedCharm,
+        },
+      }));
+      triggerHaptic('light');
+      return targetId;
+    },
+    [order, awayMap, selectedCharm]
+  );
+
+  const recallToyWithPostcard = useCallback(
+    (id: CompanyId): CollectedPostcard | null => {
+      const trip = awayMap[id];
+      const tpl = pickRandomPostcard(order, id, trip?.charm || selectedCharm);
+      const newCard: CollectedPostcard = {
+        uid: `pc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        templateId: tpl.id,
+        receivedAt: '2026-12-11',
+        isNew: true,
+        charmUsed: trip?.charm === 'ticket' ? '跨城串门机票' : trip?.charm === 'amulet' ? '十年耐心护身符' : '草根调研本',
+      };
+      setAwayMap((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      setPostcards((prev) => [newCard, ...prev]);
+      triggerHaptic('heavy');
+      return newCard;
+    },
+    [awayMap, order, selectedCharm]
+  );
+
+  const markAllPostcardsRead = useCallback(() => {
+    setPostcards((prev) => prev.map((p) => (p.isNew ? { ...p, isNew: false } : p)));
+  }, []);
+
+  const reinvestDividend = useCallback(
+    (targetId: CompanyId, amount: number): number => {
+      const spend = Math.min(amount, vaultAvailable);
+      if (spend <= 0) return 0;
+      const unitPrice = DEMO_REINVEST_PRICE[targetId] || 100;
+      const addedShares = Math.max(1, Math.round(spend / unitPrice));
+      setHoldings((prev) => ({
+        ...prev,
+        [targetId]: (prev[targetId] || 0) + addedShares,
+      }));
+      setVaultSpent((prev) => prev + spend);
+      triggerHaptic('heavy');
+      return addedShares;
+    },
+    [vaultAvailable]
+  );
+
+  const payLifeBill = useCallback(
+    (billId: string, sponsorId?: CompanyId): boolean => {
+      const bill = lifeBills.find((b) => b.id === billId);
+      if (!bill) return false;
+      const remain = Math.max(0, bill.annualAmount - bill.paidAmount);
+      if (remain <= 0 || vaultAvailable <= 0) return false;
+      const payNow = Math.min(remain, vaultAvailable);
+      setLifeBills((prev) =>
+        prev.map((b) =>
+          b.id === billId
+            ? {
+                ...b,
+                paidAmount: b.paidAmount + payNow,
+                paidByCompany: sponsorId || order[0],
+              }
+            : b
+        )
+      );
+      setVaultSpent((prev) => prev + payNow);
+      triggerHaptic('heavy');
+      return true;
+    },
+    [lifeBills, vaultAvailable, order]
+  );
+
+  const addCustomBill = useCallback((title: string, annualAmount: number) => {
+    const cleanTitle = title.trim();
+    if (!cleanTitle || annualAmount <= 0) return;
+    setLifeBills((prev) => [
+      {
+        id: `bill-${Date.now()}`,
+        title: cleanTitle,
+        emoji: '🧾',
+        annualAmount: Math.round(annualAmount),
+        paidAmount: 0,
+      },
+      ...prev,
+    ]);
+    triggerHaptic('light');
+  }, []);
+
+  const quickSignOneDividend = useCallback(() => {
+    for (const c of list) {
+      for (let i = 0; i < c.payoutMonths.length; i++) {
+        const key = `${c.id}-${i}`;
+        if (!signedChecks.has(key)) {
+          toggleSignCheck(key);
+          return;
+        }
+      }
+    }
+  }, [list, signedChecks, toggleSignCheck]);
+
   const resetDemoData = useCallback(() => {
     clearPersistedState();
     setOrder([...DEFAULT_IDS]);
@@ -380,6 +589,10 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setReadEvents(new Set());
     setPurchasedBatches(0);
     setPunchHistory(buildDefaultPunchHistory());
+    setAwayMap(buildDefaultAwayMap());
+    setPostcards(buildDefaultPostcards());
+    setVaultSpent(0);
+    setLifeBills(DEFAULT_LIFE_BILLS);
     setFeedbackSent(false);
     setCatalogCapWarning(null);
     setPokedId(null);
@@ -410,6 +623,14 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     unboxId,
     unboxPhase,
     justAddedId,
+    awayMap,
+    postcards,
+    unreadPostcardsCount,
+    selectedCharm,
+    signedTotal2026,
+    vaultSpent,
+    vaultAvailable,
+    lifeBills,
     setActiveTab,
     setHomeMode,
     toggleNoiseFilter,
@@ -431,6 +652,14 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     revealUnboxNow,
     finishUnbox,
     resetDemoData,
+    setSelectedCharm,
+    dispatchToyTrip,
+    recallToyWithPostcard,
+    markAllPostcardsRead,
+    reinvestDividend,
+    payLifeBill,
+    addCustomBill,
+    quickSignOneDividend,
   };
 
   return <GroupContext.Provider value={value}>{children}</GroupContext.Provider>;

@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-11（旅行青蛙式自主公仔世界 + 奥马哈金库 MVP）
+
+**Commit**：`feat: add Travel-Frog away notes, Postcard Mailbox (with SSR crossovers) & Omaha Vault sandbox`
+
+- **旅行青蛙式「自主公仔世界」MVP（`frontend/src/domain/frogWorld.ts`、`CabinetGrid.tsx`、`FactorySheet.tsx`）**：
+  - **展柜出差小纸条**：公仔可自主出门打工，空位展示微倾复古便利贴纸条，点击迎回公仔并立即拆收新明信片；
+  - **实业明信片信箱 & 行囊干粮**：首页展柜顶部新增 `📮 信箱` 未读角标入口，内置 12 款复古明信片（含 4 款双公仔跨公司串门 SSR 合照：茅台×招行、美的×茅台、伊利×腾讯、长电×神华），支持塞入「草根调研本 / 跨城串门机票 / 十年耐心护身符」主动派公仔出门；
+- **「奥马哈金库」分红资本配置沙盘（`TimelineView.tsx`、`FactorySheet.tsx`、`GroupContext.tsx`）**：
+  - **复投养新牛**：把已签收分红划拨增持名下公司（不消耗 20 孔打孔卡），实时换算新增股数、来年多拿分红与实物产出；
+  - **实业替我买单**：内置 4 项年度生活账单并支持自定义添加，用分红一键买单并盖上复古红章「已买单 / 实业覆盖」；
+  - 完成 `tsc --noEmit`、`build:h5`、`build:weapp` 与浏览器端到端全流程验收（0 console 错误）。
+
+---
+
 ## 2026-12-11（全量文档校对与小程序比对修复）
 
 **Commit**：`chore: align all markdown docs with latest commits and fix Taro touch-drag, compliance & weapp parity`

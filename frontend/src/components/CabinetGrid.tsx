@@ -14,7 +14,10 @@ export const CabinetGrid: React.FC = () => {
     pokedId,
     pokeText,
     justAddedId,
+    awayMap,
+    unreadPostcardsCount,
     pokeToy,
+    recallToyWithPostcard,
     openSheet,
     setActiveTab,
     reorderCompanies,
@@ -70,6 +73,27 @@ export const CabinetGrid: React.FC = () => {
   };
 
   const renderSpot = (item: ComputedCompany) => {
+    const trip = awayMap[item.id];
+    if (trip) {
+      return (
+        <View
+          key={item.id}
+          className='shelf-spot away-spot'
+          onClick={() => {
+            recallToyWithPostcard(item.id);
+            openSheet('__postcard_mailbox__');
+          }}
+        >
+          <View className='away-sticky-note'>
+            <View className='away-note-pin' />
+            <Text className='away-note-kicker'>🧳 出差打工中</Text>
+            <Text className='away-note-text'>{trip.note}</Text>
+            <Text className='away-note-cta'>迎它带明信片回家 ›</Text>
+          </View>
+        </View>
+      );
+    }
+
     const isPoked = pokedId === item.id;
     const isNew = justAddedId === item.id;
     const isDragging = draggedId === item.id;
@@ -214,9 +238,17 @@ export const CabinetGrid: React.FC = () => {
     <View className='cabinet-card'>
       <View className='cabinet-top-bar'>
         <Text className='cabinet-plate'>
-          {`PUNCH CARD · 已打 ${punchHistory.length}/${totalPunchCapacity} 孔 · 余 ${remainingPunches}`}
+          {`PUNCH CARD · ${punchHistory.length}/${totalPunchCapacity} 孔 · 余 ${remainingPunches}`}
         </Text>
-        <Text className='cabinet-drag-hint'>可拖动排序</Text>
+        <View
+          className={`cabinet-mailbox-btn ${unreadPostcardsCount > 0 ? 'has-unread' : ''}`}
+          onClick={() => openSheet('__postcard_mailbox__')}
+        >
+          <Text>📮 信箱</Text>
+          {unreadPostcardsCount > 0 && (
+            <Text className='mailbox-badge'>{unreadPostcardsCount}</Text>
+          )}
+        </View>
       </View>
 
       <View className='shelf-cabinet'>

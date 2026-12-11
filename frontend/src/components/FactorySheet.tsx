@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, Image, Slider } from '@tarojs/components';
+import React, { useEffect, useState } from 'react';
+import { View, Text, Image, Slider, Input } from '@tarojs/components';
 import { ALL_CATALOG_IDS, COMPANIES, SCENE_META } from '@/domain/catalog';
 import {
   computeCompanyWithShares,
@@ -7,7 +7,12 @@ import {
   getArchived2025List,
   getSignedDividend2026,
 } from '@/domain/calculator';
-import type { ComputedCompany } from '@/domain/types';
+import {
+  DEMO_REINVEST_PRICE,
+  POSTCARD_CATALOG,
+  TRAVEL_CHARMS,
+} from '@/domain/frogWorld';
+import type { CompanyId, ComputedCompany } from '@/domain/types';
 import {
   PACK_PRICE_CNY,
   PACK_PUNCH_SIZE,
@@ -132,18 +137,403 @@ export const FactorySheet: React.FC = () => {
     totalPunchCapacity,
     remainingPunches,
     catalogCapWarning,
+    awayMap,
+    postcards,
+    selectedCharm,
+    vaultAvailable,
+    signedTotal2026,
+    vaultSpent,
+    lifeBills,
     buyPunchPack,
     addCompany,
     removeCompany,
     stepShares,
     setShares,
+    setSelectedCharm,
+    dispatchToyTrip,
+    recallToyWithPostcard,
+    markAllPostcardsRead,
+    reinvestDividend,
+    payLifeBill,
+    addCustomBill,
+    quickSignOneDividend,
   } = useGroupStore();
 
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const [vaultTab, setVaultTab] = useState<'reinvest' | 'bills'>('reinvest');
+  const [reinvestTarget, setReinvestTarget] = useState<CompanyId>(order[0] || 'moutai');
+  const [reinvestPct, setReinvestPct] = useState<number>(100);
+  const [vaultFeedback, setVaultFeedback] = useState<string>('');
+  const [newBillTitle, setNewBillTitle] = useState<string>('');
+  const [newBillAmount, setNewBillAmount] = useState<string>('');
+  const [tripToast, setTripToast] = useState<string>('');
+
+  useEffect(() => {
+    if (openSheetId === '__postcard_mailbox__') {
+      const t = setTimeout(() => markAllPostcardsRead(), 900);
+      return () => clearTimeout(t);
+    }
+  }, [openSheetId, markAllPostcardsRead]);
+
+  useEffect(() => {
+    if (order.length > 0 && !order.includes(reinvestTarget)) {
+      setReinvestTarget(order[0]);
+    }
+  }, [order, reinvestTarget]);
 
   if (!openSheetId) return null;
 
   const renderBody = () => {
+    // 0A. 旅行青蛙式「实业明信片信箱 & 行囊出发台」
+    if (openSheetId === '__postcard_mailbox__') {
+      const awayIds = Object.keys(awayMap) as CompanyId[];
+      const homeIds = order.filter((id) => !awayMap[id]);
+      const uniqueCollected = new Set(postcards.map((p) => p.templateId)).size;
+
+      return (
+        <>
+          <View className='sheet-header'>
+            <View>
+              <View className='replay-kicker'>
+                POSTCARD MAILBOX · 图鉴 {uniqueCollected} / {POSTCARD_CATALOG.length}
+              </View>
+              <View className='sheet-title' style={{ marginTop: '2px' }}>
+                📮 实业明信片信箱
+              </View>
+            </View>
+            <View className='sheet-close-btn' onClick={closeSheet}>
+              ✕
+            </View>
+          </View>
+
+          {/* 行囊轻准备 + 主动派公仔出门 / 迎回 */}
+          <View className='mailbox-dispatch-card'>
+            <View className='mailbox-section-head'>
+              <Text className='shelf-card-title'>🎒 给公仔塞点行囊干粮</Text>
+              <Text className='section-meta'>影响明信片掉落</Text>
+            </View>
+            <View className='charm-row'>
+              {TRAVEL_CHARMS.map((ch) => (
+                <View
+                  key={ch.id}
+                  className={`charm-chip ${selectedCharm === ch.id ? 'active' : ''}`}
+                  onClick={() => setSelectedCharm(ch.id)}
+                >
+                  <Text className='charm-emoji'>{ch.emoji}</Text>
+                  <Text className='charm-name'>{ch.name}</Text>
+                </View>
+              ))}
+            </View>
+            <View className='charm-desc-line'>
+              {TRAVEL_CHARMS.find((c) => c.id === selectedCharm)?.desc}
+            </View>
+
+            <View className='mailbox-action-row'>
+              <View
+                className={`mailbox-btn-primary ${homeIds.length === 0 ? 'disabled' : ''}`}
+                onClick={() => {
+                  const sent = dispatchToyTrip();
+                  if (sent) {
+                    setTripToast(`已派 ${COMPANIES[sent].name} 公仔背上行囊出门打工啦！`);
+                  } else {
+                    setTripToast('所有公仔都在外头打工啦，先迎一位回家吧～');
+                  }
+                }}
+              >
+                🧳 派一只公仔出门打工
+              </View>
+              {awayIds.length > 0 && (
+                <View
+                  className='mailbox-btn-recall'
+                  onClick={() => {
+                    const backId = awayIds[0];
+                    const card = recallToyWithPostcard(backId);
+                    const tpl = POSTCARD_CATALOG.find((t) => t.id === card?.templateId);
+                    setTripToast(
+                      `${COMPANIES[backId].name} 公仔凯旋回家，带回了「${tpl?.title || '新明信片'}」！`
+                    );
+                  }}
+                >
+                  🎁 迎回并收明信片 ({awayIds.length})
+                </View>
+              )}
+            </View>
+            {tripToast && <View className='hq-toast'>{tripToast}</View>}
+          </View>
+
+          {/* 已收到的实业明信片列表 */}
+          <View className='catalog-block-head'>
+            <Text>收到的实业明信片（{postcards.length} 封 · 含跨公司串门 SSR）</Text>
+          </View>
+          <View className='postcard-list'>
+            {postcards.map((pc) => {
+              const tpl = POSTCARD_CATALOG.find((t) => t.id === pc.templateId) || POSTCARD_CATALOG[0];
+              return (
+                <View className='postcard-item' key={pc.uid}>
+                  <View className='postcard-art-band' style={{ background: tpl.bgGradient }}>
+                    <View className='postcard-top-tags'>
+                      <Text className={`postcard-rarity ${tpl.rarity.toLowerCase()}`}>
+                        {tpl.rarity} · {tpl.stampText}
+                      </Text>
+                      {pc.isNew && <Text className='postcard-new-tag'>NEW</Text>}
+                    </View>
+                    <View className='postcard-toys-stage'>
+                      {tpl.companies.map((cid) => (
+                        <View className='postcard-toy-actor' key={cid}>
+                          <ToyFigure id={cid} showFx={false} />
+                        </View>
+                      ))}
+                    </View>
+                    <Text className='postcard-scene-emoji'>{tpl.emojiScene}</Text>
+                  </View>
+                  <View className='postcard-body'>
+                    <View className='postcard-title-row'>
+                      <Text className='postcard-title'>{tpl.title}</Text>
+                      <Text className='postcard-date'>{pc.receivedAt}</Text>
+                    </View>
+                    <View className='postcard-msg'>{tpl.message}</View>
+                    <View className='postcard-foot'>
+                      <Text>📍 {tpl.location}</Text>
+                      {pc.charmUsed && <Text>行囊：{pc.charmUsed}</Text>}
+                    </View>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        </>
+      );
+    }
+
+    // 0B. 「奥马哈金库」分红复投养新牛 & 实业替我买单沙盘
+    if (openSheetId === '__omaha_vault__') {
+      const targetCompany = computeCompanyWithShares(
+        reinvestTarget,
+        holdings[reinvestTarget] || 0
+      );
+      const spendAmt = Math.round((vaultAvailable * reinvestPct) / 100);
+      const unitPrice = DEMO_REINVEST_PRICE[reinvestTarget] || 100;
+      const estAddedShares = spendAmt > 0 ? Math.max(1, Math.round(spendAmt / unitPrice)) : 0;
+      const afterComputed = computeCompanyWithShares(
+        reinvestTarget,
+        targetCompany.shares + estAddedShares
+      );
+      const extraDividend = afterComputed.dividend - targetCompany.dividend;
+      const extraPhysical = afterComputed.physicalVal - targetCompany.physicalVal;
+
+      return (
+        <>
+          <View className='sheet-header'>
+            <View>
+              <View className='replay-kicker'>OMAHA VAULT · 巴菲特资本配置</View>
+              <View className='sheet-title' style={{ marginTop: '2px' }}>
+                🏛️ 奥马哈金库
+              </View>
+            </View>
+            <View className='sheet-close-btn' onClick={closeSheet}>
+              ✕
+            </View>
+          </View>
+
+          <View className='vault-balance-card'>
+            <View className='vault-balance-row'>
+              <View>
+                <Text className='hero-label'>金库当前可支配分红</Text>
+                <View className='vault-big-amt'>{fmtExact(vaultAvailable)}</View>
+              </View>
+              <View style={{ textAlign: 'right' }}>
+                <Text className='hero-label'>2026 已签收 / 已配置</Text>
+                <View className='vault-mini-meta'>
+                  {fmtExact(signedTotal2026)} / {fmtExact(vaultSpent)}
+                </View>
+              </View>
+            </View>
+            {vaultAvailable <= 0 && (
+              <View className='vault-empty-tip'>
+                <Text>金库目前空空如也，先去「动态」签收分红，或点右侧一键签收体验：</Text>
+                <View
+                  className='vault-quick-sign-btn'
+                  onClick={() => {
+                    quickSignOneDividend();
+                    setVaultFeedback('已签收一笔分红入库！现在可以开始复投或买单啦～');
+                  }}
+                >
+                  一键签收 1 笔分红
+                </View>
+              </View>
+            )}
+          </View>
+
+          <View className='vault-mode-tabs'>
+            <View
+              className={`vault-tab-btn ${vaultTab === 'reinvest' ? 'active' : ''}`}
+              onClick={() => setVaultTab('reinvest')}
+            >
+              🐮 复投养新牛
+            </View>
+            <View
+              className={`vault-tab-btn ${vaultTab === 'bills' ? 'active' : ''}`}
+              onClick={() => setVaultTab('bills')}
+            >
+              🧾 实业替我买单
+            </View>
+          </View>
+
+          {vaultFeedback && (
+            <View className='hq-toast' style={{ marginBottom: '12px' }}>
+              {vaultFeedback}
+            </View>
+          )}
+
+          {vaultTab === 'reinvest' ? (
+            <View className='shelf-card'>
+              <View className='shelf-card-head'>
+                <Text className='shelf-card-title'>把落袋分红投入哪家公司？</Text>
+                <Text className='section-meta'>加仓不耗打孔卡</Text>
+              </View>
+
+              <View className='reinvest-chip-grid'>
+                {list.map((c) => (
+                  <View
+                    key={c.id}
+                    className={`reinvest-chip ${reinvestTarget === c.id ? 'active' : ''}`}
+                    onClick={() => setReinvestTarget(c.id)}
+                  >
+                    <Text>{c.name}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <View className='reinvest-pct-row'>
+                {[25, 50, 100].map((pct) => (
+                  <View
+                    key={pct}
+                    className={`pct-pill ${reinvestPct === pct ? 'active' : ''}`}
+                    onClick={() => setReinvestPct(pct)}
+                  >
+                    投入 {pct}%（{fmtExact((vaultAvailable * pct) / 100)}）
+                  </View>
+                ))}
+              </View>
+
+              <View className='reinvest-preview-box'>
+                <View className='reinvest-preview-line'>
+                  预计增持 <Text className='bold-navy'>+{estAddedShares.toLocaleString()} 股</Text>{' '}
+                  {targetCompany.name}（演示参考价 ¥{unitPrice}/股）
+                </View>
+                <View className='reinvest-preview-line'>
+                  明年多拿分红 <Text className='bold'>+{fmtExact(extraDividend)}/年</Text> · 多产出约{' '}
+                  <Text className='bold'>
+                    +{Math.max(1, Math.round(extraPhysical)).toLocaleString()}{' '}
+                    {targetCompany.physical.shortUnit}
+                  </Text>
+                </View>
+              </View>
+
+              <View
+                className={`hq-cta-btn ${spendAmt <= 0 ? 'disabled' : ''}`}
+                onClick={() => {
+                  if (spendAmt <= 0) return;
+                  const added = reinvestDividend(reinvestTarget, spendAmt);
+                  if (added > 0) {
+                    setVaultFeedback(
+                      `🎉 复投成功！已用 ${fmtExact(spendAmt)} 为 ${targetCompany.name} 增持 +${added} 股，兔子生兔子启动！`
+                    );
+                  }
+                }}
+              >
+                确认复投 · 滚大实业雪球
+              </View>
+            </View>
+          ) : (
+            <>
+              <View className='bill-list'>
+                {lifeBills.map((bill) => {
+                  const pct = Math.min(100, Math.round((bill.paidAmount / bill.annualAmount) * 100));
+                  const isPaid = bill.paidAmount >= bill.annualAmount;
+                  const remain = Math.max(0, bill.annualAmount - bill.paidAmount);
+                  return (
+                    <View className={`bill-card ${isPaid ? 'paid' : ''}`} key={bill.id}>
+                      {isPaid && (
+                        <View className='bill-paid-stamp'>
+                          <Text className='ink-stamp-main'>已买单</Text>
+                          <Text className='ink-stamp-sub'>实业覆盖</Text>
+                        </View>
+                      )}
+                      <View className='bill-top'>
+                        <Text className='bill-title'>
+                          {bill.emoji} {bill.title}
+                        </Text>
+                        <Text className='bill-amt'>{fmtExact(bill.annualAmount)}/年</Text>
+                      </View>
+                      <View className='hq-progress-track' style={{ margin: '8px 0' }}>
+                        <View className='hq-progress-fill' style={{ width: `${pct}%` }} />
+                      </View>
+                      <View className='bill-foot'>
+                        <Text className='bill-progress-txt'>
+                          {isPaid
+                            ? '🎉 已由旗下实业分红全额承包！'
+                            : `已覆盖 ${fmtExact(bill.paidAmount)} · 还差 ${fmtExact(remain)}`}
+                        </Text>
+                        {!isPaid && (
+                          <View
+                            className={`bill-pay-btn ${vaultAvailable <= 0 ? 'disabled' : ''}`}
+                            onClick={() => {
+                              if (vaultAvailable <= 0) return;
+                              if (payLifeBill(bill.id, order[0])) {
+                                setVaultFeedback(`✅ 已用实业分红为「${bill.title}」买单！`);
+                              }
+                            }}
+                          >
+                            用分红买单
+                          </View>
+                        )}
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+
+              <View className='shelf-card' style={{ marginTop: '12px' }}>
+                <View className='shelf-card-head'>
+                  <Text className='shelf-card-title'>＋ 添加我的生活账单</Text>
+                </View>
+                <View className='bill-form-row'>
+                  <Input
+                    className='bill-input'
+                    placeholder='如：年度健身卡'
+                    value={newBillTitle}
+                    onInput={(e) => setNewBillTitle(e.detail.value)}
+                  />
+                  <Input
+                    className='bill-input bill-input-amt'
+                    type='number'
+                    placeholder='年金额'
+                    value={newBillAmount}
+                    onInput={(e) => setNewBillAmount(e.detail.value)}
+                  />
+                  <View
+                    className='catalog-btn-add'
+                    onClick={() => {
+                      const amt = Number(newBillAmount);
+                      if (newBillTitle.trim() && amt > 0) {
+                        addCustomBill(newBillTitle, amt);
+                        setNewBillTitle('');
+                        setNewBillAmount('');
+                        setVaultFeedback(`已添加生活账单「${newBillTitle.trim()}」`);
+                      }
+                    }}
+                  >
+                    添加
+                  </View>
+                </View>
+              </View>
+            </>
+          )}
+        </>
+      );
+    }
+
     // 1. 公司名录与持股记录
     if (openSheetId === '__company_catalog__') {
       const availableIds = ALL_CATALOG_IDS.filter((id) => !order.includes(id));

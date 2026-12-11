@@ -3637,6 +3637,628 @@ body {
   opacity: 0.65;
 }
 
+/* =========================================================
+   旅行青蛙式「自主公仔世界」：出差小纸条 + 实业明信片信箱
+   ========================================================= */
+.cabinet-mailbox-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fffdf8;
+  border: 1.5px solid var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand-navy);
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(27, 75, 132, 0.22);
+}
+
+.cabinet-mailbox-btn.has-unread {
+  background: #fff5f5;
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+}
+
+.mailbox-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--brand-red);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.shelf-spot.away-spot {
+  cursor: pointer;
+  padding: 6px 4px 8px;
+}
+
+.away-sticky-note {
+  position: relative;
+  width: 116px;
+  min-height: 92px;
+  padding: 11px 9px 8px;
+  background: linear-gradient(155deg, #fef9c3 0%, #fde68a 100%);
+  border: 1.6px solid var(--ink);
+  border-radius: 10px 10px 14px 4px;
+  box-shadow: 2px 3px 0 rgba(27, 75, 132, 0.24);
+  transform: rotate(-2.5deg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  transition: transform 0.2s var(--spring);
+}
+
+.shelf-spot.away-spot:hover .away-sticky-note {
+  transform: rotate(0deg) translateY(-3px);
+}
+
+.away-note-pin {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand-red);
+  border: 1.4px solid var(--ink);
+}
+
+.away-note-kicker {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--brand-red);
+}
+
+.away-note-text {
+  font-size: 10px;
+  line-height: 1.38;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.away-note-cta {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--brand-navy);
+  margin-top: 2px;
+}
+
+.mailbox-dispatch-card {
+  background: #ffffff;
+  border: 1.5px solid var(--ink);
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: 0 3px 0 rgba(27, 75, 132, 0.18);
+  margin-bottom: 12px;
+}
+
+.mailbox-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.charm-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.charm-chip {
+  background: var(--canvas);
+  border: 1.5px solid rgba(24, 24, 27, 0.16);
+  border-radius: 13px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.charm-chip.active {
+  background: #fef9c3;
+  border-color: var(--brand-navy);
+  box-shadow: 0 2px 0 var(--brand-navy);
+}
+
+.charm-emoji {
+  font-size: 18px;
+}
+
+.charm-name {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: center;
+}
+
+.charm-desc-line {
+  font-size: 11px;
+  color: var(--ink-secondary);
+  margin: 8px 0 10px;
+  text-align: center;
+}
+
+.mailbox-action-row {
+  display: flex;
+  gap: 8px;
+}
+
+.mailbox-btn-primary,
+.mailbox-btn-recall {
+  flex: 1;
+  text-align: center;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mailbox-btn-primary {
+  background: var(--brand-navy);
+  color: #ffffff;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.mailbox-btn-recall {
+  background: var(--brand-red);
+  color: #ffffff;
+  box-shadow: 0 2px 0 var(--brand-navy);
+}
+
+.mailbox-btn-primary.disabled,
+.hq-cta-btn.disabled,
+.bill-pay-btn.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.postcard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.postcard-item {
+  background: #fffdf8;
+  border: 1.8px solid var(--ink);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 3px 0 rgba(27, 75, 132, 0.22);
+}
+
+.postcard-art-band {
+  position: relative;
+  padding: 12px 14px 10px;
+  border-bottom: 1.5px dashed rgba(24, 24, 27, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.postcard-top-tags {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.postcard-rarity {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  border: 1.2px solid var(--ink);
+  background: #ffffff;
+  color: var(--brand-navy);
+}
+
+.postcard-rarity.sr {
+  background: #fef08a;
+  color: #92400e;
+}
+
+.postcard-rarity.ssr {
+  background: var(--brand-red);
+  color: #ffffff;
+}
+
+.postcard-new-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.postcard-toys-stage {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  min-height: 76px;
+}
+
+.postcard-toy-actor .toy-figure-wrap {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.postcard-toy-actor .toy-photo,
+.postcard-toy-actor .toy-svg {
+  width: 68px;
+  height: 68px;
+  max-width: 68px;
+  max-height: 68px;
+  object-fit: contain;
+}
+
+.postcard-scene-emoji {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font-size: 16px;
+  opacity: 0.85;
+}
+
+.postcard-body {
+  padding: 12px 14px;
+}
+
+.postcard-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.postcard-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.postcard-date {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-tertiary);
+}
+
+.postcard-msg {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.postcard-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--hairline);
+  font-size: 10.5px;
+  color: var(--ink-tertiary);
+}
+
+/* =========================================================
+   奥马哈金库（复投养新牛 / 实业替我买单）
+   ========================================================= */
+.vault-banner {
+  background: linear-gradient(135deg, #fdf8ea 0%, #f4e8ca 100%);
+  border: 1.8px solid var(--ink);
+  border-radius: 22px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  box-shadow: 0 3px 0 var(--brand-navy);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.vault-banner-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--brand-red);
+  letter-spacing: 0.06em;
+}
+
+.vault-banner-title {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+.vault-banner-sub {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+}
+
+.vault-banner-cta {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--brand-navy);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.vault-balance-card {
+  background: #ffffff;
+  border: 1.6px solid var(--ink);
+  border-radius: 20px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 3px 0 rgba(27, 75, 132, 0.16);
+}
+
+.vault-balance-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vault-big-amt {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--brand-navy);
+  line-height: 1.1;
+  margin-top: 2px;
+}
+
+.vault-mini-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  margin-top: 3px;
+}
+
+.vault-empty-tip {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1px dashed var(--amber);
+  font-size: 11.5px;
+  color: #92400e;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.vault-quick-sign-btn {
+  align-self: flex-start;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--brand-red);
+  color: #ffffff;
+  border: 1.4px solid var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vault-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.vault-tab-btn {
+  text-align: center;
+  padding: 9px 10px;
+  border-radius: 14px;
+  border: 1.5px solid var(--ink);
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.vault-tab-btn.active {
+  background: var(--brand-navy);
+  color: #ffffff;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.reinvest-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.reinvest-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.4px solid rgba(24, 24, 27, 0.2);
+  background: var(--canvas);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.reinvest-chip.active {
+  background: var(--brand-red);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.reinvest-pct-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.pct-pill {
+  text-align: center;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1.4px solid rgba(27, 75, 132, 0.24);
+  background: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--brand-navy);
+  cursor: pointer;
+}
+
+.pct-pill.active {
+  background: #eff6ff;
+  border-color: var(--brand-navy);
+}
+
+.reinvest-preview-box {
+  background: var(--canvas);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.bill-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bill-card {
+  position: relative;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  padding: 12px 14px;
+  box-shadow: 0 2px 0 rgba(27, 75, 132, 0.16);
+}
+
+.bill-card.paid {
+  background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+  border-color: var(--green);
+}
+
+.bill-paid-stamp {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid var(--brand-red);
+  color: var(--brand-red);
+  transform: rotate(-14deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.bill-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bill-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.bill-amt {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.bill-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bill-progress-txt {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.bill-pay-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.4px solid var(--ink);
+  background: var(--brand-red);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bill-form-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bill-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1.4px solid rgba(24, 24, 27, 0.2);
+  background: var(--canvas);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.bill-input-amt {
+  flex: 0 0 84px;
+}
+
 /* Taro Image 内部 img 继承容器尺寸 */
 .toy-photo img,
 .wx-wordmark img,

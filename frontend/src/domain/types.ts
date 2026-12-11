@@ -141,7 +141,9 @@ export type SheetTarget =
   | CompanyId
   | '__company_catalog__'
   | '__annual_letter_2026__'
-  | '__annual_letter_2025__';
+  | '__annual_letter_2025__'
+  | '__postcard_mailbox__'
+  | '__omaha_vault__';
 
 export interface PunchRecord {
   companyId: CompanyId;
@@ -159,4 +161,8 @@ export interface PersistedGroupData {
   readEvents: string[];
   purchasedBatches?: number;
   punchHistory?: PunchRecord[];
+  awayMap?: Partial<Record<CompanyId, { companyId: CompanyId; note: string; departedAt: string; charm?: string }>>;
+  postcards?: Array<{ uid: string; templateId: string; receivedAt: string; isNew: boolean; charmUsed?: string }>;
+  vaultSpent?: number;
+  lifeBills?: Array<{ id: string; title: string; emoji: string; annualAmount: number; paidAmount: number; paidByCompany?: CompanyId }>;
 }
