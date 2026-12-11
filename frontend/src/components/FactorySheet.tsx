@@ -386,10 +386,21 @@ export const FactorySheet: React.FC = () => {
             onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
           >
             <View className='scenic-viewport'>
-              <div
-                className='scenic-svg-host'
-                dangerouslySetInnerHTML={{ __html: renderScenicDioramaSVG(c.id) }}
-              />
+              {process.env.TARO_ENV === 'weapp' ? (
+                <View
+                  className='scenic-weapp-fallback'
+                  style={{
+                    background: `linear-gradient(135deg, ${c.color}22 0%, ${c.accent}44 100%)`,
+                  }}
+                >
+                  <ToyFigure id={c.id} showFx={false} />
+                </View>
+              ) : (
+                <div
+                  className='scenic-svg-host'
+                  dangerouslySetInnerHTML={{ __html: renderScenicDioramaSVG(c.id) }}
+                />
+              )}
               <View className='scenic-location-badge'>📍 {SCENE_META[c.id].location}</View>
             </View>
             <View className='scenic-footer-bar'>
@@ -491,6 +502,10 @@ export const FactorySheet: React.FC = () => {
             {c.dividendWarning ? '⚠️ ' : '✓ '}
             {c.dividendNote}
           </View>
+        </View>
+
+        <View className='disclaimer-text' style={{ textAlign: 'center', marginTop: '4px' }}>
+          数据均来自上市公司公开披露财报，仅供个人记录参考，不构成投资建议，与所涉上市公司无任何官方关联。
         </View>
       </>
     );

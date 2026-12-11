@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-11（全量文档校对与小程序比对修复）
+
+**Commit**：`chore: align all markdown docs with latest commits and fix Taro touch-drag, compliance & weapp parity`
+
+- **全量文档交叉校验与对齐**：
+  - `README.md`：消除展格铭牌规范内部矛盾（统一为极简股票代码），同步 4-Tab 结构、20 孔打孔卡心智与当前演进阶段（阶段三：Taro 双端小程序落地）；
+  - `product-design.md`：将已落地的 7 只 3D 公仔、8 家实景 SVG、4-Tab「版图」地图、红章盖印、戳一戳、拆盲盒、20 孔打孔卡、招行卷轴合规微调全部同步至「已完成」并勾选 Pending 项；
+  - `tech-design.md`：同步 20 孔打孔卡不可逆记录到数据库用户层，勾选 Taro 工程初始化待办，明确小程序端内联 SVG 替换计划；
+  - `legal.md` & `ux-design.md`：统一对齐「现金奶牛」母体 IP 命名，并将五粮液公仔昵称去商标化为「浓香小牛」。
+- **小程序代码比对修复（`frontend/`）**：
+  - `CabinetGrid.tsx`：补齐重写时遗漏的 **移动端 220ms 长按触屏拖拽排序**；
+  - `FactorySheet.tsx`：补齐公司巡视详情页底部的合规免责声明，并增加 `weapp` 端实景舞台优雅降级（同时使 `weapp` 主包体积减少 21.5 kB）；
+  - `catalog.ts`：公仔昵称 `五粮小牛` → `浓香小牛`，`tsc --noEmit`、`build:h5`、`build:weapp` 全部零报错通过。
+
+---
+
 ## 2026-12-11（晚）
 
 **Commit**：`docs: add ux-design.md with Cash Cow unified cow-IP guidelines & CMB cat-cow fusion concept`

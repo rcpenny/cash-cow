@@ -6,7 +6,7 @@ export const DEFAULT_IDS: CompanyId[] = ['moutai', 'wuliangye', 'cmb', 'midea'];
 
 export const SCENE_META: Record<CompanyId, { location: string; toyName: string }> = {
   moutai: { location: '贵州 · 茅台镇 · 赤水河畔', toyName: '酱香小牛' },
-  wuliangye: { location: '四川 · 宜宾 · 三江汇流处', toyName: '五粮小牛' },
+  wuliangye: { location: '四川 · 宜宾 · 三江汇流处', toyName: '浓香小牛' },
   cmb: { location: '广东 · 深圳湾 · 金融海岸', toyName: '招财小牛' },
   midea: { location: '广东 · 顺德 · 灯塔智造园', toyName: '清风小牛' },
   cypc: { location: '湖北 · 宜昌 · 三峡梯级电站', toyName: '水电小牛' },
