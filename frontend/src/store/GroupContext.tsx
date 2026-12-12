@@ -21,6 +21,7 @@ import type {
   TabKey,
 } from '@/domain/types';
 import { triggerHaptic } from '@/platform/haptic';
+import { apiRequest } from '@/platform/request';
 import { loadPersistedState, savePersistedState, clearPersistedState } from '@/platform/storage';
 
 function buildDefaultHoldings(): Record<CompanyId, number> {
@@ -108,6 +109,7 @@ interface GroupContextValue {
   vaultSpent: number;
   vaultAvailable: number;
   lifeBills: LifeBill[];
+  backendStatus: 'connecting' | 'online' | 'offline';
 
   setActiveTab: (tab: TabKey) => void;
   setHomeMode: (mode: HomeMode) => void;
@@ -178,6 +180,9 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [lifeBills, setLifeBills] = useState<LifeBill[]>(() =>
     initial?.lifeBills?.length ? initial.lifeBills : DEFAULT_LIFE_BILLS
   );
+  const [backendStatus, setBackendStatus] = useState<'connecting' | 'online' | 'offline'>('connecting');
+  const hydratedFromBackendRef = useRef(false);
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const totalPunchCapacity = FREE_PUNCH_SLOTS + purchasedBatches * PACK_PUNCH_SIZE;
   const remainingPunches = Math.max(0, totalPunchCapacity - punchHistory.length);
@@ -201,7 +206,39 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [justAddedId, setJustAddedId] = useState<CompanyId | null>(null);
   const unboxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 自动持久化核心持仓、签收、打孔卡、明信片与金库状态
+  // 启动时尝试从本地 Go 后端拉取真实持久化状态（若后端未启动则自动静默回退本地缓存）
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest<PersistedGroupData>({ path: '/api/v1/bootstrap', method: 'GET' })
+      .then((remote) => {
+        if (cancelled) return;
+        if (remote?.order) {
+          setOrder(remote.order.filter((id) => id in COMPANIES));
+        }
+        if (remote?.holdings) {
+          setHoldings({ ...buildDefaultHoldings(), ...remote.holdings });
+        }
+        if (remote?.signedChecks) setSignedChecks(new Set(remote.signedChecks));
+        if (remote?.signedBuybacks) setSignedBuybacks(new Set(remote.signedBuybacks));
+        if (remote?.readEvents) setReadEvents(new Set(remote.readEvents));
+        if (typeof remote?.purchasedBatches === 'number') setPurchasedBatches(remote.purchasedBatches);
+        if (remote?.punchHistory?.length) setPunchHistory(remote.punchHistory);
+        if (remote?.awayMap !== undefined) setAwayMap(remote.awayMap);
+        if (remote?.postcards?.length) setPostcards(remote.postcards);
+        if (typeof remote?.vaultSpent === 'number') setVaultSpent(remote.vaultSpent);
+        if (remote?.lifeBills?.length) setLifeBills(remote.lifeBills);
+        hydratedFromBackendRef.current = true;
+        setBackendStatus('online');
+      })
+      .catch(() => {
+        if (!cancelled) setBackendStatus('offline');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 自动持久化核心持仓、签收、打孔卡、明信片与金库状态（本地缓存 + Go 后端实时同步）
   useEffect(() => {
     const payload: PersistedGroupData = {
       order,
@@ -217,6 +254,17 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       lifeBills,
     };
     savePersistedState(payload);
+
+    if (backendStatus === 'online' && hydratedFromBackendRef.current) {
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = setTimeout(() => {
+        apiRequest<PersistedGroupData>({
+          path: '/api/v1/state',
+          method: 'PUT',
+          data: payload,
+        }).catch(() => {});
+      }, 150);
+    }
   }, [
     order,
     holdings,
@@ -229,6 +277,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     postcards,
     vaultSpent,
     lifeBills,
+    backendStatus,
   ]);
 
   const list = useMemo(
@@ -582,6 +631,9 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const resetDemoData = useCallback(() => {
     clearPersistedState();
+    if (backendStatus === 'online') {
+      apiRequest({ path: '/api/v1/dev/reset', method: 'POST' }).catch(() => {});
+    }
     setOrder([...DEFAULT_IDS]);
     setHoldings(buildDefaultHoldings());
     setSignedChecks(new Set());
@@ -631,6 +683,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     vaultSpent,
     vaultAvailable,
     lifeBills,
+    backendStatus,
     setActiveTab,
     setHomeMode,
     toggleNoiseFilter,

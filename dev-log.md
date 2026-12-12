@@ -4,6 +4,23 @@
 
 ---
 
+## 2026-12-12
+
+**Commit**：`feat: add local Go backend simulator (Auth middleware, JSON store, MySQL 8.0 DDL, Dockerfile) & wire Taro frontend`
+
+- **搭建本地 Go 后端模拟服务（`backend/`）**：
+  - 安装 Go `1.27.5`，采用零外部依赖的标准库 `net/http` 服务（`cmd/server/main.go`），编译极快、冷启动友好；
+  - `internal/middleware/auth.go`：严格按 `tech-design.md` 实现独立鉴权中间件，读取 `X-WX-OPENID` / `X-Dev-OpenID` 注入 `context`；
+  - `internal/store/`：抽象 `Store` 接口，本地提供线程安全、原子落盘的 `LocalJSONStore`（按 OpenID 存入 `backend/data/<openid>.json`），方便后续无缝切换 MySQL 8.0；
+  - `internal/handler/api.go`：提供 `/api/v1/health`、`/api/v1/bootstrap`、`PUT /api/v1/state`、`POST /api/v1/holdings/add`（服务端强校验 20 槽上限与不可逆打孔卡）、`POST /api/v1/punch-card/buy-pack`、`POST /api/v1/dev/reset`；
+  - 同步交付生产级 MySQL 8.0 建表 DDL（`backend/migrations/001_init.sql`，全 `DECIMAL` 精度）与微信云托管多阶段 `backend/Dockerfile`。
+- **前后端真实联调（`frontend/`）**：
+  - 激活 `frontend/src/platform/request.ts` 直连本地 Go 后端（`http://127.0.0.1:8080`），后端未启动时自动静默回退本地缓存；
+  - 在 `GroupContext.tsx` 接入启动拉取（`GET /api/v1/bootstrap`）与变更防抖落盘（`PUT /api/v1/state`），在「总部」底部实时展示 `● GO 本地后端已连接 (127.0.0.1:8080) · 数据实时落盘`；
+  - 完成 `go build`、`tsc --noEmit`、`build:h5`、`build:weapp` 与浏览器端到端联调验收。
+
+---
+
 ## 2026-12-11（旅行青蛙式自主公仔世界 + 奥马哈金库 MVP）
 
 **Commit**：`feat: add Travel-Frog away notes, Postcard Mailbox (with SSR crossovers) & Omaha Vault sandbox`

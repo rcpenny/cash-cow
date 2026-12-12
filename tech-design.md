@@ -72,8 +72,8 @@ flowchart LR
 
 ## 五、待办拆解（进入开发阶段时推进）
 
-- [ ] 细化 MySQL 表结构 DDL（公司库、年报参数、公共事件、持仓流水、签收记录、年度封存账本、20 孔打孔卡与买断订单）
+- [x] 细化 MySQL 表结构 DDL（`backend/migrations/001_init.sql`：公司库、年报参数、公共事件、持仓流水、签收记录、年度封存账本、20 孔打孔卡与买断订单，全 `DECIMAL` 精度）
 - [ ] 定义前后端核心 API 契约（OpenAPI / Markdown 接口文档）
-- [ ] 初始化 Go 后端仓库脚手架（Gin/Echo + Dockerfile + Auth Middleware + DB Migration）
+- [x] 初始化 Go 后端仓库脚手架（`backend/`：零外部依赖标准 HTTP 服务 + `Auth Middleware` + 本地 JSON 持久化模拟 + 多阶段 `Dockerfile`，并与 `frontend/src/platform/request.ts` 完成联调）
 - [x] 初始化 Taro 4 + React 18 + TypeScript 工程（`frontend/`）、纯计算层 `src/domain/` 与 `src/platform/` 适配层，通过 `typecheck` / `build:h5` / `build:weapp`
 - [ ] 小程序真机兼容收口：将内联 SVG（实景图、地图底图、底栏图标）替换为 CDN 图片 / Canvas / CSS 并在微信开发者工具真机验收

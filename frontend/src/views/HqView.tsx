@@ -18,6 +18,7 @@ export const HqView: React.FC = () => {
     totalPunchCapacity,
     remainingPunches,
     feedbackSent,
+    backendStatus,
     openSheet,
     buyPunchPack,
     sendFeedback,
@@ -252,7 +253,9 @@ export const HqView: React.FC = () => {
         </View>
 
         <View className='hq-version-foot'>
-          CASH COW · TARO + REACT + TS · BUY BUSINESSES, NOT TICKERS
+          {backendStatus === 'online'
+            ? '● GO 本地后端已连接 (127.0.0.1:8080) · 数据实时落盘'
+            : '○ 离线演示模式（本地缓存） · 启动 backend/ 自动连接'}
         </View>
       </View>
     </View>
