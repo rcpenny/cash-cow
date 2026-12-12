@@ -81,6 +81,7 @@
 | [ux-design.md](./ux-design.md) | 品牌视觉规范、「现金奶牛」IP 公仔设计（含招小喵融合构想）与交互仪式感 |
 | [tech-design.md](./tech-design.md) | 小程序与后端技术选型、微信云托管架构、数据存储原则 |
 | [dev-log.md](./dev-log.md) | 每次提交后的开发与优化日志 |
+| [whats-next.md](./whats-next.md) | 下一阶段架构蓝图与作业清单（20 孔打孔卡全栈 + 旅行奶牛巴菲特情报系统） |
 | [legal.md](./legal.md) | 商标与素材合规、小程序审核红线、隐私、免责声明 |
 | [frontend/](./frontend/) | Taro 4 + React + TypeScript 双端工程（H5 / 微信小程序） |
 | [backend/](./backend/) | Go 标准 HTTP 后端（本地 JSON 持久化模拟 + MySQL 8.0 DDL + 云托管 Dockerfile） |

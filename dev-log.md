@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-12（续）
+
+**Commit**：`docs: add whats-next.md full-stack blueprint for 20-slot Punch Card & Buffett-perspective Travel-Cow Intel system`
+
+- **新增下一阶段架构蓝图与作业清单（`whats-next.md`）**：
+  - 沉淀「**巴菲特 20 孔打孔卡**」全生命周期 UX（0 持仓冷启动、10 分钟误触撤销宽限期、删旧二次确认）与 Go 事务 / 微信支付 v3 幂等接口契约；
+  - 沉淀「**旅行奶牛**」惊喜系统 × 巴菲特董事长 6 大实业关注维度，设计「公开公告采集 + 离线 LLM 人话草稿 + 1 分钟人工审核」情报管道与 Serverless 友好的「懒计算（Lazy Evaluation）调度引擎」；
+  - 梳理 4 步可执行的 Homework Checklist 并同步链接至 `README.md` 文档索引。
+
+---
+
 ## 2026-12-12
 
 **Commit**：`feat: add local Go backend simulator (Auth middleware, JSON store, MySQL 8.0 DDL, Dockerfile) & wire Taro frontend`
