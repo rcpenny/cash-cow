@@ -7,6 +7,7 @@ const (
 	PackPriceCNY      = 20
 	UndoWindowSeconds = 10
 	MaxBuyReasonRunes = 140
+	MinPunchShares    = 100
 )
 
 type PunchRecord struct {

@@ -132,9 +132,22 @@ func TestPunchUndoGraceWindowAndPermanentRemove(t *testing.T) {
 	// 2. Validation: unknown company without code & name
 	rec = env.doJSON(t, http.MethodPost, "/api/v1/holdings/punch", map[string]any{
 		"companyId": "unknown_co",
+		"shares":    100,
 	}, nil)
 	if rec.Code != http.StatusBadRequest || decodeMap(t, rec)["code"] != "UNKNOWN_COMPANY" {
 		t.Fatalf("expected 400 UNKNOWN_COMPANY, got %d %s", rec.Code, rec.Body.String())
+	}
+
+	// 2b. Validation: shares < 100 (omitted, 0, or 50) -> 400 INVALID_SHARES
+	for _, payload := range []map[string]any{
+		{"companyId": "moutai"},
+		{"companyId": "moutai", "shares": 0},
+		{"companyId": "moutai", "shares": 50},
+	} {
+		rec = env.doJSON(t, http.MethodPost, "/api/v1/holdings/punch", payload, nil)
+		if rec.Code != http.StatusBadRequest || decodeMap(t, rec)["code"] != "INVALID_SHARES" {
+			t.Fatalf("expected 400 INVALID_SHARES for payload %v, got %d %s", payload, rec.Code, rec.Body.String())
+		}
 	}
 
 	// 3. Punch Hole #1
@@ -167,6 +180,7 @@ func TestPunchUndoGraceWindowAndPermanentRemove(t *testing.T) {
 	// 4. Duplicate punch of same active company -> 409 ALREADY_IN_CABINET
 	rec = env.doJSON(t, http.MethodPost, "/api/v1/holdings/punch", map[string]any{
 		"companyId": "moutai",
+		"shares":    100,
 	}, nil)
 	if rec.Code != http.StatusConflict || decodeMap(t, rec)["code"] != "ALREADY_IN_CABINET" {
 		t.Fatalf("expected 409 ALREADY_IN_CABINET, got %d %s", rec.Code, rec.Body.String())

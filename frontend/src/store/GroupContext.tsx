@@ -5,6 +5,7 @@ import {
   FREE_PUNCH_SLOTS,
   MAX_ACTIVE_SLOTS,
   MAX_BUY_REASON_CHARS,
+  MIN_PUNCH_SHARES,
   PACK_PRICE_CNY,
   PACK_PUNCH_SIZE,
   UNDO_WINDOW_SECONDS,
@@ -337,10 +338,14 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return false;
       }
 
-      const desiredShares =
-        opts?.shares && opts.shares > 0
-          ? Math.round(opts.shares)
-          : c.demoAddShares || c.defaultShares || c.stepShares;
+      const desiredShares = opts?.shares ? Math.round(opts.shares) : 0;
+      if (desiredShares < MIN_PUNCH_SHARES) {
+        setPunchError({
+          code: 'INVALID_SHARES',
+          message: `持股数至少为 ${MIN_PUNCH_SHARES} 股（1 手起）。`,
+        });
+        return false;
+      }
 
       if (order.includes(id)) {
         setPunchError({

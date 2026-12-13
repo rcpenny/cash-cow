@@ -918,23 +918,35 @@ body {
   flex-shrink: 0;
 }
 
-.composer-list-box {
-  background: #ffffff;
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  max-height: 212px;
-  overflow-y: auto;
+.composer-list-wrap {
+  position: relative;
   margin-bottom: 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  background: #ffffff;
   box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
 }
 
-.composer-list-box::-webkit-scrollbar {
-  width: 4px;
+.composer-list-box {
+  max-height: 204px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.composer-list-box::-webkit-scrollbar-thumb {
-  background: rgba(24, 24, 27, 0.14);
-  border-radius: 999px;
+.composer-list-box::-webkit-scrollbar {
+  display: none;
+}
+
+.composer-list-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.92) 100%);
+  pointer-events: none;
 }
 
 .composer-list-row {
@@ -1049,14 +1061,17 @@ body {
   overflow: hidden;
 }
 
+.composer-shares-section {
+  padding-bottom: 12px;
+  border-bottom: 0.5px solid var(--hairline);
+  margin-bottom: 12px;
+}
+
 .composer-field-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-bottom: 12px;
-  border-bottom: 0.5px solid var(--hairline);
-  margin-bottom: 12px;
 }
 
 .composer-field-label {
@@ -1065,14 +1080,31 @@ body {
   color: var(--ink);
 }
 
-.composer-shares-input {
+.composer-shares-field {
   box-sizing: border-box !important;
-  width: 124px;
+  width: 142px;
   height: 40px;
   padding: 0 12px;
   border-radius: 10px;
   border: 1px solid var(--hairline-strong);
   background: var(--canvas);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  transition: border-color 0.16s ease;
+}
+
+.composer-shares-field.invalid {
+  border-color: rgba(220, 46, 36, 0.55);
+  background: rgba(220, 46, 36, 0.03);
+}
+
+.composer-shares-input {
+  box-sizing: border-box !important;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -1097,11 +1129,79 @@ body {
   color: var(--ink);
 }
 
+.composer-shares-unit {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
+  flex-shrink: 0;
+}
+
+.composer-shares-subrow {
+  margin-top: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.composer-quick-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.composer-quick-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.045);
+  border: 0.5px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: transform 0.14s var(--spring), background 0.14s ease, color 0.14s ease;
+}
+
+.composer-quick-pill:active {
+  transform: scale(0.95);
+}
+
+.composer-quick-pill.active {
+  background: rgba(27, 75, 132, 0.11);
+  border-color: rgba(27, 75, 132, 0.3);
+  color: var(--brand-navy);
+  font-weight: 600;
+}
+
+.composer-shares-error {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--brand-red);
+}
+
 .composer-reason-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
+}
+
+.composer-reason-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.composer-optional-pill {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
+  background: rgba(24, 24, 27, 0.05);
+  padding: 1.5px 6px;
+  border-radius: 999px;
 }
 
 .reason-counter {
@@ -1766,11 +1866,14 @@ body {
 }
 
 .unbox-countdown-box {
-  box-sizing: border-box;
+  box-sizing: border-box !important;
   width: 100%;
   margin: 16px 0 0;
   padding: 12px 14px;
   border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
 }
 
 .unbox-countdown-box.active {
@@ -1815,8 +1918,9 @@ body {
 }
 
 .unbox-undo-btn {
-  box-sizing: border-box;
+  box-sizing: border-box !important;
   width: 100%;
+  margin: 0;
   height: 40px;
   padding: 0 14px;
   border-radius: 11px;

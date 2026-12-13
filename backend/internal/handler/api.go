@@ -250,11 +250,9 @@ func (a *API) PunchHolding(w http.ResponseWriter, r *http.Request) {
 	}
 
 	shares := req.Shares
-	if shares <= 0 {
-		shares = meta.DemoAddShares
-		if shares <= 0 {
-			shares = 100
-		}
+	if shares < model.MinPunchShares {
+		writeError(w, http.StatusBadRequest, "INVALID_SHARES", "持股数至少为 100 股（1 手起）")
+		return
 	}
 
 	var punched model.PunchRecord

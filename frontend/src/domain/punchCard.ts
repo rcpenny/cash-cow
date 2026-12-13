@@ -6,6 +6,7 @@ export const PACK_PUNCH_SIZE = 4;
 export const PACK_PRICE_CNY = 20;
 export const UNDO_WINDOW_SECONDS = 10;
 export const MAX_BUY_REASON_CHARS = 140;
+export const MIN_PUNCH_SHARES = 100;
 
 export function computePunchCardSummary(
   orderLength: number,

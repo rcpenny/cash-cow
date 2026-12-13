@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Input } from '@tarojs/components';
 import { ALL_CATALOG_IDS, COMPANIES } from '@/domain/catalog';
-import { MAX_BUY_REASON_CHARS } from '@/domain/punchCard';
+import { MAX_BUY_REASON_CHARS, MIN_PUNCH_SHARES } from '@/domain/punchCard';
 import type { CompanyId } from '@/domain/types';
 import { useGroupStore } from '@/store/GroupContext';
 import { triggerHaptic } from '@/platform/haptic';
+
+const QUICK_SHARES = [100, 500, 1000];
 
 function normalizeTicker(code: string): string {
   return code.toLowerCase().replace(/\.(sh|sz|hk)$/i, '').replace(/^0+/, '');
@@ -67,25 +69,22 @@ export const PunchComposerModal: React.FC = () => {
     [order]
   );
 
+  // 不预设任何默认公司、不预填默认股数，让用户有意识地做出每一次打孔决策
   const [query, setQuery] = useState<string>('');
-  const [selectedId, setSelectedId] = useState<CompanyId | null>(availableIds[0] || null);
+  const [selectedId, setSelectedId] = useState<CompanyId | null>(null);
   const [sharesInput, setSharesInput] = useState<string>('');
+  const [sharesTouched, setSharesTouched] = useState<boolean>(false);
   const [buyReason, setBuyReason] = useState<string>('');
 
   useEffect(() => {
     if (!showComposer) return;
-    const first = availableIds[0] || null;
     setQuery('');
-    setSelectedId(first);
-    if (first) {
-      const c = COMPANIES[first];
-      setSharesInput(String(c.demoAddShares || c.defaultShares || c.stepShares));
-    } else {
-      setSharesInput('');
-    }
+    setSelectedId(null);
+    setSharesInput('');
+    setSharesTouched(false);
     setBuyReason('');
     clearPunchError();
-  }, [showComposer]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [showComposer, clearPunchError]);
 
   const filteredIds = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -109,30 +108,55 @@ export const PunchComposerModal: React.FC = () => {
 
   const nextHoleNum = punchHistory.length + 1;
   const selectedCompany = selectedId ? COMPANIES[selectedId] : null;
-  const defaultShares = selectedCompany
-    ? selectedCompany.demoAddShares || selectedCompany.defaultShares || selectedCompany.stepShares
-    : 100;
-  const parsedShares = Math.max(0, Math.round(Number(sharesInput) || 0));
+  const trimmedShares = sharesInput.trim();
+  const parsedShares = trimmedShares === '' ? 0 : Math.max(0, Math.floor(Number(trimmedShares) || 0));
+  const sharesValid = parsedShares >= MIN_PUNCH_SHARES;
+  const showSharesHint =
+    (trimmedShares !== '' && parsedShares < MIN_PUNCH_SHARES) ||
+    (sharesTouched && !sharesValid);
+
   const reasonChars = [...buyReason.trim()].length;
   const reasonTooLong = reasonChars > MAX_BUY_REASON_CHARS;
+  const canSubmit =
+    !punchBusy && Boolean(selectedCompany) && sharesValid && !reasonTooLong;
 
   const handleSelect = (id: CompanyId) => {
     if (order.includes(id)) return;
     setSelectedId(id);
-    const c = COMPANIES[id];
-    setSharesInput(String(c.demoAddShares || c.defaultShares || c.stepShares));
+    clearPunchError();
+    triggerHaptic('light');
+  };
+
+  const handleSharesChange = (val: string) => {
+    const digitsOnly = val.replace(/[^\d]/g, '');
+    setSharesInput(digitsOnly);
+    setSharesTouched(true);
+    clearPunchError();
+  };
+
+  const handleQuickShares = (val: number) => {
+    setSharesInput(String(val));
+    setSharesTouched(true);
     clearPunchError();
     triggerHaptic('light');
   };
 
   const handleSubmit = async () => {
-    if (punchBusy || reasonTooLong || !selectedId || order.includes(selectedId)) return;
-    const finalShares = parsedShares > 0 ? parsedShares : defaultShares;
+    setSharesTouched(true);
+    if (!canSubmit || !selectedId) return;
     await addCompany(selectedId, {
-      shares: finalShares,
+      shares: parsedShares,
       buyReason: buyReason.trim(),
     });
   };
+
+  const ctaLabel = punchBusy
+    ? '打孔中…'
+    : !selectedCompany
+      ? '选择一家公司'
+      : !sharesValid
+        ? `请填写至少 ${MIN_PUNCH_SHARES} 股`
+        : `打孔 · ${selectedCompany.name}`;
 
   return (
     <View
@@ -172,71 +196,103 @@ export const PunchComposerModal: React.FC = () => {
               )}
             </View>
 
-            {/* 无公仔剧透的纯文字 + 代码搜索列表 */}
-            <View className='composer-list-box'>
-              {filteredIds.length === 0 ? (
-                <View className='composer-empty-state'>未找到匹配公司</View>
-              ) : (
-                filteredIds.map((id) => {
-                  const c = COMPANIES[id];
-                  const inCabinet = order.includes(id);
-                  const isSelected = !inCabinet && selectedId === id;
-                  return (
-                    <View
-                      key={id}
-                      className={`composer-list-row ${isSelected ? 'selected' : ''} ${
-                        inCabinet ? 'disabled' : ''
-                      }`}
-                      onClick={() => handleSelect(id)}
-                    >
-                      <View className='composer-row-main'>
-                        <View className='composer-row-title-line'>
-                          <Text className='composer-row-name'>{c.name}</Text>
-                          <Text className='composer-row-code'>{c.code}</Text>
-                        </View>
-                        <Text className='composer-row-sector'>{c.sector}</Text>
-                      </View>
-                      <View className='composer-row-right'>
-                        {inCabinet ? (
-                          <Text className='composer-row-in-cabinet'>已在柜</Text>
-                        ) : (
-                          <View
-                            className={`composer-row-check ${isSelected ? 'checked' : ''}`}
-                          >
-                            {isSelected && <CheckIcon />}
+            {/* 无公仔剧透的纯文字 + 代码搜索列表（隐藏生硬滚动条 + 底部渐隐提示） */}
+            <View className='composer-list-wrap'>
+              <View className='composer-list-box'>
+                {filteredIds.length === 0 ? (
+                  <View className='composer-empty-state'>未找到匹配公司</View>
+                ) : (
+                  filteredIds.map((id) => {
+                    const c = COMPANIES[id];
+                    const inCabinet = order.includes(id);
+                    const isSelected = !inCabinet && selectedId === id;
+                    return (
+                      <View
+                        key={id}
+                        className={`composer-list-row ${isSelected ? 'selected' : ''} ${
+                          inCabinet ? 'disabled' : ''
+                        }`}
+                        onClick={() => handleSelect(id)}
+                      >
+                        <View className='composer-row-main'>
+                          <View className='composer-row-title-line'>
+                            <Text className='composer-row-name'>{c.name}</Text>
+                            <Text className='composer-row-code'>{c.code}</Text>
                           </View>
-                        )}
+                          <Text className='composer-row-sector'>{c.sector}</Text>
+                        </View>
+                        <View className='composer-row-right'>
+                          {inCabinet ? (
+                            <Text className='composer-row-in-cabinet'>已在柜</Text>
+                          ) : (
+                            <View
+                              className={`composer-row-check ${isSelected ? 'checked' : ''}`}
+                            >
+                              {isSelected && <CheckIcon />}
+                            </View>
+                          )}
+                        </View>
                       </View>
-                    </View>
-                  );
-                })
-              )}
+                    );
+                  })
+                )}
+              </View>
+              {filteredIds.length > 4 && <View className='composer-list-fade' />}
             </View>
 
             <View className='composer-form-card'>
-              <View className='composer-field-row'>
-                <Text className='composer-field-label'>持股数</Text>
-                <Input
-                  className='composer-shares-input'
-                  type='number'
-                  value={sharesInput}
-                  placeholder={String(defaultShares)}
-                  onInput={(e) => setSharesInput(e.detail.value)}
-                />
+              {/* 持股数：默认 0 + 股单位后缀 + ≥100 股校验 + 快捷填充胶囊 */}
+              <View className='composer-shares-section'>
+                <View className='composer-field-row'>
+                  <Text className='composer-field-label'>持股数</Text>
+                  <View className={`composer-shares-field ${showSharesHint ? 'invalid' : ''}`}>
+                    <Input
+                      className='composer-shares-input'
+                      type='number'
+                      value={sharesInput}
+                      placeholder='0'
+                      onInput={(e) => handleSharesChange(e.detail.value)}
+                    />
+                    <Text className='composer-shares-unit'>股</Text>
+                  </View>
+                </View>
+
+                <View className='composer-shares-subrow'>
+                  <View className='composer-quick-pills'>
+                    {QUICK_SHARES.map((amt) => (
+                      <View
+                        key={amt}
+                        className={`composer-quick-pill ${parsedShares === amt ? 'active' : ''}`}
+                        onClick={() => handleQuickShares(amt)}
+                      >
+                        {amt} 股
+                      </View>
+                    ))}
+                  </View>
+                  {showSharesHint && (
+                    <Text className='composer-shares-error'>至少 100 股（1 手起）</Text>
+                  )}
+                </View>
               </View>
 
+              {/* 投资备忘（选填）：克制温和，输入时才显示字数计数 */}
               <View className='composer-reason-block'>
                 <View className='composer-reason-head'>
-                  <Text className='composer-field-label'>买入理由（选填）</Text>
-                  <Text className={`reason-counter ${reasonTooLong ? 'over' : ''}`}>
-                    {reasonChars}/{MAX_BUY_REASON_CHARS}
-                  </Text>
+                  <View className='composer-reason-title-wrap'>
+                    <Text className='composer-field-label'>投资备忘</Text>
+                    <Text className='composer-optional-pill'>选填</Text>
+                  </View>
+                  {buyReason.length > 0 && (
+                    <Text className={`reason-counter ${reasonTooLong ? 'over' : ''}`}>
+                      {reasonChars}/{MAX_BUY_REASON_CHARS}
+                    </Text>
+                  )}
                 </View>
                 <Input
                   className='composer-reason-single'
                   value={buyReason}
                   maxlength={MAX_BUY_REASON_CHARS + 20}
-                  placeholder='写给未来的自己…'
+                  placeholder='为什么愿意拿它十年？'
                   onInput={(e) => setBuyReason(e.detail.value)}
                 />
               </View>
@@ -247,16 +303,10 @@ export const PunchComposerModal: React.FC = () => {
             )}
 
             <View
-              className={`hq-cta-btn ${
-                punchBusy || reasonTooLong || !selectedCompany ? 'disabled' : ''
-              }`}
+              className={`hq-cta-btn ${!canSubmit ? 'disabled' : ''}`}
               onClick={() => void handleSubmit()}
             >
-              {punchBusy
-                ? '打孔中…'
-                : selectedCompany
-                  ? `打孔 · ${selectedCompany.name}`
-                  : '请选择公司'}
+              {ctaLabel}
             </View>
           </>
         )}
