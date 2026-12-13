@@ -4,7 +4,7 @@ export const MAX_ACTIVE_SLOTS = 20;
 export const FREE_PUNCH_SLOTS = 4;
 export const PACK_PUNCH_SIZE = 4;
 export const PACK_PRICE_CNY = 20;
-export const UNDO_WINDOW_SECONDS = 5;
+export const UNDO_WINDOW_SECONDS = 10;
 export const MAX_BUY_REASON_CHARS = 140;
 
 export function computePunchCardSummary(

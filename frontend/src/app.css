@@ -455,7 +455,7 @@ body {
   letter-spacing: 0.02em;
 }
 
-/* 5 秒反悔期绿色 SVG 圆环倒计时 */
+/* 10 秒反悔期绿色 SVG 圆环倒计时 */
 .punch-grace-ring {
   position: absolute;
   inset: 0;
@@ -1550,7 +1550,7 @@ body {
 }
 
 /* =========================================================
-   入柜拆盲盒开箱弹层 + 5 秒倒计时
+   入柜拆盲盒开箱弹层 + 10 秒密封等待倒计时
    ========================================================= */
 .unbox-backdrop {
   position: absolute;
@@ -1581,55 +1581,93 @@ body {
   box-shadow: var(--shadow-sheet);
 }
 
-.unbox-card.shaking {
-  cursor: pointer;
-}
-
 .unbox-box-wrap {
   display: grid;
   place-items: center;
-  height: 132px;
-  margin-bottom: 12px;
+  height: 136px;
+  margin-bottom: 10px;
 }
 
 .unbox-box {
-  width: 100px;
-  animation: boxShake 0.48s ease-in-out infinite;
+  width: 104px;
+  animation: boxBreatheWobble 1.6s ease-in-out infinite;
 }
 
 .unbox-box-lid {
-  height: 22px;
-  background: var(--brand-red);
+  position: relative;
+  height: 24px;
+  background: linear-gradient(180deg, #eae2d1 0%, #dfd5c0 100%);
+  border: 1px solid rgba(24, 24, 27, 0.12);
   border-radius: 10px 10px 4px 4px;
   margin: 0 -4px -2px;
-  position: relative;
   z-index: 2;
-  box-shadow: 0 3px 8px rgba(220, 46, 36, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 3px 8px rgba(24, 24, 27, 0.12);
+  overflow: hidden;
+}
+
+.unbox-lid-ribbon {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 16px;
+  transform: translateX(-50%);
+  background: var(--brand-red);
 }
 
 .unbox-box-body {
-  height: 80px;
-  background: var(--brand-navy);
+  position: relative;
+  height: 82px;
+  background: linear-gradient(180deg, #215797 0%, #173f70 100%);
   border-radius: 4px 4px 14px 14px;
   display: grid;
   place-items: center;
   box-shadow:
-    inset 0 6px 0 rgba(255, 255, 255, 0.12),
-    0 10px 22px rgba(27, 75, 132, 0.24);
+    inset 0 6px 0 rgba(255, 255, 255, 0.1),
+    0 12px 24px rgba(27, 75, 132, 0.24);
+  overflow: hidden;
+}
+
+.unbox-body-ribbon {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 16px;
+  transform: translateX(-50%);
+  background: rgba(220, 46, 36, 0.9);
+}
+
+.unbox-wax-seal {
+  position: relative;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ef443a 0%, #c8241b 100%);
+  border: 2px solid rgba(255, 248, 234, 0.85);
+  box-shadow:
+    0 3px 8px rgba(24, 24, 27, 0.28),
+    inset 0 1px 2px rgba(255, 255, 255, 0.35);
+  display: grid;
+  place-items: center;
 }
 
 .unbox-qmark {
   font-family: var(--font-display-cn);
-  font-size: 40px;
+  font-size: 20px;
   font-weight: 900;
-  color: #fef08a;
+  color: #fef3c7;
+  line-height: 1;
 }
 
-@keyframes boxShake {
-  0%, 100% { transform: rotate(0deg) translateY(0); }
-  20% { transform: rotate(-6deg) translateY(-4px); }
-  45% { transform: rotate(6deg) translateY(-6px); }
-  70% { transform: rotate(-4deg) translateY(-2px); }
+@keyframes boxBreatheWobble {
+  0%, 100% { transform: rotate(0deg) translateY(0) scale(1); }
+  25% { transform: rotate(-3.5deg) translateY(-3px) scale(1.015); }
+  50% { transform: rotate(0deg) translateY(-1px) scale(1); }
+  75% { transform: rotate(3.5deg) translateY(-3px) scale(1.015); }
 }
 
 .unbox-badge {
@@ -1728,10 +1766,11 @@ body {
 }
 
 .unbox-countdown-box {
+  box-sizing: border-box;
   width: 100%;
-  margin: 14px 0;
-  padding: 10px 12px;
-  border-radius: 14px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 16px;
 }
 
 .unbox-countdown-box.active {
@@ -1740,17 +1779,32 @@ body {
 }
 
 .unbox-countdown-box.sealed {
+  margin: 14px 0;
   background: rgba(24, 24, 27, 0.04);
   border: 1px solid var(--hairline);
 }
 
+.unbox-countdown-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.unbox-countdown-status {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #166534;
+}
+
 .unbox-progress-track {
   width: 100%;
-  height: 4px;
+  height: 5px;
   border-radius: 999px;
   background: rgba(67, 160, 71, 0.16);
   overflow: hidden;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .unbox-progress-fill {
@@ -1761,19 +1815,26 @@ body {
 }
 
 .unbox-undo-btn {
+  box-sizing: border-box;
   width: 100%;
-  height: 36px;
-  border-radius: 10px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
   background: #ffffff;
   border: 1px solid rgba(67, 160, 71, 0.35);
   color: #166534;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: transform 0.16s var(--spring);
+}
+
+.unbox-undo-btn:active {
+  transform: scale(0.97);
 }
 
 .unbox-undo-btn.disabled {
@@ -1787,7 +1848,7 @@ body {
   color: var(--ink-secondary);
 }
 
-/* 首屏悬浮 5 秒撤回条 */
+/* 首屏悬浮 10 秒撤回条 */
 .home-undo-float-stack {
   display: flex;
   flex-direction: column;

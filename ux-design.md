@@ -25,7 +25,7 @@
 | --- | --- | --- | --- |
 | **展示与档案衬线体** | `--font-display-cn` | `"Noto Serif SC"`（思源宋体，`wght@500;600;700;900`，SIL OFL 免费可商用）<br>原生回退：`"Songti SC", "STSong", "Source Han Serif SC", Georgia, serif` | 票券主标题（`20 孔打孔卡`）、巴菲特引言铭牌、已打孔公司简称印记、弹层大标题——与 `CASH COW` 美式复古印刷 Wordmark 气韵浑然一体 |
 | **界面无衬线体** | `--font-ui` | `-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif` | 按钮、胶囊标签、表单输入、辅助说明与正文——提供 Apple 原生级清爽易读性 |
-| **等宽数字与编号** | `--font-mono` | `"SF Mono", ui-monospace, Menlo, monospace`<br>强制开启 `font-variant-numeric: tabular-nums` | 票券序列号（`OMAHA · LIFETIME TICKET`）、孔位编号（`01`–`20`）、持股数、5 秒反悔倒计时、价格与统计胶囊（等宽防跳动） |
+| **等宽数字与编号** | `--font-mono` | `"SF Mono", ui-monospace, Menlo, monospace`<br>强制开启 `font-variant-numeric: tabular-nums` | 票券序列号（`OMAHA · LIFETIME TICKET`）、孔位编号（`01`–`20`）、持股数、10 秒反悔倒计时、价格与统计胶囊（等宽防跳动） |
 
 ### 3. Apple 级实体档案打孔票券设计语言（Archival Punch Ticket）
 
@@ -43,12 +43,15 @@
   5. **`4×5` 打孔矩阵与底部档案存根**：宽裕留白的 `4×5` 网格居中排布；底部为克制的档案存根页脚，**不放置抢眼红色底部大 CTA 按钮**，引导用户直接轻点空槽打孔。
 - **精密定制 SVG 孔位与锁具工艺（禁用系统 Emoji 锁）**：
   - **免费 / 可用空槽（`01–04` 等）**：纸面压印靶环 + 深海钴蓝发丝虚线环（`#1B4B84`）+ 细线加号 SVG（`PrecisionPlusIcon`）+ 底部等宽编号（不重复在圆内与圆下同时印数字）；
-  - **在柜已打孔（5 秒反悔期 / 已定格）**：深色穿透纸背凹槽 + 纸张厚度微斜切（Paper-Thickness Bevel）+ 波普红阳极氧化环（`#DC2E24`）；5 秒反悔期内叠加钞票绿（`#43A047`）动态 SVG `strokeDashoffset` 圆环倒计时；
+  - **在柜已打孔（10 秒反悔期 / 已定格）**：深色穿透纸背凹槽 + 纸张厚度微斜切（Paper-Thickness Bevel）+ 波普红阳极氧化环（`#DC2E24`）；10 秒反悔期内叠加钞票绿（`#43A047`）动态 SVG `strokeDashoffset` 圆环倒计时；
   - **永久「已移出」印记**：哑光档案凹陷空洞 + 极细对角删除线 SVG（`RetiredSlashIcon`）；
   - **待解锁暗槽（`05–20`）**：柔和内凹纸槽 + SF Symbols 风格定制精细 SVG 挂锁（`PrecisionLockIcon`，彻底替代 emoji `🔒`）+ 底部雕刻等宽编号。
 - **弹层与表单统一质感**：
   - `PunchComposerModal`、`UnboxModal`、`HoleDetailModal`、`RemoveConfirmModal`、`PunchPackModal` 统一采用 `26–28px` 大圆角纸白/毛玻璃卡片、极细发丝描边、柔和环境阴影与胶囊按钮；表单输入框与文本域严格 `box-sizing: border-box` 防溢出，股数输入框右对齐加粗 `tabular-nums`；
-  - **`PunchComposerModal` 盲盒保密选股列表**：顶部配备 Apple 风格搜索框（按公司名、别名、行业与股票代码/数字代码实时过滤，如 `茅台` / `600519`），下方以细发丝分隔纵向列表展示公司名（`--font-display-cn`）、等宽股票代码（`--font-mono`）与行业标签，**打孔前严格不展示任何公仔/Toy 图片**，将公仔外观完整留作打孔后 `UnboxModal` 拆盲盒惊喜。
+  - **`PunchComposerModal` 盲盒保密选股列表**：顶部配备 Apple 风格搜索框（按公司名、别名、行业与股票代码/数字代码实时过滤，如 `茅台` / `600519`），下方以细发丝分隔纵向列表展示公司名（`--font-display-cn`）、等宽股票代码（`--font-mono`）与行业标签，**打孔前严格不展示任何公仔/Toy 图片**，将公仔外观完整留作定格开盒惊喜；
+  - **`UnboxModal` 两阶段盲盒揭晓规范**：
+    - **Phase 1（10 秒等待封存期）**：展示**未拆封的神秘盲盒**（定制复古火漆印/丝带封缄礼盒，伴随轻晃蓄力动效，**严禁在倒计时期间提前露出公仔图**），配合 `10s → 0s` 倒计时进度条与居中 `撤回 (Xs)` 按钮（不显示「收下」按钮）；10 秒内点击撤回直接返还孔位且永不开盒；
+    - **Phase 2（倒计时归零自动开盒）**：10 秒归零瞬间自动落印定格，盲盒炸开配合彩屑动效弹性弹出 3D 公仔，切换为 `已定格` 状态并展示波普红「收下」按钮。
 
 ---
 
@@ -115,5 +118,5 @@
 - **戳一戳公仔（Poke）**：轻戳展柜公仔触发软胶 Q 弹动画、轻震动与专属实业汇报气泡台词；再次点击或点铭牌直接进入巡视 Sheet。
 - **入柜拆盲盒**：从公司名录添加新公司时，播放波普盲盒摇晃 + 彩纸爆开揭晓公仔的开箱动画。
 - **分红 / 回购盖章**：签收分红或收下回购增厚时，触发复古红章 / 钴蓝章砸印动效 + 轻震动，并保留半透明印章水印。
-- **巴菲特 20 孔投资打孔卡（当前单屏聚焦 MVP）**：打开 App 首屏即直见暖棉质实体档案 `4×5` 打孔票券与 4 个高亮免费空槽；点空槽唤起可按公司名/股票代码搜索的选股列表（打孔前隐藏公仔保持盲盒悬念），打孔后无二次确认，直接播放 `UnboxModal` Toy 拆封动画并附带 5 秒反悔倒计时（`strokeDashoffset` 钞票绿环 + 首屏悬浮撤销胶囊），详见 [docs/twenty-hole-punch-card.md](./docs/twenty-hole-punch-card.md)。
+- **巴菲特 20 孔投资打孔卡（当前单屏聚焦 MVP）**：打开 App 首屏即直见暖棉质实体档案 `4×5` 打孔票券与 4 个高亮免费空槽；点空槽唤起可按公司名/股票代码搜索的选股列表（打孔前隐藏公仔），打孔后直接进入 `UnboxModal` **10 秒未拆封神秘盲盒等待封存期**（严禁提前剧透公仔，支持 `撤回 (Xs)` 返还孔位），倒计时归零自动落印定格并炸开揭晓 3D 公仔惊喜（含首屏悬浮撤销胶囊），详见 [docs/twenty-hole-punch-card.md](./docs/twenty-hole-punch-card.md)。
 - **双端拖拽排序**：桌面端支持 HTML5 拖拽，移动端支持 `220ms` 长按浮起拖拽换位（不干扰正常上下滚动）。

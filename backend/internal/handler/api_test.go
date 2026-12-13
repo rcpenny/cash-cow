@@ -155,13 +155,13 @@ func TestPunchUndoGraceWindowAndPermanentRemove(t *testing.T) {
 	if punchResp.Punched.HoleIndex != 1 || punchResp.Punched.BuyReason != "赤水河护城河，拿满十年" {
 		t.Fatalf("unexpected punched record: %+v", punchResp.Punched)
 	}
-	if punchResp.PunchCard.ActiveCount != 1 || punchResp.PunchCard.RemainingPunches != 3 || punchResp.PunchCard.NeedsOnboarding || punchResp.PunchCard.UndoWindowSeconds != 5 {
+	if punchResp.PunchCard.ActiveCount != 1 || punchResp.PunchCard.RemainingPunches != 3 || punchResp.PunchCard.NeedsOnboarding || punchResp.PunchCard.UndoWindowSeconds != 10 {
 		t.Fatalf("unexpected punchCard after punch #1: %+v", punchResp.PunchCard)
 	}
 	punchedAt, _ := time.Parse(time.RFC3339, punchResp.Punched.PunchedAt)
 	undoDeadline, _ := time.Parse(time.RFC3339, punchResp.Punched.UndoDeadline)
-	if undoDeadline.Sub(punchedAt) != 5*time.Second {
-		t.Fatalf("expected 5s undo window, got %v", undoDeadline.Sub(punchedAt))
+	if undoDeadline.Sub(punchedAt) != 10*time.Second {
+		t.Fatalf("expected 10s undo window, got %v", undoDeadline.Sub(punchedAt))
 	}
 
 	// 4. Duplicate punch of same active company -> 409 ALREADY_IN_CABINET
@@ -172,11 +172,11 @@ func TestPunchUndoGraceWindowAndPermanentRemove(t *testing.T) {
 		t.Fatalf("expected 409 ALREADY_IN_CABINET, got %d %s", rec.Code, rec.Body.String())
 	}
 
-	// 5. Undo within 5 seconds (at +2s) -> refunds punch
-	env.advance(2 * time.Second)
+	// 5. Undo within 10 seconds (at +5s) -> refunds punch
+	env.advance(5 * time.Second)
 	rec = env.doJSON(t, http.MethodDelete, "/api/v1/holdings/moutai?undo=true", nil, nil)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("undo within 5s grace window failed: %d %s", rec.Code, rec.Body.String())
+		t.Fatalf("undo within 10s grace window failed: %d %s", rec.Code, rec.Body.String())
 	}
 	var delResp struct {
 		CompanyID     string                 `json:"companyId"`
@@ -193,7 +193,7 @@ func TestPunchUndoGraceWindowAndPermanentRemove(t *testing.T) {
 		t.Fatalf("expected full punch refund, got %+v", delResp.PunchCard)
 	}
 
-	// 6. Re-punch moutai, advance 5s -> ?undo=true fails with 409 UNDO_WINDOW_EXPIRED
+	// 6. Re-punch moutai, advance 10s -> ?undo=true fails with 409 UNDO_WINDOW_EXPIRED
 	rec = env.doJSON(t, http.MethodPost, "/api/v1/holdings/punch", map[string]any{
 		"companyId": "moutai",
 		"shares":    900,
@@ -202,13 +202,13 @@ func TestPunchUndoGraceWindowAndPermanentRemove(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("re-punch failed: %d", rec.Code)
 	}
-	env.advance(5 * time.Second)
+	env.advance(10 * time.Second)
 	rec = env.doJSON(t, http.MethodDelete, "/api/v1/holdings/moutai?undo=true", nil, nil)
 	if rec.Code != http.StatusConflict || decodeMap(t, rec)["code"] != "UNDO_WINDOW_EXPIRED" {
 		t.Fatalf("expected 409 UNDO_WINDOW_EXPIRED, got %d %s", rec.Code, rec.Body.String())
 	}
 
-	// 7. Normal delete after 5 seconds -> permanent removed stamp, NO refund
+	// 7. Normal delete after 10 seconds -> permanent removed stamp, NO refund
 	rec = env.doJSON(t, http.MethodDelete, "/api/v1/holdings/moutai", nil, nil)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("normal delete failed: %d %s", rec.Code, rec.Body.String())
@@ -339,8 +339,8 @@ func TestFull20HoleLifecycleCapAndPost20Refill(t *testing.T) {
 		t.Fatalf("expected 409 MAX_ACTIVE_SLOTS_REACHED at 20 active slots, got %d %s", rec.Code, rec.Body.String())
 	}
 
-	// Advance past 5s undo window and permanently remove co_01 to free 1 cabinet slot
-	env.advance(6 * time.Second)
+	// Advance past 10s undo window and permanently remove co_01 to free 1 cabinet slot
+	env.advance(11 * time.Second)
 	if rec := env.doJSON(t, http.MethodDelete, "/api/v1/holdings/co_01", nil, nil); rec.Code != http.StatusOK {
 		t.Fatalf("remove co_01 failed: %d %s", rec.Code, rec.Body.String())
 	}

@@ -37,8 +37,8 @@
 | **扩容买断档位** | **¥20 / 4 个卡槽**（一次性买断：`4 → 8 → 12 → 16 → 20` 槽封顶） | 清晰、克制、低心理负担；收入扣除成本后汇入 CASH COW 运营基金 |
 | **展柜在柜上限** | 同时在柜公司数最多 **20 家**（`MAX_ACTIVE_SLOTS = 20`） | 严格呼应巴菲特 20 孔哲学，保持展柜的珍藏感与聚焦度 |
 | **增减股数免耗孔** | 对已在柜公司的**加仓、分红复投、减仓**均不消耗打孔机会 | 鼓励长期拿住、持续攒股与分红再投入 |
-| **5 秒反悔期与即时开盒** | 点击打孔后**无需二次确认**，直接跳回实业展柜首屏播放 **Toy 拆封动画（`UnboxModal`）**，同步展示 **5 秒（5s）反悔倒计时**；5 秒内可随时撤销手滑录入并返还该孔，倒计时归零自然落印定格 | 零阻力直达拆盲盒惊喜，同时保留 5 秒防手滑安全网 |
-| **落印定格与永久印记** | 5 秒倒计时结束后该孔正式落印定格；此后移出公司会腾出展柜空位，但打孔卡上永久保留 **「已移出」** 灰孔印记，**不返还打孔次数** | 形成温和的「防手痒纪律约束」，让每次换股都值得深思 |
+| **10 秒封存等待与盲盒开箱** | 点击打孔后**无需二次确认**，直接拉起 `UnboxModal` 进入 **10 秒（10s）未拆封神秘盲盒等待封存期**（期间严禁提前露出公仔，可随时 `撤回 (Xs)` 返还该孔）；10 秒归零自动落印定格并炸开揭晓 3D 公仔惊喜 | 10 秒充分防手滑安全网 + 定格瞬间盲盒炸开揭晓的真实惊喜感 |
+| **落印定格与永久印记** | 10 秒倒计时结束后该孔正式落印定格并开盒出公仔；此后移出公司会腾出展柜空位，但打孔卡上永久保留 **「已移出」** 灰孔印记，**不返还打孔次数** | 形成温和的「防手痒纪律约束」，让每次换股都值得深思 |
 | **满 20 孔后换股** | 在柜已达 20 家时，需先移出一家旧公司腾出展柜位；若余孔为 0，需再购 **¥20 / 4 孔补孔包** 获得新打孔机会（展柜同时在柜上限仍锁定 20 家） | 拿得住的人一次买断用一辈子；高频换股者为每次换股付出温和的纪律成本 |
 | **买入理由时间胶囊** | 打孔时可选填一句 **≤ 140 字** 的买入理由，封存在该孔记录中 | 在市场波动或用户准备移除该公司时翻出展示，提醒「当初为什么买下它」 |
 
@@ -48,10 +48,10 @@
 
 ```mermaid
 flowchart TD
-    S0["0 持仓冷启动\n空白牛皮纸 20 孔打孔卡"] -->|"搜索选公司 + 填股数 + 买入理由时间胶囊\n咔哒打下第 1 孔"| S1["直跳展柜首屏 · Toy 拆封动画\n同步 5 秒反悔倒计时"]
-    S1 -->|"5 秒内手滑撤销"| UNDO["撤销手滑录入\n关闭开盒并返还此孔"]
+    S0["0 持仓冷启动\n空白牛皮纸 20 孔打孔卡"] -->|"搜索选公司 + 填股数 + 买入理由时间胶囊\n咔哒打下第 1 孔"| S1["Phase 1：未拆封神秘盲盒（10 秒等待封存期）\n轻晃蓄力（不露出公仔）+ 撤回 (Xs)"]
+    S1 -->|"10 秒内点击撤回"| UNDO["撤销手滑录入\n返还此孔、不开盒"]
     UNDO --> S2["正常持仓周期（第 1–20 孔）\n加仓 / 分红复投 / 减仓均免耗孔"]
-    S1 -->|"5 秒倒计时归零\n自然落印定格"| S2
+    S1 -->|"Phase 2：10 秒倒计时归零\n自动定格 + 炸开揭晓 3D 公仔"| S2
     S2 -->|"已定格想移出"| RM["温柔二次确认弹窗\n展示买入理由时间胶囊\n确认后永久留「已移出」印记（不返孔）"]
     RM --> S2
     S2 -->|"余孔归零（如加第 5 / 9 / 13 / 17 家）"| PAY["复古扩容买断弹窗\n¥20 一次性买断 +4 孔\n4→8→12→16→20 槽封顶"]
@@ -69,31 +69,32 @@ flowchart TD
      - 通过顶部搜索框按**公司名称、别名、行业或股票代码**（如 `茅台` / `600519` / `00700`）实时检索严选名录并点选目标公司；列表仅展示公司名、等宽股票代码与行业标签，**打孔前严格不展示任何公仔图片**，保留开盒盲盒悬念；
      - 输入持股数（默认带入友好参考股数，支持自由修改为任意正整数）；
      - 选填 **「买入理由时间胶囊」**（`placeholder` 例：*「看中它 10 年稳健的自由现金流与高分红，打算拿满一个周期」*，上限 140 字，可留空）。
-  2. **打孔直跳首屏 · Toy 拆封动画 + 5 秒反悔倒计时**：
+  2. **打孔直入两阶段盲盒仪式（10 秒封存等待 → 归零自动开盒）**：
      - 点击主按钮 **「咔哒 · 打下第 X 孔」** → 调用 `POST /api/v1/holdings/punch`；
-     - **无任何额外二次确认弹窗**，立刻收起录入面板并在打孔卡首屏**直接拉起 `UnboxModal` 播放 Toy 拆封动画**，公仔开盒揭晓后落位到对应孔位；
-     - `UnboxModal` 内同步展示实时 **5 秒反悔倒计时**（`5s → 0s`）与 **「撤回（剩余 X 秒）」** 按钮：5 秒内可一键撤销（`DELETE /api/v1/holdings/{companyId}?undo=true`），倒计时归零后自动转为「已永久落印定格」并隐藏撤销按钮；
-     - 若用户在 5 秒结束前提前关闭 `UnboxModal`，首屏顶部自动浮现轻量 **5 秒反悔撤销胶囊条** 直至归零。
+     - **Phase 1（10 秒等待封存期）**：无额外二次确认，立刻收起录入面板并在首屏拉起 `UnboxModal` 展示 **未拆封的神秘盲盒**（轻晃蓄力动效，**严禁提前露出公仔图**）、`10s → 0s` 倒计时进度条与居中 **`撤回 (Xs)`** 按钮（隐藏「收下」按钮）；10 秒内点击撤回调用 `DELETE /api/v1/holdings/{companyId}?undo=true`，返还该孔且绝不开盒；
+     - **Phase 2（倒计时归零自动开盒）**：10 秒倒计时归零瞬间自动落印定格，盲盒炸开配合彩屑动效揭晓 **3D 公仔惊喜**，展示 `已定格` 徽章与「收下」按钮；
+     - 若用户在 10 秒结束前提前关闭 `UnboxModal`，首屏顶部自动浮现轻量 **10 秒反悔撤销胶囊条** 直至归零。
 
 #### 阶段二：免费体验期（第 1–4 孔）与日常攒股
 - 新用户首屏即拥有 4 个免费卡槽（`4 / 20`），足以安放核心重仓。
 - **加仓 / 减仓（免耗孔）**：
   - 在打孔卡首屏点击任意「在柜已打孔」格子，打开 **孔位详情弹窗（`HoleDetailModal`）**，查看公仔、打孔日期、封存的「买入理由时间胶囊」，并支持 `+ / -` 或输入调整持股数（调用 `PATCH /api/v1/holdings/{companyId}/shares`）；
   - 界面显性标注 **「增减股数不消耗打孔机会」**，强化「买好公司后长期攒股」的正反馈；
-  - 若用户在股数步进中试图将股数减至 `0`，前端不直接静默删掉公司，而是唤起「移出确认弹窗」（或 5 秒反悔期内唤起「撤销录入」），避免误减仓导致永久废孔。
+  - 若用户在股数步进中试图将股数减至 `0`，前端不直接静默删掉公司，而是唤起「移出确认弹窗」（或 10 秒反悔期内唤起「撤销录入」），避免误减仓导致永久废孔。
 
-#### 阶段三：即时开盒 + 5 秒反悔期倒计时
-- 任意一次新打孔成功，服务端均返回 `undoDeadline = punchedAt + 5 秒`。
-- **打孔后流转（零阻力直达拆盒 + 5 秒安全网）**：
-  1. 打孔成功瞬间**不弹中间确认框**，立刻关闭录入面板并在首屏**直接拉起 `UnboxModal` 播放 Toy 拆封动画**；
-  2. **`UnboxModal` 内置 5 秒反悔倒计时**：展示 `5s → 0s` 进度条与 **「撤回（剩余 X 秒）」** 按钮；
-     - 5 秒内点击撤销 → 调用 `DELETE /api/v1/holdings/{companyId}?undo=true`，服务端校验 `now <= undoDeadline` 后彻底回滚该次打孔（移除持仓、删除该条 `punch_history`、返还 1 次打孔机会）并关闭 `UnboxModal`；
-     - 5 秒倒计时自然归零 → 该孔正式落印定格，徽章切换为 **「已永久落印定格」** 并隐藏撤销按钮；
-  3. **首屏悬浮兜底胶囊**：若用户在 5 秒尚未结束时就关闭了 `UnboxModal`，首屏自动显示紧凑的悬浮倒计时撤销条，直至 5 秒结束自动消失。
-- **孔位详情同步**：在 5 秒反悔期内点击该孔位，详情弹窗内同步显示 **「5 秒反悔期 · 剩余 X 秒」** 与撤销入口；定格后自动切换为常规「移出公司」流程。
+#### 阶段三：两阶段盲盒仪式（10 秒封存等待 → 归零自动开盒）
+- 任意一次新打孔成功，服务端均返回 `undoDeadline = punchedAt + 10 秒`。
+- **打孔后两阶段流转（等待期绝不剧透公仔）**：
+  1. **Phase 1（10 秒等待封存期，`remainingSec > 0`）**：
+     - 打孔成功瞬间**不弹额外确认框**，立刻关闭录入面板并在首屏拉起 `UnboxModal`，展示 **未拆封的神秘盲盒**（轻晃蓄力，**严禁提前露出公仔图**）、`10s → 0s` 进度条与居中 **`撤回 (Xs)`** 按钮（不展示「收下」按钮）；
+     - 10 秒内点击 `撤回 (Xs)` → 调用 `DELETE /api/v1/holdings/{companyId}?undo=true`，服务端校验 `now <= undoDeadline` 后彻底回滚该次打孔（移除持仓、删除该条 `punch_history`、返还 1 次打孔机会）并关闭 `UnboxModal`，公仔永不揭晓；
+  2. **Phase 2（倒计时归零自动开盒，`remainingSec === 0`）**：
+     - 10 秒倒计时归零瞬间该孔正式落印定格，**神秘盲盒自动炸开**配合彩屑动效呈现 **3D 公仔惊喜**，展示 `✓ 已永久落印定格` 与波普红 **`收下`** 按钮，隐藏撤回按钮；
+  3. **首屏悬浮兜底胶囊**：若用户在 10 秒尚未结束时提前关闭 `UnboxModal`，首屏自动显示紧凑的悬浮倒计时撤销条，直至 10 秒结束自动消失。
+- **孔位详情同步**：在 10 秒反悔期内点击该孔位，详情弹窗内同步显示 **「10 秒反悔期 · 剩余 X 秒」** 与撤销入口；定格后自动切换为常规「移出公司」流程。
 
 #### 阶段四：删旧二次确认弹窗与永久「已移出」印记
-- 当用户对**已定格（超过 5 秒反悔期）**的在柜公司点击「移出展柜」时，弹出复古牛皮纸风格的**温柔二次确认弹窗**：
+- 当用户对**已定格（超过 10 秒反悔期）**的在柜公司点击「移出展柜」时，弹出复古牛皮纸风格的**温柔二次确认弹窗**：
   1. **买入理由时间胶囊回放**：
      - 若当初填写了 `buyReason`，以复古便签卡片展示：*「你在 YYYY-MM-DD 打下第 X 孔时写下：『……』」*；
      - 若未填写，展示：*「你在 YYYY-MM-DD 为它打下了人生第 X 孔，至今已陪伴你 X 天。」*
@@ -121,8 +122,8 @@ flowchart TD
 
 | 孔位视觉态 | 条件 | 视觉样式 | 点击交互 |
 | --- | --- | --- | --- |
-| **① 在柜已打孔（5 秒反悔期）** | `active === true` 且 `now < undoDeadline` | 波普红实边深孔 + 钞票绿 SVG 圆环倒计时 + 简称 | 展开孔位详情卡片：代码、打孔日期、买入理由时间胶囊、**撤销倒计时（剩余 X 秒）按钮** |
-| **② 在柜已打孔（已落印定格）** | `active === true` 且已超过 5 秒 | 波普红实边深孔 + 公司简称（前 2 字） | 展开孔位详情卡片：代码、打孔日期、买入理由时间胶囊、快捷调股/移出 |
+| **① 在柜已打孔（10 秒反悔期）** | `active === true` 且 `now < undoDeadline` | 波普红实边深孔 + 钞票绿 SVG 圆环倒计时 + 简称 | 展开孔位详情卡片：代码、打孔日期、买入理由时间胶囊、**撤销倒计时（剩余 X 秒）按钮** |
+| **② 在柜已打孔（已落印定格）** | `active === true` 且已超过 10 秒 | 波普红实边深孔 + 公司简称（前 2 字） | 展开孔位详情卡片：代码、打孔日期、买入理由时间胶囊、快捷调股/移出 |
 | **③ 永久「已移出」印记** | `active === false` | 复古灰孔 + 红色斜线/删除线 + `已移出` 标签 | 展开历史纪念卡片：原公司代码、打孔日、移出日、当初的买入理由时间胶囊 |
 | **④ 可用空孔** | `idx < totalPunchCapacity` 且未打孔 | 深海钴蓝虚线圆孔 + 编号（`01`–`20`）+ `可打孔` | 直接唤起「公司名录」或冷启动选股面板去打下一孔 |
 | **⑤ 待解锁暗孔** | `idx >= totalPunchCapacity` 且 `< 20` | 浅牛皮纸压印虚孔 + 编号 + `待解锁` | 唤起「¥20 / 4 孔扩容买断弹窗」 |
@@ -145,7 +146,7 @@ flowchart TD
 
 1. **服务端唯一真相源（Server-Authoritative）**：
    - 前端（Taro H5 / 微信小程序）只负责交互反馈、倒计时展示与本地缓存；
-   - **所有打孔资格校验（`activeCount < 20`、`remainingPunches > 0`）、5 秒反悔窗口判定（以服务端 UTC/RFC3339 时钟为准）、不可逆「已移出」标记、买断订单入账均在 Go 后端锁/事务内完成**。
+   - **所有打孔资格校验（`activeCount < 20`、`remainingPunches > 0`）、10 秒反悔窗口判定（以服务端 UTC/RFC3339 时钟为准）、不可逆「已移出」标记、买断订单入账均在 Go 后端锁/事务内完成**。
 2. **`PUT /api/v1/state` 防篡改收口**：
    - 现有 `PUT /api/v1/state` 仅用于同步非财务/非配额的辅助偏好状态（如展柜拖拽重排已有公司、分红/回购签收、旅行奶牛出差与明信片、奥马哈金库生活账单）。
    - **安全不变量**：`PUT /api/v1/state` 在服务端**必须忽略客户端传入的 `purchasedBatches` 与 `punchHistory`**，并拒绝通过 `PUT /api/v1/state` 凭空增删 `order` 中的公司集合（仅允许对当前已在柜的 `order` 做重排）。任何持仓增删、股数变更、卡槽购买必须走下方专属 REST 接口。
@@ -162,9 +163,9 @@ flowchart TD
 ```mermaid
 stateDiagram-v2
     [*] --> Available: 免费 4 孔 / 购买 ¥20 扩容包(+4)
-    Available --> ActiveGrace: POST /api/v1/holdings/punch\n分配 holeIndex, 记录 buyReason\nundoDeadline = punchedAt + 5s\n直跳首屏播 Toy 拆封动画 + 5s 倒计时
-    ActiveGrace --> Available: DELETE /holdings/{id}?undo=true\n(服务端校验 now <= undoDeadline)\n删除记录并返还 1 次打孔机会
-    ActiveGrace --> ActiveSealed: 5 秒倒计时自然到期\n自动落印定格
+    Available --> ActiveGrace: POST /api/v1/holdings/punch\n分配 holeIndex, 记录 buyReason\nundoDeadline = punchedAt + 10s\nPhase 1：未拆封神秘盲盒 + 10s 倒计时（不露公仔）
+    ActiveGrace --> Available: DELETE /holdings/{id}?undo=true\n(服务端校验 now <= undoDeadline)\n删除记录并返还 1 次打孔机会，永不开盒
+    ActiveGrace --> ActiveSealed: 10 秒倒计时自然归零\nPhase 2：自动落印定格 + 盲盒炸开揭晓 3D 公仔
     ActiveSealed --> RetiredPermanent: DELETE /holdings/{id}\nactive=false, 记录 removedAt\n腾出展柜位，不返还孔数
     RetiredPermanent --> [*]
 ```
@@ -173,7 +174,7 @@ stateDiagram-v2
 1. **在柜上限**：`0 <= activeCount <= 20`（`activeCount == len(order)`）。
 2. **孔数守恒**：`totalPunchCapacity = 4 + purchasedBatches * 4`；`totalPunchesUsed = len(punchHistory)`；`remainingPunches = max(0, totalPunchCapacity - totalPunchesUsed)`；正常打孔前必有 `remainingPunches >= 1`。
 3. **同公司在柜唯一性**：同一 `companyId` 在 `order` 中最多出现 1 次，且在 `punchHistory` 中最多有 1 条 `active == true` 记录（若历史曾移出过该公司，再次买入会消耗 1 个新孔并新增 1 条 `active == true` 记录，旧的 `active == false` 印记永久保留）。
-4. **撤销时间单调性**：仅当 `record.Active == true && !now.After(record.UndoDeadline)` 时允许 `?undo=true`；超过 5 秒后一律返回 `409 UNDO_WINDOW_EXPIRED`。
+4. **撤销时间单调性**：仅当 `record.Active == true && !now.After(record.UndoDeadline)` 时允许 `?undo=true`；超过 10 秒后一律返回 `409 UNDO_WINDOW_EXPIRED`。
 5. **股数调整零耗孔**：`PATCH /api/v1/holdings/{companyId}/shares` 绝不修改 `punchHistory` 与 `purchasedBatches`，且要求 `shares > 0`。
 
 ---
@@ -203,7 +204,7 @@ CREATE TABLE IF NOT EXISTS user_holdings (
   sort_order    INT            NOT NULL DEFAULT 0,
   buy_reason    VARCHAR(280)   NOT NULL DEFAULT '' COMMENT '买入理由时间胶囊（≤140字）',
   punched_at    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最近一次打孔时间（UTC）',
-  undo_deadline DATETIME       NULL COMMENT '5 秒反悔撤销截止时间（UTC）',
+  undo_deadline DATETIME       NULL COMMENT '10 秒反悔撤销截止时间（UTC）',
   created_at    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (openid, company_id)
@@ -220,7 +221,7 @@ CREATE TABLE IF NOT EXISTS punch_history (
   buy_reason    VARCHAR(280)    NOT NULL DEFAULT '' COMMENT '打孔时封存的买入理由时间胶囊（≤140字）',
   punched_date  DATE            NOT NULL,
   punched_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '精确打孔时间（UTC）',
-  undo_deadline DATETIME        NULL COMMENT '5 秒反悔撤销截止时间（UTC）',
+  undo_deadline DATETIME        NULL COMMENT '10 秒反悔撤销截止时间（UTC）',
   is_active     TINYINT(1)      NOT NULL DEFAULT 1 COMMENT '0 表示已移出但孔不可逆',
   removed_at    DATETIME        NULL COMMENT '常规移出时间（is_active=0 时有值）',
   created_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -252,7 +253,7 @@ CREATE TABLE IF NOT EXISTS punch_history (
   "active": true,
   "buyReason": "长江水电天然印钞机，分红承诺稳定",
   "punchedAt": "2026-12-13T06:30:00Z",
-  "undoDeadline": "2026-12-13T06:30:05Z",
+  "undoDeadline": "2026-12-13T06:30:10Z",
   "removedAt": ""
 }
 ```
@@ -264,7 +265,7 @@ CREATE TABLE IF NOT EXISTS punch_history (
   "freeSlots": 4,
   "packSize": 4,
   "packPriceCny": 20,
-  "undoWindowSeconds": 5,
+  "undoWindowSeconds": 10,
   "activeCount": 4,
   "totalPunchesUsed": 4,
   "purchasedBatches": 0,
@@ -302,7 +303,7 @@ CREATE TABLE IF NOT EXISTS punch_history (
       "active": true,
       "buyReason": "赤水河核心产区护城河，长期自由现金流极强",
       "punchedAt": "2025-01-01T00:00:00Z",
-      "undoDeadline": "2025-01-01T00:00:05Z"
+      "undoDeadline": "2025-01-01T00:00:10Z"
     }
   ],
   "awayMap": {},
@@ -315,7 +316,7 @@ CREATE TABLE IF NOT EXISTS punch_history (
     "freeSlots": 4,
     "packSize": 4,
     "packPriceCny": 20,
-    "undoWindowSeconds": 5,
+    "undoWindowSeconds": 10,
     "activeCount": 4,
     "totalPunchesUsed": 4,
     "purchasedBatches": 0,
@@ -351,7 +352,7 @@ CREATE TABLE IF NOT EXISTS punch_history (
   2. 校验 `companyId` 合法且不在当前 `order` 中（否则 `409 ALREADY_IN_CABINET`）；
   3. 校验 `len(order) < 20`（否则 `409 MAX_ACTIVE_SLOTS_REACHED`）；
   4. 校验 `remainingPunches > 0`（否则 `402 NO_REMAINING_PUNCHES`）；
-  5. 分配 `holeIndex = len(punchHistory) + 1`，计算 `punchedAt = now`、`undoDeadline = now + 5s`；
+  5. 分配 `holeIndex = len(punchHistory) + 1`，计算 `punchedAt = now`、`undoDeadline = now + 10s`；
   6. 写入 `user_holdings` 与 `punch_history(is_active=1)`；
   7. 提交并返回。
 - **响应 `200 OK`**：
@@ -366,7 +367,7 @@ CREATE TABLE IF NOT EXISTS punch_history (
     "active": true,
     "buyReason": "长江水电天然印钞机，看中长期分红承诺",
     "punchedAt": "2026-12-13T06:30:00Z",
-    "undoDeadline": "2026-12-13T06:30:05Z"
+    "undoDeadline": "2026-12-13T06:30:10Z"
   },
   "punchCard": { "...PunchCardSummary..." },
   "state": { "...UserGroupState..." }
@@ -375,10 +376,10 @@ CREATE TABLE IF NOT EXISTS punch_history (
 
 ---
 
-#### 3. `DELETE /api/v1/holdings/{companyId}` — 移出公司（含 5 秒反悔撤销）
+#### 3. `DELETE /api/v1/holdings/{companyId}` — 移出公司（含 10 秒反悔撤销）
 
 - **路径参数**：`companyId`（如 `cypc`）
-- **查询参数**：`undo`（选填，`"true"` 时走 5 秒反悔撤销分支；其他或省略走常规移出分支）
+- **查询参数**：`undo`（选填，`"true"` 时走 10 秒反悔撤销分支；其他或省略走常规移出分支）
 - **服务端事务逻辑**：
   - 校验 `companyId` 当前在 `order` 中（否则 `404 HOLDING_NOT_FOUND`）；
   - 查找该 `companyId` 最新一条 `active == true` 的 `punchHistory` 记录：
@@ -554,7 +555,7 @@ CREATE TABLE IF NOT EXISTS punch_history (
 | `404` | `ORDER_NOT_FOUND` | 回调的 `out_trade_no` 不存在 | 返回 404 |
 | `409` | `ALREADY_IN_CABINET` | 对已在柜公司重复打孔 | 提示已在展柜，引导直接调整股数（不耗孔） |
 | `409` | `MAX_ACTIVE_SLOTS_REACHED` | 在柜已满 20 家时尝试打孔 | 弹出「满 20 槽换股引导」，先移旧再打新 |
-| `409` | `UNDO_WINDOW_EXPIRED` | 超过 5 秒反悔期后请求 `?undo=true` | 提示已落印定格，切换为常规移出二次确认弹窗 |
+| `409` | `UNDO_WINDOW_EXPIRED` | 超过 10 秒反悔期后请求 `?undo=true` | 提示已落印定格，切换为常规移出二次确认弹窗 |
 | `409` | `PUNCHES_STILL_AVAILABLE` | 已满 20 槽且仍有余孔时重复购买补孔包 | 提示当前仍有可用打孔机会，无需重复购买 |
 
 ---
@@ -567,7 +568,7 @@ CREATE TABLE IF NOT EXISTS punch_history (
 2. **微信支付回调幂等性**：
    - 逻辑层：回调事务中按 `out_trade_no` 与 `transaction_id` 双重幂等查重，已处理直接返回 `200 SUCCESS`（符合微信支付 v3 重复投递重试机制，避免无限重发），绝不重复累加 `users.purchased_batches`；
    - 演进预留：当前 MySQL 用户层仅保留 `users`、`user_holdings`、`punch_history` 3 张核心表；正式接入微信支付生产环境时，再新增独立支付订单表并对 `transaction_id` 加 `UNIQUE` 约束。
-3. **5 秒反悔时钟一致性**：
+3. **10 秒反悔时钟一致性**：
    - `punchedAt` 与 `undoDeadline` 均由 Go 后端 `time.Now().UTC()` 生成与校验，绝不信任客户端本地系统时间；前端倒计时仅作展示参考，最终以服务端校验为准。
 
 ---
@@ -583,20 +584,22 @@ CREATE TABLE IF NOT EXISTS punch_history (
   - `showPackModal: boolean`（驱动复古 ¥20 / 4 孔扩容买断弹窗）；
   - `unboxId` / `unboxPhase`（驱动打孔后立即触发的首屏 Toy 拆封动画）。
 - **写操作直连后端（带离线降级）**：
-  - `addCompany(id, opts?: { shares?: number; buyReason?: string })` → 在线时 `POST /api/v1/holdings/punch`，用服务端返回的 `state` + `punchCard` 覆盖本地状态，若返回 `402 NO_REMAINING_PUNCHES` 自动打开 `showPackModal`；离线时走本地等价逻辑并写入本地 `undoDeadline = now + 5s`。打孔成功后**无额外二次确认**，直接关闭录入面板并在首屏立即拉起 `UnboxModal` 播放 Toy 拆封动画，同步展示 5 秒反悔倒计时。
-  - `removeCompany(id, opts?: { undo?: boolean })` → 在线时 `DELETE /api/v1/holdings/${id}${undo ? '?undo=true' : ''}`；撤销时立即关闭 `UnboxModal`（或首屏悬浮撤销条）并返还该孔；若服务端返回 `409 UNDO_WINDOW_EXPIRED`，自动切为常规移出确认提示。
+  - `addCompany(id, opts?: { shares?: number; buyReason?: string })` → 在线时 `POST /api/v1/holdings/punch`，用服务端返回的 `state` + `punchCard` 覆盖本地状态，若返回 `402 NO_REMAINING_PUNCHES` 自动打开 `showPackModal`；离线时走本地等价逻辑并写入本地 `undoDeadline = now + 10s`。打孔成功后**无额外二次确认**，直接关闭录入面板并在首屏拉起 `UnboxModal` 进入 **Phase 1（10 秒未拆封神秘盲盒等待封存期）**，倒计时归零自动进入 **Phase 2（炸开揭晓 3D 公仔）**。
+  - `removeCompany(id, opts?: { undo?: boolean })` → 在线时 `DELETE /api/v1/holdings/${id}${undo ? '?undo=true' : ''}`；撤销时立即关闭 `UnboxModal`（或首屏悬浮撤销条）并返还该孔、永不开盒；若服务端返回 `409 UNDO_WINDOW_EXPIRED`，自动切为常规移出确认提示。
   - `setShares(id, shares)` / `stepShares` → 在线时 `PATCH /api/v1/holdings/${id}/shares`；当 `stepShares` 结果 `<= 0` 时，不静默删公司，改为唤起移出/撤销确认。
   - `buyPunchPack()` → 在线时 `POST /api/v1/orders/punch-pack`（本地传 `{ batches: 1, mockPay: true }`），收到 `mock_paid` 后立即更新 `purchasedBatches` 与 `punchCard` 并关闭弹窗。
 
 #### 2. 极简单屏 MVP UI 组件落位
 - `PunchCardHome`（唯一主屏，无底部多 TabBar）：
   - 顶部品牌头 + 「重置为空白 4 孔」快捷入口；
-  - 复古牛皮纸 `4×5` 打孔卡（清晰区分 5 种孔位态：5 秒反悔期、已落印定格、永久「已移出」、免费/可用空槽、待解锁暗孔），首屏默认直接高亮 4 个免费可点按空槽；
-  - 悬浮 5 秒撤销胶囊：若用户在 5 秒反悔期结束前提前关闭 `UnboxModal`，在首屏轻量悬浮展示剩余秒数与撤销入口，归零后自动消失。
-- `PunchComposerModal`（盲盒保密搜索选股面板）：点击任意可用空槽打开，顶部提供 Apple 风格搜索框，支持按**公司名称、别名、行业与股票代码**（如 `茅台` / `600519` / `00700`）实时过滤严选名录，以发丝分隔纵向列表展示公司名、等宽股票代码与行业标签，**打孔前严格不展示任何公仔图片**（确保 `UnboxModal` 盲盒开箱保持真实惊喜）；下方支持输入股数与可选「买入理由时间胶囊」（140 字计数），点击打孔按钮直接落孔并触发开盒。
-- `UnboxModal`（首屏 Toy 拆封动画 + 内置 5 秒反悔倒计时）：打孔后立刻播放盲盒摇晃 + 彩纸爆开揭晓公仔，下方内嵌 `5s → 0s` 倒计时进度条与 **「撤回（Xs）」** 按钮；倒计时归零自动切换为「已永久落印定格」。
+  - 复古牛皮纸 `4×5` 打孔卡（清晰区分 5 种孔位态：10 秒反悔期、已落印定格、永久「已移出」、免费/可用空槽、待解锁暗孔），首屏默认直接高亮 4 个免费可点按空槽；
+  - 悬浮 10 秒撤销胶囊：若用户在 10 秒反悔期结束前提前关闭 `UnboxModal`，在首屏轻量悬浮展示剩余秒数与撤销入口，归零后自动消失。
+- `PunchComposerModal`（盲盒保密搜索选股面板）：点击任意可用空槽打开，顶部提供 Apple 风格搜索框，支持按**公司名称、别名、行业与股票代码**（如 `茅台` / `600519` / `00700`）实时过滤严选名录，以发丝分隔纵向列表展示公司名、等宽股票代码与行业标签，**打孔前严格不展示任何公仔图片**（确保 `UnboxModal` 盲盒开箱保持真实惊喜）；下方支持输入股数与可选「买入理由时间胶囊」（140 字计数），点击打孔按钮直接落孔并进入两阶段盲盒仪式。
+- `UnboxModal`（两阶段盲盒开箱：10 秒封存等待 → 归零自动开盒）：
+  - **Phase 1（10 秒等待封存期，`remainingSec > 0`）**：展示未拆封神秘盲盒（轻晃蓄力动效，**严禁提前露出公仔图**）、`10s → 0s` 倒计时进度条与居中 **`撤回 (Xs)`** 按钮（隐藏「收下」）；10 秒内点撤回直接返还孔位、不开盒；
+  - **Phase 2（倒计时归零自动开盒）**：10 秒结束自动落印定格，盲盒炸开配合彩屑动效呈现 3D 公仔惊喜，显示 `已定格` 与波普红 `收下` 按钮。
 - `HoleDetailModal`（孔位详情 / 历史纪念弹窗）：
-  - 点击在柜已打孔格子：展示公仔、打孔日期、买入理由时间胶囊、`+/-` 调股数（标注「增减股数不消耗打孔机会」）、5 秒反悔撤销入口或「移出公司」按钮；
+  - 点击在柜已打孔格子：展示公仔、打孔日期、买入理由时间胶囊、`+/-` 调股数（标注「增减股数不消耗打孔机会」）、10 秒反悔撤销入口或「移出公司」按钮；
   - 点击「已移出」灰孔：展示历史纪念卡（原公司、打孔日、移出日、当初的买入理由时间胶囊）。
 - `RemoveConfirmModal`（温柔二次确认弹窗）：展示该孔的「买入理由时间胶囊」、打孔日期与永久「已移出」不可逆告知。
 - `PunchPackModal`（¥20 / 4 孔买断弹窗）：点击待解锁暗孔或余孔归零时打开，区分「扩容模式 `4→8→12→16→20`」与「满 20 孔换股补孔模式」，附 CASH COW 运营基金透明说明。
@@ -605,7 +608,7 @@ CREATE TABLE IF NOT EXISTS punch_history (
 
 ## 三、后续脑暴与演进储备（Brainstorm / Future Backlog）
 
-> 为保证现阶段产品体验极度聚焦于**「进入 App 直见 4 个免费槽位 → 打孔 → 即时开盒 + 5 秒反悔 → 攒股/移出/扩容」**这一核心闭环，以下已探索过的周边玩法与扩展视图暂从前端 MVP 代码中移除，统一沉淀于本章节作为后续版本的演进储备：
+> 为保证现阶段产品体验极度聚焦于**「进入 App 直见 4 个免费槽位 → 打孔 → 10 秒封存等待 + 归零自动开盒 → 攒股/移出/扩容」**这一核心闭环，以下已探索过的周边玩法与扩展视图暂从前端 MVP 代码中移除，统一沉淀于本章节作为后续版本的演进储备：
 
 1. **实业展柜与 3D 盲盒架（`CabinetGrid`）**：波普钴蓝烤漆盲盒展柜、双端拖拽排序、戳一戳公仔冒泡实业汇报台词、列表/展柜视图切换。
 2. **中国实业版图手绘地图（`Atlas` / `ChinaAtlasMap`）**：按持仓点亮各城市迷你 3D 公仔坐标钉与实业航线，点击据点进入实景巡视。

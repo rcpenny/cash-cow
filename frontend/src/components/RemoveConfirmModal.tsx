@@ -60,7 +60,7 @@ export const RemoveConfirmModal: React.FC = () => {
 
         <View className={canUndo ? 'undo-grace-callout' : 'remove-warning-box'}>
           {canUndo
-            ? '5 秒内撤回将返还此孔。'
+            ? '10 秒内撤回将返还此孔。'
             : '移出后孔位不返还，将留「已移出」印记。'}
         </View>
 

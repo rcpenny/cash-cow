@@ -399,7 +399,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       }
 
-      // 离线本地等价逻辑（含 5 秒反悔截止时间与买入理由时间胶囊）
+      // 离线本地等价逻辑（含 10 秒反悔截止时间与买入理由时间胶囊）
       const now = new Date();
       const undoDeadline = new Date(now.getTime() + UNDO_WINDOW_SECONDS * 1000).toISOString();
       setOrder((prev) => [...prev, id]);
@@ -440,7 +440,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setPendingRemoveId(null);
   }, []);
 
-  // 移出公司：支持 ?undo=true（5 秒内撤销并返还打孔）；超期常规移出永久留「已移出」印记且不返孔
+  // 移出公司：支持 ?undo=true（10 秒内撤销并返还打孔）；超期常规移出永久留「已移出」印记且不返孔
   const removeCompany = useCallback(
     async (id: CompanyId, opts?: RemoveCompanyOptions): Promise<boolean> => {
       const undo = Boolean(opts?.undo);
@@ -469,7 +469,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             if (err.code === 'UNDO_WINDOW_EXPIRED') {
               setPunchError({
                 code: err.code,
-                message: '已超过 5 秒反悔宽限期，该孔已落印定格；如需移出请确认常规移出。',
+                message: '已超过 10 秒反悔宽限期，该孔已落印定格；如需移出请确认常规移出。',
               });
               setPendingRemoveId(id);
               return false;
@@ -489,7 +489,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (!isWithinUndoWindow(activeRec, nowMs)) {
           setPunchError({
             code: 'UNDO_WINDOW_EXPIRED',
-            message: '已超过 5 秒反悔宽限期，该孔已落印定格；如需移出请确认常规移出。',
+            message: '已超过 10 秒反悔宽限期，该孔已落印定格；如需移出请确认常规移出。',
           });
           setPendingRemoveId(id);
           return false;

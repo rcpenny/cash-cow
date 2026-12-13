@@ -206,7 +206,7 @@ func (a *API) SyncState(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, updated)
 }
 
-// POST /api/v1/holdings/punch — 打孔新增持仓公司（含时间胶囊与 5 秒反悔撤销宽限期）
+// POST /api/v1/holdings/punch — 打孔新增持仓公司（含时间胶囊与 10 秒反悔撤销宽限期）
 func (a *API) PunchHolding(w http.ResponseWriter, r *http.Request) {
 	openID := middleware.OpenIDFromContext(r.Context())
 	var req struct {
@@ -320,7 +320,7 @@ func (a *API) PunchHolding(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// DELETE /api/v1/holdings/{companyId}?undo=true|false — 移出公司（含 5 秒反悔撤销）
+// DELETE /api/v1/holdings/{companyId}?undo=true|false — 移出公司（含 10 秒反悔撤销）
 func (a *API) RemoveHolding(w http.ResponseWriter, r *http.Request) {
 	openID := middleware.OpenIDFromContext(r.Context())
 	companyID := strings.TrimSpace(r.PathValue("companyId"))
@@ -364,7 +364,7 @@ func (a *API) RemoveHolding(w http.ResponseWriter, r *http.Request) {
 				return &apiError{
 					status:  http.StatusConflict,
 					code:    "UNDO_WINDOW_EXPIRED",
-					message: "已超过 5 秒反悔撤销宽限期，该孔已落印定格",
+					message: "已超过 10 秒反悔撤销宽限期，该孔已落印定格",
 				}
 			}
 			deadline, pErr := time.Parse(time.RFC3339, st.PunchHistory[punchIdx].UndoDeadline)
@@ -372,7 +372,7 @@ func (a *API) RemoveHolding(w http.ResponseWriter, r *http.Request) {
 				return &apiError{
 					status:  http.StatusConflict,
 					code:    "UNDO_WINDOW_EXPIRED",
-					message: "已超过 5 秒反悔撤销宽限期，该孔已落印定格",
+					message: "已超过 10 秒反悔撤销宽限期，该孔已落印定格",
 				}
 			}
 

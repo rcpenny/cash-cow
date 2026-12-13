@@ -116,7 +116,7 @@ export const HomeView: React.FC = () => {
 
   return (
     <View className='view active punch-home-view'>
-      {/* 提前关闭开箱弹窗且仍在 5 秒反悔期时的悬浮撤回条 */}
+      {/* 提前关闭开箱弹窗且仍在 10 秒反悔期时的悬浮撤回条 */}
       {showFloatingUndo && (
         <View className='home-undo-float-stack'>
           {activeGraceRecords.map((rec) => {

@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS user_holdings (
   sort_order    INT            NOT NULL DEFAULT 0,
   buy_reason    VARCHAR(280)   NOT NULL DEFAULT '' COMMENT '买入理由时间胶囊（≤140字）',
   punched_at    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最近一次打孔时间（UTC）',
-  undo_deadline DATETIME       NULL COMMENT '5 秒反悔撤销截止时间（UTC）',
+  undo_deadline DATETIME       NULL COMMENT '10 秒反悔撤销截止时间（UTC）',
   created_at    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (openid, company_id)
@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS punch_history (
   buy_reason    VARCHAR(280)    NOT NULL DEFAULT '' COMMENT '打孔时封存的买入理由时间胶囊（≤140字）',
   punched_date  DATE            NOT NULL,
   punched_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '精确打孔时间（UTC）',
-  undo_deadline DATETIME        NULL COMMENT '5 秒反悔撤销截止时间（UTC）',
+  undo_deadline DATETIME        NULL COMMENT '10 秒反悔撤销截止时间（UTC）',
   is_active     TINYINT(1)      NOT NULL DEFAULT 1 COMMENT '0 表示已移出但孔不可逆',
   removed_at    DATETIME        NULL COMMENT '常规移出时间（is_active=0 时有值）',
   created_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -5,7 +5,7 @@ const (
 	FreePunchSlots    = 4
 	PackPunchSize     = 4
 	PackPriceCNY      = 20
-	UndoWindowSeconds = 5
+	UndoWindowSeconds = 10
 	MaxBuyReasonRunes = 140
 )
 
@@ -258,7 +258,7 @@ func DefaultUserState(openID, now string) *UserGroupState {
 				Active:       true,
 				BuyReason:    "赤水河核心产区护城河，长期自由现金流极强",
 				PunchedAt:    "2025-01-01T00:00:00Z",
-				UndoDeadline: "2025-01-01T00:00:05Z",
+				UndoDeadline: "2025-01-01T00:00:10Z",
 			},
 			{
 				HoleIndex:    2,
@@ -269,7 +269,7 @@ func DefaultUserState(openID, now string) *UserGroupState {
 				Active:       true,
 				BuyReason:    "浓香龙头品牌力稳固，分红率持续提升",
 				PunchedAt:    "2025-01-01T00:00:00Z",
-				UndoDeadline: "2025-01-01T00:00:05Z",
+				UndoDeadline: "2025-01-01T00:00:10Z",
 			},
 			{
 				HoleIndex:    3,
@@ -280,7 +280,7 @@ func DefaultUserState(openID, now string) *UserGroupState {
 				Active:       true,
 				BuyReason:    "零售银行标杆，ROE 与分红回报兼顾",
 				PunchedAt:    "2025-01-01T00:00:00Z",
-				UndoDeadline: "2025-01-01T00:00:05Z",
+				UndoDeadline: "2025-01-01T00:00:10Z",
 			},
 			{
 				HoleIndex:    4,
@@ -291,7 +291,7 @@ func DefaultUserState(openID, now string) *UserGroupState {
 				Active:       true,
 				BuyReason:    "全球家电制造效率领先，现金流扎实",
 				PunchedAt:    "2025-01-01T00:00:00Z",
-				UndoDeadline: "2025-01-01T00:00:05Z",
+				UndoDeadline: "2025-01-01T00:00:10Z",
 			},
 		},
 		HoldingLogs: []HoldingLog{},
