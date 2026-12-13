@@ -46,21 +46,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-.bold {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.bold-navy {
-  font-weight: 600;
-  color: var(--brand-navy);
-}
-
-.bold-red {
-  font-weight: 700;
-  color: var(--brand-red);
-}
-
 /* 居中舞台与手机外壳 */
 .app-shell {
   width: 100%;
@@ -597,10 +582,6 @@ body {
 }
 
 /* 主 CTA 按钮（Apple 风格圆润胶囊） */
-.punch-cta-wrap {
-  margin-top: 2px;
-}
-
 .hq-cta-btn {
   width: 100%;
   height: 48px;
@@ -719,18 +700,6 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* 底部极简免责声明 */
-.quiet-footer {
-  padding: 4px 6px 8px;
-}
-
-.disclaimer-text {
-  text-align: center;
-  font-size: 10.5px;
-  line-height: 1.5;
-  color: rgba(24, 24, 27, 0.36);
 }
 
 .callout-box {

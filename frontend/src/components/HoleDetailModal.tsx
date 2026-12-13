@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, Slider } from '@tarojs/components';
 import { COMPANIES } from '@/domain/catalog';
-import { computeCompanyWithShares } from '@/domain/calculator';
 import { formatUndoCompact, getUndoRemainingMs } from '@/domain/punchCard';
 import { useGroupStore } from '@/store/GroupContext';
 import { ToyFigure } from './ToyFigure';
@@ -39,14 +38,11 @@ export const HoleDetailModal: React.FC = () => {
   const isCatalogCompany = rec.companyId in COMPANIES;
   const computed =
     rec.active && isCatalogCompany
-      ? computeCompanyWithShares(rec.companyId, holdings[rec.companyId] || 0)
+      ? { ...COMPANIES[rec.companyId], shares: holdings[rec.companyId] || 0 }
       : null;
 
   const maxSlider = computed
-    ? Math.max(
-        (computed.defaultShares || computed.demoAddShares || computed.stepShares * 5) * 3,
-        computed.shares + computed.stepShares * 5
-      )
+    ? Math.max(computed.defaultShares * 3, computed.shares + computed.stepShares * 5)
     : 1000;
 
   return (

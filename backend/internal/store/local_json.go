@@ -116,13 +116,6 @@ func (s *LocalJSONStore) GetOrInit(openID string) (*model.UserGroupState, error)
 	return model.CloneUserState(st), nil
 }
 
-func (s *LocalJSONStore) Save(openID string, state *model.UserGroupState) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	return s.saveLocked(openID, state)
-}
-
 func (s *LocalJSONStore) UpdateUser(openID string, fn func(st *model.UserGroupState) error) (*model.UserGroupState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -140,17 +133,11 @@ func (s *LocalJSONStore) UpdateUser(openID string, fn func(st *model.UserGroupSt
 	return model.CloneUserState(st), nil
 }
 
-func (s *LocalJSONStore) Reset(openID string, mode string) (*model.UserGroupState, error) {
+func (s *LocalJSONStore) Reset(openID string) (*model.UserGroupState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	now := time.Now().UTC().Format(time.RFC3339)
-	var st *model.UserGroupState
-	if mode == "demo" {
-		st = model.DefaultUserState(openID, now)
-	} else {
-		st = model.EmptyUserState(openID, now)
-	}
+	st := model.EmptyUserState(openID, time.Now().UTC().Format(time.RFC3339))
 	if err := s.saveLocked(openID, st); err != nil {
 		return nil, err
 	}

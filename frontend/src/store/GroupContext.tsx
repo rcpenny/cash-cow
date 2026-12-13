@@ -1,6 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { COMPANIES } from '@/domain/catalog';
-import { computeCompanyWithShares } from '@/domain/calculator';
 import {
   FREE_PUNCH_SLOTS,
   MAX_ACTIVE_SLOTS,
@@ -74,7 +73,6 @@ interface GroupContextValue {
   pendingRemoveId: CompanyId | null;
   showPackModal: boolean;
   unboxId: CompanyId | null;
-  unboxPhase: 'idle' | 'shaking' | 'revealed';
   justAddedId: CompanyId | null;
   backendStatus: 'connecting' | 'online' | 'offline';
 
@@ -92,7 +90,6 @@ interface GroupContextValue {
   previewShares: (id: CompanyId, shares: number) => void;
   setShares: (id: CompanyId, shares: number) => Promise<boolean>;
   clearPunchError: () => void;
-  revealUnboxNow: () => void;
   finishUnbox: () => void;
   resetToEmpty: () => Promise<void>;
 }
@@ -146,9 +143,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [showPackModal, setShowPackModal] = useState(false);
 
   const [unboxId, setUnboxId] = useState<CompanyId | null>(null);
-  const [unboxPhase, setUnboxPhase] = useState<'idle' | 'shaking' | 'revealed'>('idle');
   const [justAddedId, setJustAddedId] = useState<CompanyId | null>(null);
-  const unboxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const applyAuthoritativeState = useCallback(
     (remote: PersistedGroupData, summary?: PunchCardSummary) => {
@@ -209,7 +204,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [order, holdings, purchasedBatches, punchHistory, punchCard]);
 
   const list = useMemo(
-    () => order.map((id) => computeCompanyWithShares(id, holdings[id] || 0)),
+    () => order.map((id) => ({ ...COMPANIES[id], shares: holdings[id] || 0 })),
     [order, holdings]
   );
 
@@ -254,26 +249,13 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const triggerUnbox = useCallback((id: CompanyId) => {
-    if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
     setUnboxId(id);
-    setUnboxPhase('shaking');
     triggerHaptic('medium');
-    unboxTimerRef.current = setTimeout(() => {
-      setUnboxPhase('revealed');
-      triggerHaptic('heavy');
-    }, 760);
-  }, []);
-
-  const revealUnboxNow = useCallback(() => {
-    if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
-    setUnboxPhase('revealed');
-    triggerHaptic('heavy');
   }, []);
 
   const finishUnbox = useCallback(() => {
     const added = unboxId;
     setUnboxId(null);
-    setUnboxPhase('idle');
     if (added) {
       setJustAddedId(added);
       setTimeout(() => setJustAddedId((curr) => (curr === added ? null : curr)), 1500);
@@ -463,9 +445,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setPendingRemoveId(null);
           setSelectedHoleIdx(null);
           if (unboxId === id) {
-            if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
             setUnboxId(null);
-            setUnboxPhase('idle');
           }
           triggerHaptic(undo ? 'medium' : 'light');
           return true;
@@ -511,9 +491,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setPendingRemoveId(null);
         setSelectedHoleIdx(null);
         if (unboxId === id) {
-          if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
           setUnboxId(null);
-          setUnboxPhase('idle');
         }
         triggerHaptic('medium');
         return true;
@@ -536,9 +514,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setPendingRemoveId(null);
       setSelectedHoleIdx(null);
       if (unboxId === id) {
-        if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
         setUnboxId(null);
-        setUnboxPhase('idle');
       }
       triggerHaptic('light');
       return true;
@@ -606,9 +582,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setShowPackModal(false);
     setShowComposer(false);
     setSelectedHoleIdx(null);
-    if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
     setUnboxId(null);
-    setUnboxPhase('idle');
 
     if (backendStatus === 'online') {
       try {
@@ -648,7 +622,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     pendingRemoveId,
     showPackModal,
     unboxId,
-    unboxPhase,
     justAddedId,
     backendStatus,
     openComposer,
@@ -665,7 +638,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     previewShares,
     setShares,
     clearPunchError,
-    revealUnboxNow,
     finishUnbox,
     resetToEmpty,
   };
