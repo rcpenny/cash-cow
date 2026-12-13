@@ -1,35 +1,42 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { COMPANIES, DEFAULT_IDS } from '@/domain/catalog';
-import { computeCompanyWithShares, getSignedDividend2026 } from '@/domain/calculator';
+import { COMPANIES } from '@/domain/catalog';
+import { computeCompanyWithShares } from '@/domain/calculator';
 import {
-  DEFAULT_LIFE_BILLS,
-  DEMO_REINVEST_PRICE,
-  TRIP_NOTES,
-  pickRandomPostcard,
-  type CollectedPostcard,
-  type LifeBill,
-  type TripState,
-} from '@/domain/frogWorld';
+  FREE_PUNCH_SLOTS,
+  MAX_ACTIVE_SLOTS,
+  MAX_BUY_REASON_CHARS,
+  MIN_PUNCH_SHARES,
+  PACK_PRICE_CNY,
+  PACK_PUNCH_SIZE,
+  UNDO_WINDOW_SECONDS,
+  computePunchCardSummary,
+  getActivePunchRecord,
+  isWithinUndoWindow,
+  todayIsoDate,
+} from '@/domain/punchCard';
 import type {
   CompanyId,
   ComputedCompany,
-  FeedFilter,
-  HomeMode,
+  DeleteHoldingResponse,
   PersistedGroupData,
+  PunchCardSummary,
+  PunchHoldingResponse,
+  PunchPackOrderResponse,
   PunchRecord,
-  SheetTarget,
-  TabKey,
+  UpdateSharesResponse,
 } from '@/domain/types';
 import { triggerHaptic } from '@/platform/haptic';
-import { apiRequest } from '@/platform/request';
+import { apiRequest, isApiError } from '@/platform/request';
 import { loadPersistedState, savePersistedState, clearPersistedState } from '@/platform/storage';
 
-function buildDefaultHoldings(): Record<CompanyId, number> {
+export { MAX_ACTIVE_SLOTS, FREE_PUNCH_SLOTS, PACK_PUNCH_SIZE, PACK_PRICE_CNY };
+
+function buildZeroHoldings(): Record<CompanyId, number> {
   return {
-    moutai: COMPANIES.moutai.defaultShares,
-    wuliangye: COMPANIES.wuliangye.defaultShares,
-    cmb: COMPANIES.cmb.defaultShares,
-    midea: COMPANIES.midea.defaultShares,
+    moutai: 0,
+    wuliangye: 0,
+    cmb: 0,
+    midea: 0,
     cypc: 0,
     shenhua: 0,
     tencent: 0,
@@ -37,109 +44,57 @@ function buildDefaultHoldings(): Record<CompanyId, number> {
   };
 }
 
-function buildDefaultPunchHistory(): PunchRecord[] {
-  return DEFAULT_IDS.map((id) => ({
-    companyId: id,
-    code: COMPANIES[id].code,
-    name: COMPANIES[id].name,
-    date: '2025-01-01',
-    active: true,
-  }));
+export interface AddCompanyOptions {
+  shares?: number;
+  buyReason?: string;
 }
 
-function buildDefaultAwayMap(): Partial<Record<CompanyId, TripState>> {
-  return {
-    midea: {
-      companyId: 'midea',
-      note: TRIP_NOTES.midea[0],
-      departedAt: '今天 09:30',
-      charm: 'ticket',
-    },
-  };
+export interface RemoveCompanyOptions {
+  undo?: boolean;
 }
 
-function buildDefaultPostcards(): CollectedPostcard[] {
-  return [
-    {
-      uid: 'init-pc-1',
-      templateId: 'pc-moutai-chongyang',
-      receivedAt: '2026-12-10',
-      isNew: true,
-      charmUsed: '草根调研本',
-    },
-  ];
+export interface PunchErrorState {
+  code?: string;
+  message: string;
 }
-
-export const MAX_ACTIVE_SLOTS = 20;
-export const FREE_PUNCH_SLOTS = 4;
-export const PACK_PUNCH_SIZE = 4;
-export const PACK_PRICE_CNY = 20;
 
 interface GroupContextValue {
   order: CompanyId[];
   holdings: Record<CompanyId, number>;
   list: ComputedCompany[];
-  noiseFiltered: boolean;
-  activeTab: TabKey;
-  homeMode: HomeMode;
-  openSheetId: SheetTarget;
-  signedChecks: Set<string>;
-  signedBuybacks: Set<CompanyId>;
-  readEvents: Set<string>;
-  feedFilter: FeedFilter;
   purchasedBatches: number;
   punchHistory: PunchRecord[];
+  punchCard: PunchCardSummary;
   totalPunchCapacity: number;
   remainingPunches: number;
-  feedbackSent: boolean;
-  catalogCapWarning: string | null;
-  pokedId: CompanyId | null;
-  pokeText: string;
-  freshStampId: string | null;
+  punchBusy: boolean;
+  punchError: PunchErrorState | null;
+  showComposer: boolean;
+  selectedHoleIdx: number | null;
+  pendingRemoveId: CompanyId | null;
+  showPackModal: boolean;
   unboxId: CompanyId | null;
   unboxPhase: 'idle' | 'shaking' | 'revealed';
   justAddedId: CompanyId | null;
-  // 旅行青蛙式「自主公仔世界」
-  awayMap: Partial<Record<CompanyId, TripState>>;
-  postcards: CollectedPostcard[];
-  unreadPostcardsCount: number;
-  selectedCharm: string;
-  // 奥马哈金库（复投养新牛 / 实业替我买单）
-  signedTotal2026: number;
-  vaultSpent: number;
-  vaultAvailable: number;
-  lifeBills: LifeBill[];
   backendStatus: 'connecting' | 'online' | 'offline';
 
-  setActiveTab: (tab: TabKey) => void;
-  setHomeMode: (mode: HomeMode) => void;
-  toggleNoiseFilter: () => void;
-  openSheet: (target: SheetTarget) => void;
-  closeSheet: () => void;
-  reorderCompanies: (fromId: CompanyId, toId: CompanyId) => void;
-  pokeToy: (id: CompanyId) => void;
-  clearPoke: () => void;
-  toggleSignCheck: (checkId: string) => void;
-  toggleSignBuyback: (id: CompanyId) => void;
-  toggleReadEvent: (eventId: string) => void;
-  setFeedFilter: (filter: FeedFilter) => void;
-  buyPunchPack: () => void;
-  addCompany: (id: CompanyId) => void;
-  removeCompany: (id: CompanyId) => void;
+  openComposer: () => void;
+  closeComposer: () => void;
+  selectHole: (idx: number | null) => void;
+  openPackModal: () => void;
+  closePackModal: () => void;
+  buyPunchPack: () => Promise<boolean>;
+  addCompany: (id: CompanyId, opts?: AddCompanyOptions) => Promise<boolean>;
+  requestRemoveCompany: (id: CompanyId) => void;
+  cancelRemoveCompany: () => void;
+  removeCompany: (id: CompanyId, opts?: RemoveCompanyOptions) => Promise<boolean>;
   stepShares: (id: CompanyId, delta: number) => void;
-  setShares: (id: CompanyId, shares: number) => void;
-  sendFeedback: () => void;
+  previewShares: (id: CompanyId, shares: number) => void;
+  setShares: (id: CompanyId, shares: number) => Promise<boolean>;
+  clearPunchError: () => void;
   revealUnboxNow: () => void;
   finishUnbox: () => void;
-  resetDemoData: () => void;
-  setSelectedCharm: (charmId: string) => void;
-  dispatchToyTrip: (id?: CompanyId) => CompanyId | null;
-  recallToyWithPostcard: (id: CompanyId) => CollectedPostcard | null;
-  markAllPostcardsRead: () => void;
-  reinvestDividend: (targetId: CompanyId, amount: number) => number;
-  payLifeBill: (billId: string, sponsorId?: CompanyId) => boolean;
-  addCustomBill: (title: string, annualAmount: number) => void;
-  quickSignOneDividend: () => void;
+  resetToEmpty: () => Promise<void>;
 }
 
 const GroupContext = createContext<GroupContextValue | null>(null);
@@ -147,87 +102,90 @@ const GroupContext = createContext<GroupContextValue | null>(null);
 export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initial = useMemo(() => loadPersistedState<PersistedGroupData>(), []);
 
+  // 默认全新用户：0 持仓、0 已打孔、4 个免费可用槽位
   const [order, setOrder] = useState<CompanyId[]>(() =>
-    initial?.order?.length ? initial.order.filter((id) => id in COMPANIES) : [...DEFAULT_IDS]
+    initial && Array.isArray(initial.order)
+      ? initial.order.filter((id) => id in COMPANIES)
+      : []
   );
   const [holdings, setHoldings] = useState<Record<CompanyId, number>>(() => ({
-    ...buildDefaultHoldings(),
+    ...buildZeroHoldings(),
     ...(initial?.holdings || {}),
   }));
-  const [signedChecks, setSignedChecks] = useState<Set<string>>(
-    () => new Set(initial?.signedChecks || [])
-  );
-  const [signedBuybacks, setSignedBuybacks] = useState<Set<CompanyId>>(
-    () => new Set(initial?.signedBuybacks || [])
-  );
-  const [readEvents, setReadEvents] = useState<Set<string>>(
-    () => new Set(initial?.readEvents || [])
-  );
   const [purchasedBatches, setPurchasedBatches] = useState<number>(
     () => initial?.purchasedBatches ?? 0
   );
   const [punchHistory, setPunchHistory] = useState<PunchRecord[]>(() =>
-    initial?.punchHistory?.length ? initial.punchHistory : buildDefaultPunchHistory()
+    initial && Array.isArray(initial.punchHistory) ? initial.punchHistory : []
   );
-  const [awayMap, setAwayMap] = useState<Partial<Record<CompanyId, TripState>>>(() =>
-    initial?.awayMap !== undefined ? initial.awayMap : buildDefaultAwayMap()
-  );
-  const [postcards, setPostcards] = useState<CollectedPostcard[]>(() =>
-    initial?.postcards?.length ? initial.postcards : buildDefaultPostcards()
-  );
-  const [selectedCharm, setSelectedCharm] = useState<string>('ticket');
-  const [vaultSpent, setVaultSpent] = useState<number>(() => initial?.vaultSpent ?? 0);
-  const [lifeBills, setLifeBills] = useState<LifeBill[]>(() =>
-    initial?.lifeBills?.length ? initial.lifeBills : DEFAULT_LIFE_BILLS
+  const [serverPunchCard, setServerPunchCard] = useState<PunchCardSummary | null>(
+    () => initial?.punchCard || null
   );
   const [backendStatus, setBackendStatus] = useState<'connecting' | 'online' | 'offline'>('connecting');
-  const hydratedFromBackendRef = useRef(false);
-  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const totalPunchCapacity = FREE_PUNCH_SLOTS + purchasedBatches * PACK_PUNCH_SIZE;
-  const remainingPunches = Math.max(0, totalPunchCapacity - punchHistory.length);
+  const localPunchCard = useMemo(
+    () => computePunchCardSummary(order.length, punchHistory.length, purchasedBatches),
+    [order.length, punchHistory.length, purchasedBatches]
+  );
 
-  const [noiseFiltered, setNoiseFiltered] = useState(true);
-  const [activeTab, setActiveTabState] = useState<TabKey>('home');
-  const [homeMode, setHomeMode] = useState<HomeMode>('map');
-  const [openSheetId, setOpenSheetId] = useState<SheetTarget>(null);
-  const [feedFilter, setFeedFilter] = useState<FeedFilter>('all');
-  const [feedbackSent, setFeedbackSent] = useState(false);
-  const [catalogCapWarning, setCatalogCapWarning] = useState<string | null>(null);
+  const punchCard: PunchCardSummary = useMemo(() => {
+    if (backendStatus === 'online' && serverPunchCard) {
+      return serverPunchCard;
+    }
+    return localPunchCard;
+  }, [backendStatus, serverPunchCard, localPunchCard]);
 
-  const [pokedId, setPokedId] = useState<CompanyId | null>(null);
-  const [pokeText, setPokeText] = useState('');
-  const pokeIndexRef = useRef<Partial<Record<CompanyId, number>>>({});
-  const pokeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const totalPunchCapacity = punchCard.totalPunchCapacity;
+  const remainingPunches = punchCard.remainingPunches;
 
-  const [freshStampId, setFreshStampId] = useState<string | null>(null);
+  const [punchBusy, setPunchBusy] = useState(false);
+  const [punchError, setPunchError] = useState<PunchErrorState | null>(null);
+  const [showComposer, setShowComposer] = useState(false);
+  const [selectedHoleIdx, setSelectedHoleIdx] = useState<number | null>(null);
+  const [pendingRemoveId, setPendingRemoveId] = useState<CompanyId | null>(null);
+  const [showPackModal, setShowPackModal] = useState(false);
+
   const [unboxId, setUnboxId] = useState<CompanyId | null>(null);
   const [unboxPhase, setUnboxPhase] = useState<'idle' | 'shaking' | 'revealed'>('idle');
   const [justAddedId, setJustAddedId] = useState<CompanyId | null>(null);
   const unboxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 启动时尝试从本地 Go 后端拉取真实持久化状态（若后端未启动则自动静默回退本地缓存）
+  const applyAuthoritativeState = useCallback(
+    (remote: PersistedGroupData, summary?: PunchCardSummary) => {
+      const nextOrder = Array.isArray(remote.order)
+        ? remote.order.filter((id) => id in COMPANIES)
+        : [];
+      setOrder(nextOrder);
+      setHoldings({
+        ...buildZeroHoldings(),
+        ...(remote.holdings || {}),
+      });
+      if (typeof remote.purchasedBatches === 'number') {
+        setPurchasedBatches(remote.purchasedBatches);
+      }
+      if (Array.isArray(remote.punchHistory)) {
+        setPunchHistory(remote.punchHistory);
+      }
+      const nextSummary =
+        summary ||
+        remote.punchCard ||
+        computePunchCardSummary(
+          nextOrder.length,
+          Array.isArray(remote.punchHistory) ? remote.punchHistory.length : 0,
+          typeof remote.purchasedBatches === 'number' ? remote.purchasedBatches : 0
+        );
+      setServerPunchCard(nextSummary);
+    },
+    []
+  );
+
+  // 启动时从本地 Go 后端拉取权威状态（离线时自动回退本地缓存）
   useEffect(() => {
     let cancelled = false;
     apiRequest<PersistedGroupData>({ path: '/api/v1/bootstrap', method: 'GET' })
       .then((remote) => {
         if (cancelled) return;
-        if (remote?.order) {
-          setOrder(remote.order.filter((id) => id in COMPANIES));
-        }
-        if (remote?.holdings) {
-          setHoldings({ ...buildDefaultHoldings(), ...remote.holdings });
-        }
-        if (remote?.signedChecks) setSignedChecks(new Set(remote.signedChecks));
-        if (remote?.signedBuybacks) setSignedBuybacks(new Set(remote.signedBuybacks));
-        if (remote?.readEvents) setReadEvents(new Set(remote.readEvents));
-        if (typeof remote?.purchasedBatches === 'number') setPurchasedBatches(remote.purchasedBatches);
-        if (remote?.punchHistory?.length) setPunchHistory(remote.punchHistory);
-        if (remote?.awayMap !== undefined) setAwayMap(remote.awayMap);
-        if (remote?.postcards?.length) setPostcards(remote.postcards);
-        if (typeof remote?.vaultSpent === 'number') setVaultSpent(remote.vaultSpent);
-        if (remote?.lifeBills?.length) setLifeBills(remote.lifeBills);
-        hydratedFromBackendRef.current = true;
+        applyAuthoritativeState(remote, remote.punchCard);
         setBackendStatus('online');
       })
       .catch(() => {
@@ -236,171 +194,63 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyAuthoritativeState]);
 
-  // 自动持久化核心持仓、签收、打孔卡、明信片与金库状态（本地缓存 + Go 后端实时同步）
+  // 本地缓存持久化（所有写操作均直连对应权威 REST 接口）
   useEffect(() => {
     const payload: PersistedGroupData = {
       order,
       holdings,
-      signedChecks: Array.from(signedChecks),
-      signedBuybacks: Array.from(signedBuybacks),
-      readEvents: Array.from(readEvents),
       purchasedBatches,
       punchHistory,
-      awayMap,
-      postcards,
-      vaultSpent,
-      lifeBills,
+      punchCard,
     };
     savePersistedState(payload);
-
-    if (backendStatus === 'online' && hydratedFromBackendRef.current) {
-      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
-      syncTimerRef.current = setTimeout(() => {
-        apiRequest<PersistedGroupData>({
-          path: '/api/v1/state',
-          method: 'PUT',
-          data: payload,
-        }).catch(() => {});
-      }, 150);
-    }
-  }, [
-    order,
-    holdings,
-    signedChecks,
-    signedBuybacks,
-    readEvents,
-    purchasedBatches,
-    punchHistory,
-    awayMap,
-    postcards,
-    vaultSpent,
-    lifeBills,
-    backendStatus,
-  ]);
+  }, [order, holdings, purchasedBatches, punchHistory, punchCard]);
 
   const list = useMemo(
     () => order.map((id) => computeCompanyWithShares(id, holdings[id] || 0)),
     [order, holdings]
   );
 
-  const signedTotal2026 = useMemo(
-    () => getSignedDividend2026(list, signedChecks),
-    [list, signedChecks]
-  );
-  const vaultAvailable = Math.max(0, Math.round(signedTotal2026 - vaultSpent));
-  const unreadPostcardsCount = useMemo(
-    () => postcards.filter((p) => p.isNew).length,
-    [postcards]
-  );
+  const openComposer = useCallback(() => {
+    setPunchError(null);
+    if (order.length >= MAX_ACTIVE_SLOTS) {
+      setPunchError({
+        code: 'MAX_ACTIVE_SLOTS_REACHED',
+        message: `展柜已达 ${MAX_ACTIVE_SLOTS} 个槽位上限，请先点击已打孔公司移出一家腾出展位。`,
+      });
+      return;
+    }
+    if (remainingPunches <= 0) {
+      setShowPackModal(true);
+      return;
+    }
+    setShowComposer(true);
+  }, [order.length, remainingPunches]);
 
-  const setActiveTab = useCallback((tab: TabKey) => {
-    setActiveTabState(tab);
-    setPokedId(null);
+  const closeComposer = useCallback(() => {
+    setShowComposer(false);
+    setPunchError(null);
   }, []);
 
-  const toggleNoiseFilter = useCallback(() => {
-    setNoiseFiltered((v) => !v);
+  const selectHole = useCallback((idx: number | null) => {
+    setPunchError(null);
+    setSelectedHoleIdx(idx);
   }, []);
 
-  const openSheet = useCallback((target: SheetTarget) => {
-    setPokedId(null);
-    setOpenSheetId(target);
+  const openPackModal = useCallback(() => {
+    setPunchError(null);
+    setShowPackModal(true);
   }, []);
 
-  const closeSheet = useCallback(() => {
-    setOpenSheetId(null);
-    setCatalogCapWarning(null);
+  const closePackModal = useCallback(() => {
+    setShowPackModal(false);
+    setPunchError(null);
   }, []);
 
-  const reorderCompanies = useCallback((fromId: CompanyId, toId: CompanyId) => {
-    if (fromId === toId) return;
-    setOrder((prev) => {
-      const fromIdx = prev.indexOf(fromId);
-      const toIdx = prev.indexOf(toId);
-      if (fromIdx === -1 || toIdx === -1) return prev;
-      const next = [...prev];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
-      return next;
-    });
-    triggerHaptic('light');
-  }, []);
-
-  const clearPoke = useCallback(() => {
-    if (pokeTimerRef.current) clearTimeout(pokeTimerRef.current);
-    setPokedId(null);
-  }, []);
-
-  const pokeToy = useCallback(
-    (id: CompanyId) => {
-      if (pokedId === id) {
-        if (pokeTimerRef.current) clearTimeout(pokeTimerRef.current);
-        setPokedId(null);
-        setOpenSheetId(id);
-        return;
-      }
-      const computed = computeCompanyWithShares(id, holdings[id] || 0);
-      const lines = computed.pokeLines;
-      const idx = (pokeIndexRef.current[id] || 0) % lines.length;
-      pokeIndexRef.current[id] = idx + 1;
-      setPokedId(id);
-      setPokeText(lines[idx](computed));
-      triggerHaptic('light');
-      if (pokeTimerRef.current) clearTimeout(pokeTimerRef.current);
-      pokeTimerRef.current = setTimeout(() => {
-        setPokedId((curr) => (curr === id ? null : curr));
-      }, 3800);
-    },
-    [pokedId, holdings]
-  );
-
-  const toggleSignCheck = useCallback((checkId: string) => {
-    setSignedChecks((prev) => {
-      const next = new Set(prev);
-      if (next.has(checkId)) {
-        next.delete(checkId);
-      } else {
-        next.add(checkId);
-        triggerHaptic('heavy');
-        const key = `div:${checkId}`;
-        setFreshStampId(key);
-        setTimeout(() => setFreshStampId((curr) => (curr === key ? null : curr)), 700);
-      }
-      return next;
-    });
-  }, []);
-
-  const toggleSignBuyback = useCallback((id: CompanyId) => {
-    setSignedBuybacks((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-        triggerHaptic('heavy');
-        const key = `bb:${id}`;
-        setFreshStampId(key);
-        setTimeout(() => setFreshStampId((curr) => (curr === key ? null : curr)), 700);
-      }
-      return next;
-    });
-  }, []);
-
-  const toggleReadEvent = useCallback((eventId: string) => {
-    setReadEvents((prev) => {
-      const next = new Set(prev);
-      if (next.has(eventId)) next.delete(eventId);
-      else next.add(eventId);
-      return next;
-    });
-  }, []);
-
-  const buyPunchPack = useCallback(() => {
-    setPurchasedBatches((prev) => prev + 1);
-    setCatalogCapWarning(null);
-    triggerHaptic('medium');
+  const clearPunchError = useCallback(() => {
+    setPunchError(null);
   }, []);
 
   const triggerUnbox = useCallback((id: CompanyId) => {
@@ -430,289 +280,394 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [unboxId]);
 
-  const addCompany = useCallback(
-    (id: CompanyId) => {
-      if (order.length >= MAX_ACTIVE_SLOTS) {
-        setCatalogCapWarning(
-          `展柜已达 ${MAX_ACTIVE_SLOTS} 个槽位上限，需先移除一家旧公司腾出展位，再使用新的打孔机会加入。`
-        );
-        return;
-      }
-      if (remainingPunches <= 0) {
-        setCatalogCapWarning(
-          `当前打孔机会已用完（已打 ${punchHistory.length} / ${totalPunchCapacity} 孔，删旧不返孔）。¥${PACK_PRICE_CNY} 可再买 ${PACK_PUNCH_SIZE} 个卡槽 / 打孔机会。`
-        );
-        return;
-      }
-      if (!order.includes(id)) {
-        const c = COMPANIES[id];
-        setOrder((prev) => [...prev, id]);
-        setHoldings((prev) => ({
-          ...prev,
-          [id]: prev[id] || c.demoAddShares || c.defaultShares || c.stepShares,
-        }));
-        setPunchHistory((prev) => [
-          ...prev,
-          {
-            companyId: id,
-            code: c.code,
-            name: c.name,
-            date: '2026-12-11',
-            active: true,
-          },
-        ]);
-        setCatalogCapWarning(null);
-        setOpenSheetId(null);
-        setHomeMode('map');
-        setActiveTabState('home');
-        triggerUnbox(id);
-      }
-    },
-    [order, remainingPunches, punchHistory.length, totalPunchCapacity, triggerUnbox]
-  );
+  const buyPunchPack = useCallback(async (): Promise<boolean> => {
+    setPunchError(null);
+    if (punchCard.buyPackMode === 'not_needed') {
+      setPunchError({
+        code: 'PUNCHES_STILL_AVAILABLE',
+        message: '当前仍有可用打孔机会，无需重复购买补孔包。',
+      });
+      return false;
+    }
 
-  // 移除公司：展位空出，但打过的孔不可逆（不返还打孔次数）
-  const removeCompany = useCallback((id: CompanyId) => {
-    setOrder((prev) => prev.filter((x) => x !== id));
-    setPunchHistory((prev) => {
-      const next = [...prev];
-      for (let i = next.length - 1; i >= 0; i--) {
-        if (next[i].companyId === id && next[i].active) {
-          next[i] = { ...next[i], active: false };
-          break;
+    if (backendStatus === 'online') {
+      setPunchBusy(true);
+      try {
+        const res = await apiRequest<PunchPackOrderResponse>({
+          path: '/api/v1/orders/punch-pack',
+          method: 'POST',
+          data: { batches: 1, mockPay: true },
+        });
+        if (res.state) {
+          applyAuthoritativeState(res.state, res.punchCard);
+        } else if (res.punchCard) {
+          setServerPunchCard(res.punchCard);
+          setPurchasedBatches(res.punchCard.purchasedBatches);
+        }
+        setShowPackModal(false);
+        triggerHaptic('medium');
+        return true;
+      } catch (err) {
+        if (isApiError(err)) {
+          setPunchError({ code: err.code, message: err.message });
+          return false;
+        }
+        setBackendStatus('offline');
+      } finally {
+        setPunchBusy(false);
+      }
+    }
+
+    setPurchasedBatches((prev) => prev + 1);
+    setServerPunchCard(null);
+    setShowPackModal(false);
+    triggerHaptic('medium');
+    return true;
+  }, [backendStatus, punchCard.buyPackMode, applyAuthoritativeState]);
+
+  const addCompany = useCallback(
+    async (id: CompanyId, opts?: AddCompanyOptions): Promise<boolean> => {
+      setPunchError(null);
+      const c = COMPANIES[id];
+      const cleanReason = (opts?.buyReason || '').trim();
+      if ([...cleanReason].length > MAX_BUY_REASON_CHARS) {
+        setPunchError({
+          code: 'BUY_REASON_TOO_LONG',
+          message: `买入理由时间胶囊最多 ${MAX_BUY_REASON_CHARS} 字，请精简后再打孔。`,
+        });
+        return false;
+      }
+
+      const desiredShares = opts?.shares ? Math.round(opts.shares) : 0;
+      if (desiredShares < MIN_PUNCH_SHARES) {
+        setPunchError({
+          code: 'INVALID_SHARES',
+          message: `持股数至少为 ${MIN_PUNCH_SHARES} 股（1 手起）。`,
+        });
+        return false;
+      }
+
+      if (order.includes(id)) {
+        setPunchError({
+          code: 'ALREADY_IN_CABINET',
+          message: `${c.name} 已在你的打孔卡中，直接调整股数不消耗打孔机会。`,
+        });
+        return false;
+      }
+
+      if (order.length >= MAX_ACTIVE_SLOTS) {
+        setPunchError({
+          code: 'MAX_ACTIVE_SLOTS_REACHED',
+          message: `已达 ${MAX_ACTIVE_SLOTS} 个在柜槽位上限，请先移出一家旧公司腾出槽位。`,
+        });
+        return false;
+      }
+
+      if (remainingPunches <= 0) {
+        setShowComposer(false);
+        setShowPackModal(true);
+        return false;
+      }
+
+      if (backendStatus === 'online') {
+        setPunchBusy(true);
+        try {
+          const res = await apiRequest<PunchHoldingResponse>({
+            path: '/api/v1/holdings/punch',
+            method: 'POST',
+            data: {
+              companyId: id,
+              shares: desiredShares,
+              buyReason: cleanReason,
+              code: c.code,
+              name: c.name,
+            },
+          });
+          applyAuthoritativeState(res.state, res.punchCard);
+          setShowComposer(false);
+          setSelectedHoleIdx(null);
+          triggerUnbox(id);
+          return true;
+        } catch (err) {
+          if (isApiError(err)) {
+            if (err.code === 'NO_REMAINING_PUNCHES' || err.status === 402) {
+              setShowComposer(false);
+              setShowPackModal(true);
+              return false;
+            }
+            setPunchError({ code: err.code, message: err.message });
+            return false;
+          }
+          setBackendStatus('offline');
+        } finally {
+          setPunchBusy(false);
         }
       }
-      return next;
-    });
-    setCatalogCapWarning(null);
-  }, []);
 
-  const stepShares = useCallback((id: CompanyId, delta: number) => {
-    const c = COMPANIES[id];
-    setHoldings((prev) => {
-      const nextVal = (prev[id] || 0) + delta * c.stepShares;
-      if (nextVal <= 0) {
-        setOrder((ord) => ord.filter((x) => x !== id));
-        return { ...prev, [id]: 0 };
-      }
-      return { ...prev, [id]: nextVal };
-    });
-  }, []);
-
-  const setShares = useCallback((id: CompanyId, shares: number) => {
-    setHoldings((prev) => ({ ...prev, [id]: shares }));
-  }, []);
-
-  const sendFeedback = useCallback(() => {
-    setFeedbackSent(true);
-  }, []);
-
-  const dispatchToyTrip = useCallback(
-    (explicitId?: CompanyId): CompanyId | null => {
-      const homeCandidates = order.filter((id) => !awayMap[id]);
-      const targetId =
-        explicitId && order.includes(explicitId) && !awayMap[explicitId]
-          ? explicitId
-          : homeCandidates[Math.floor(Math.random() * homeCandidates.length)];
-      if (!targetId) return null;
-      const notes = TRIP_NOTES[targetId];
-      const note = notes[Math.floor(Math.random() * notes.length)];
-      setAwayMap((prev) => ({
-        ...prev,
-        [targetId]: {
-          companyId: targetId,
-          note,
-          departedAt: '刚刚出发',
-          charm: selectedCharm,
-        },
-      }));
-      triggerHaptic('light');
-      return targetId;
-    },
-    [order, awayMap, selectedCharm]
-  );
-
-  const recallToyWithPostcard = useCallback(
-    (id: CompanyId): CollectedPostcard | null => {
-      const trip = awayMap[id];
-      const tpl = pickRandomPostcard(order, id, trip?.charm || selectedCharm);
-      const newCard: CollectedPostcard = {
-        uid: `pc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        templateId: tpl.id,
-        receivedAt: '2026-12-11',
-        isNew: true,
-        charmUsed: trip?.charm === 'ticket' ? '跨城串门机票' : trip?.charm === 'amulet' ? '十年耐心护身符' : '草根调研本',
-      };
-      setAwayMap((prev) => {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
-      setPostcards((prev) => [newCard, ...prev]);
-      triggerHaptic('heavy');
-      return newCard;
-    },
-    [awayMap, order, selectedCharm]
-  );
-
-  const markAllPostcardsRead = useCallback(() => {
-    setPostcards((prev) => prev.map((p) => (p.isNew ? { ...p, isNew: false } : p)));
-  }, []);
-
-  const reinvestDividend = useCallback(
-    (targetId: CompanyId, amount: number): number => {
-      const spend = Math.min(amount, vaultAvailable);
-      if (spend <= 0) return 0;
-      const unitPrice = DEMO_REINVEST_PRICE[targetId] || 100;
-      const addedShares = Math.max(1, Math.round(spend / unitPrice));
+      // 离线本地等价逻辑（含 10 秒反悔截止时间与买入理由时间胶囊）
+      const now = new Date();
+      const undoDeadline = new Date(now.getTime() + UNDO_WINDOW_SECONDS * 1000).toISOString();
+      setOrder((prev) => [...prev, id]);
       setHoldings((prev) => ({
         ...prev,
-        [targetId]: (prev[targetId] || 0) + addedShares,
+        [id]: desiredShares,
       }));
-      setVaultSpent((prev) => prev + spend);
-      triggerHaptic('heavy');
-      return addedShares;
-    },
-    [vaultAvailable]
-  );
-
-  const payLifeBill = useCallback(
-    (billId: string, sponsorId?: CompanyId): boolean => {
-      const bill = lifeBills.find((b) => b.id === billId);
-      if (!bill) return false;
-      const remain = Math.max(0, bill.annualAmount - bill.paidAmount);
-      if (remain <= 0 || vaultAvailable <= 0) return false;
-      const payNow = Math.min(remain, vaultAvailable);
-      setLifeBills((prev) =>
-        prev.map((b) =>
-          b.id === billId
-            ? {
-                ...b,
-                paidAmount: b.paidAmount + payNow,
-                paidByCompany: sponsorId || order[0],
-              }
-            : b
-        )
-      );
-      setVaultSpent((prev) => prev + payNow);
-      triggerHaptic('heavy');
+      setPunchHistory((prev) => [
+        ...prev,
+        {
+          holeIndex: prev.length + 1,
+          companyId: id,
+          code: c.code,
+          name: c.name,
+          date: todayIsoDate(now),
+          active: true,
+          buyReason: cleanReason,
+          punchedAt: now.toISOString(),
+          undoDeadline,
+        },
+      ]);
+      setServerPunchCard(null);
+      setShowComposer(false);
+      setSelectedHoleIdx(null);
+      triggerUnbox(id);
       return true;
     },
-    [lifeBills, vaultAvailable, order]
+    [order, remainingPunches, backendStatus, applyAuthoritativeState, triggerUnbox]
   );
 
-  const addCustomBill = useCallback((title: string, annualAmount: number) => {
-    const cleanTitle = title.trim();
-    if (!cleanTitle || annualAmount <= 0) return;
-    setLifeBills((prev) => [
-      {
-        id: `bill-${Date.now()}`,
-        title: cleanTitle,
-        emoji: '🧾',
-        annualAmount: Math.round(annualAmount),
-        paidAmount: 0,
-      },
-      ...prev,
-    ]);
-    triggerHaptic('light');
+  const requestRemoveCompany = useCallback((id: CompanyId) => {
+    setPunchError(null);
+    setSelectedHoleIdx(null);
+    setPendingRemoveId(id);
   }, []);
 
-  const quickSignOneDividend = useCallback(() => {
-    for (const c of list) {
-      for (let i = 0; i < c.payoutMonths.length; i++) {
-        const key = `${c.id}-${i}`;
-        if (!signedChecks.has(key)) {
-          toggleSignCheck(key);
-          return;
+  const cancelRemoveCompany = useCallback(() => {
+    setPendingRemoveId(null);
+  }, []);
+
+  // 移出公司：支持 ?undo=true（10 秒内撤销并返还打孔）；超期常规移出永久留「已移出」印记且不返孔
+  const removeCompany = useCallback(
+    async (id: CompanyId, opts?: RemoveCompanyOptions): Promise<boolean> => {
+      const undo = Boolean(opts?.undo);
+      setPunchError(null);
+
+      if (backendStatus === 'online') {
+        setPunchBusy(true);
+        try {
+          const query = undo ? '?undo=true' : '';
+          const res = await apiRequest<DeleteHoldingResponse>({
+            path: `/api/v1/holdings/${id}${query}`,
+            method: 'DELETE',
+          });
+          applyAuthoritativeState(res.state, res.punchCard);
+          setPendingRemoveId(null);
+          setSelectedHoleIdx(null);
+          if (unboxId === id) {
+            if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
+            setUnboxId(null);
+            setUnboxPhase('idle');
+          }
+          triggerHaptic(undo ? 'medium' : 'light');
+          return true;
+        } catch (err) {
+          if (isApiError(err)) {
+            if (err.code === 'UNDO_WINDOW_EXPIRED') {
+              setPunchError({
+                code: err.code,
+                message: '已超过 10 秒反悔宽限期，该孔已落印定格；如需移出请确认常规移出。',
+              });
+              setPendingRemoveId(id);
+              return false;
+            }
+            setPunchError({ code: err.code, message: err.message });
+            return false;
+          }
+          setBackendStatus('offline');
+        } finally {
+          setPunchBusy(false);
         }
       }
-    }
-  }, [list, signedChecks, toggleSignCheck]);
 
-  const resetDemoData = useCallback(() => {
-    clearPersistedState();
-    if (backendStatus === 'online') {
-      apiRequest({ path: '/api/v1/dev/reset', method: 'POST' }).catch(() => {});
-    }
-    setOrder([...DEFAULT_IDS]);
-    setHoldings(buildDefaultHoldings());
-    setSignedChecks(new Set());
-    setSignedBuybacks(new Set());
-    setReadEvents(new Set());
-    setPurchasedBatches(0);
-    setPunchHistory(buildDefaultPunchHistory());
-    setAwayMap(buildDefaultAwayMap());
-    setPostcards(buildDefaultPostcards());
-    setVaultSpent(0);
-    setLifeBills(DEFAULT_LIFE_BILLS);
-    setFeedbackSent(false);
-    setCatalogCapWarning(null);
-    setPokedId(null);
-    setActiveTabState('home');
+      const activeRec = getActivePunchRecord(punchHistory, id);
+      const nowMs = Date.now();
+      if (undo) {
+        if (!isWithinUndoWindow(activeRec, nowMs)) {
+          setPunchError({
+            code: 'UNDO_WINDOW_EXPIRED',
+            message: '已超过 10 秒反悔宽限期，该孔已落印定格；如需移出请确认常规移出。',
+          });
+          setPendingRemoveId(id);
+          return false;
+        }
+        setOrder((prev) => prev.filter((x) => x !== id));
+        setHoldings((prev) => ({ ...prev, [id]: 0 }));
+        setPunchHistory((prev) => {
+          const idx = prev.findIndex((r) => r === activeRec);
+          if (idx === -1) return prev;
+          const next = [...prev.slice(0, idx), ...prev.slice(idx + 1)];
+          return next.map((rec, i) => ({ ...rec, holeIndex: i + 1 }));
+        });
+        setServerPunchCard(null);
+        setPendingRemoveId(null);
+        setSelectedHoleIdx(null);
+        if (unboxId === id) {
+          if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
+          setUnboxId(null);
+          setUnboxPhase('idle');
+        }
+        triggerHaptic('medium');
+        return true;
+      }
+
+      const removedAt = new Date().toISOString();
+      setOrder((prev) => prev.filter((x) => x !== id));
+      setHoldings((prev) => ({ ...prev, [id]: 0 }));
+      setPunchHistory((prev) => {
+        const next = [...prev];
+        for (let i = next.length - 1; i >= 0; i--) {
+          if (next[i].companyId === id && next[i].active) {
+            next[i] = { ...next[i], active: false, removedAt, undoDeadline: '' };
+            break;
+          }
+        }
+        return next;
+      });
+      setServerPunchCard(null);
+      setPendingRemoveId(null);
+      setSelectedHoleIdx(null);
+      if (unboxId === id) {
+        if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
+        setUnboxId(null);
+        setUnboxPhase('idle');
+      }
+      triggerHaptic('light');
+      return true;
+    },
+    [backendStatus, punchHistory, unboxId, applyAuthoritativeState]
+  );
+
+  const previewShares = useCallback((id: CompanyId, shares: number) => {
+    if (shares <= 0) return;
+    setHoldings((prev) => ({ ...prev, [id]: Math.round(shares) }));
   }, []);
+
+  const setShares = useCallback(
+    async (id: CompanyId, shares: number): Promise<boolean> => {
+      const nextVal = Math.round(shares);
+      if (nextVal <= 0) {
+        setSelectedHoleIdx(null);
+        setPendingRemoveId(id);
+        return false;
+      }
+
+      setHoldings((prev) => ({ ...prev, [id]: nextVal }));
+
+      if (backendStatus === 'online') {
+        try {
+          const res = await apiRequest<UpdateSharesResponse>({
+            path: `/api/v1/holdings/${id}/shares`,
+            method: 'PATCH',
+            data: { shares: nextVal, source: 'manual' },
+          });
+          applyAuthoritativeState(res.state, res.punchCard);
+          return true;
+        } catch (err) {
+          if (isApiError(err)) {
+            setPunchError({ code: err.code, message: err.message });
+            return false;
+          }
+          setBackendStatus('offline');
+        }
+      }
+      return true;
+    },
+    [backendStatus, applyAuthoritativeState]
+  );
+
+  const stepShares = useCallback(
+    (id: CompanyId, delta: number) => {
+      const c = COMPANIES[id];
+      const current = holdings[id] || 0;
+      const nextVal = current + delta * c.stepShares;
+      if (nextVal <= 0) {
+        setSelectedHoleIdx(null);
+        setPendingRemoveId(id);
+        return;
+      }
+      void setShares(id, nextVal);
+    },
+    [holdings, setShares]
+  );
+
+  const resetToEmpty = useCallback(async () => {
+    clearPersistedState();
+    setPunchError(null);
+    setPendingRemoveId(null);
+    setShowPackModal(false);
+    setShowComposer(false);
+    setSelectedHoleIdx(null);
+    if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
+    setUnboxId(null);
+    setUnboxPhase('idle');
+
+    if (backendStatus === 'online') {
+      try {
+        const remote = await apiRequest<PersistedGroupData>({
+          path: '/api/v1/dev/reset?mode=empty',
+          method: 'POST',
+        });
+        applyAuthoritativeState(remote, remote.punchCard);
+        triggerHaptic('light');
+        return;
+      } catch {
+        setBackendStatus('offline');
+      }
+    }
+
+    setOrder([]);
+    setHoldings(buildZeroHoldings());
+    setPurchasedBatches(0);
+    setPunchHistory([]);
+    setServerPunchCard(null);
+    triggerHaptic('light');
+  }, [backendStatus, applyAuthoritativeState]);
 
   const value: GroupContextValue = {
     order,
     holdings,
     list,
-    noiseFiltered,
-    activeTab,
-    homeMode,
-    openSheetId,
-    signedChecks,
-    signedBuybacks,
-    readEvents,
-    feedFilter,
     purchasedBatches,
     punchHistory,
+    punchCard,
     totalPunchCapacity,
     remainingPunches,
-    feedbackSent,
-    catalogCapWarning,
-    pokedId,
-    pokeText,
-    freshStampId,
+    punchBusy,
+    punchError,
+    showComposer,
+    selectedHoleIdx,
+    pendingRemoveId,
+    showPackModal,
     unboxId,
     unboxPhase,
     justAddedId,
-    awayMap,
-    postcards,
-    unreadPostcardsCount,
-    selectedCharm,
-    signedTotal2026,
-    vaultSpent,
-    vaultAvailable,
-    lifeBills,
     backendStatus,
-    setActiveTab,
-    setHomeMode,
-    toggleNoiseFilter,
-    openSheet,
-    closeSheet,
-    reorderCompanies,
-    pokeToy,
-    clearPoke,
-    toggleSignCheck,
-    toggleSignBuyback,
-    toggleReadEvent,
-    setFeedFilter,
+    openComposer,
+    closeComposer,
+    selectHole,
+    openPackModal,
+    closePackModal,
     buyPunchPack,
     addCompany,
+    requestRemoveCompany,
+    cancelRemoveCompany,
     removeCompany,
     stepShares,
+    previewShares,
     setShares,
-    sendFeedback,
+    clearPunchError,
     revealUnboxNow,
     finishUnbox,
-    resetDemoData,
-    setSelectedCharm,
-    dispatchToyTrip,
-    recallToyWithPostcard,
-    markAllPostcardsRead,
-    reinvestDividend,
-    payLifeBill,
-    addCustomBill,
-    quickSignOneDividend,
+    resetToEmpty,
   };
 
   return <GroupContext.Provider value={value}>{children}</GroupContext.Provider>;

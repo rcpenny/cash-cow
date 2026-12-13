@@ -6,7 +6,6 @@ import (
 
 	"cashcow-backend/internal/config"
 	"cashcow-backend/internal/handler"
-	"cashcow-backend/internal/middleware"
 	"cashcow-backend/internal/store"
 )
 
@@ -18,19 +17,11 @@ func main() {
 		log.Fatalf("init local store failed: %v", err)
 	}
 
-	api := handler.NewAPI(st)
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/v1/health", api.Health)
-	mux.HandleFunc("GET /api/v1/bootstrap", api.Bootstrap)
-	mux.HandleFunc("PUT /api/v1/state", api.SyncState)
-	mux.HandleFunc("POST /api/v1/holdings/add", api.AddCompany)
-	mux.HandleFunc("POST /api/v1/punch-card/buy-pack", api.BuyPunchPack)
-	mux.HandleFunc("POST /api/v1/dev/reset", api.ResetDemo)
-
-	root := middleware.CORS(middleware.Auth(cfg.AllowDevAuth, cfg.DevOpenID)(mux))
+	api := handler.NewAPIWithConfig(st, cfg)
+	root := handler.NewRouter(api, cfg.AllowDevAuth, cfg.DevOpenID)
 
 	addr := "127.0.0.1:" + cfg.Port
-	log.Printf("🐄 CASH COW Go backend listening on http://%s (dataDir=%s)", addr, cfg.DataDir)
+	log.Printf("🐄 CASH COW Go backend listening on http://%s (dataDir=%s, mockPay=%v)", addr, cfg.DataDir, cfg.AllowMockPay)
 	if err := http.ListenAndServe(addr, root); err != nil {
 		log.Fatalf("server error: %v", err)
 	}
