@@ -65,7 +65,6 @@ func NewRouter(api *API, allowDevAuth bool, devOpenID string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", api.Health)
 	mux.HandleFunc("GET /api/v1/bootstrap", api.Bootstrap)
-	mux.HandleFunc("PUT /api/v1/state", api.SyncState)
 
 	// 20-Hole Punch Card REST API
 	mux.HandleFunc("POST /api/v1/holdings/punch", api.PunchHolding)
@@ -108,38 +107,6 @@ func randomHex(nBytes int) string {
 	return hex.EncodeToString(b)
 }
 
-func appendHoldingLog(st *model.UserGroupState, companyID string, delta, after int64, source, nowStr string) {
-	var nextID int64 = 1
-	if n := len(st.HoldingLogs); n > 0 {
-		nextID = st.HoldingLogs[n-1].ID + 1
-	}
-	st.HoldingLogs = append(st.HoldingLogs, model.HoldingLog{
-		ID:          nextID,
-		CompanyID:   companyID,
-		DeltaShares: delta,
-		AfterShares: after,
-		Source:      source,
-		CreatedAt:   nowStr,
-	})
-}
-
-func isSameCompanySet(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	counts := make(map[string]int, len(a))
-	for _, id := range a {
-		counts[id]++
-	}
-	for _, id := range b {
-		if counts[id] == 0 {
-			return false
-		}
-		counts[id]--
-	}
-	return true
-}
-
 func (a *API) Health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":  "ok",
@@ -158,52 +125,6 @@ func (a *API) Bootstrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, st)
-}
-
-// PUT /api/v1/state — 同步非财务/非配额偏好状态（服务端强防篡改：忽略 purchasedBatches / punchHistory / 未授权增删持仓）
-func (a *API) SyncState(w http.ResponseWriter, r *http.Request) {
-	openID := middleware.OpenIDFromContext(r.Context())
-	var incoming model.UserGroupState
-	if err := json.NewDecoder(r.Body).Decode(&incoming); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "invalid JSON body")
-		return
-	}
-
-	updated, err := a.store.UpdateUser(openID, func(st *model.UserGroupState) error {
-		// 仅允许对当前已在柜公司做重排，禁止凭空增删公司
-		if isSameCompanySet(st.Order, incoming.Order) {
-			st.Order = append([]string{}, incoming.Order...)
-		}
-		// 仅同步偏好与非配额字段
-		if incoming.SignedChecks != nil {
-			st.SignedChecks = incoming.SignedChecks
-		}
-		if incoming.SignedBuybacks != nil {
-			st.SignedBuybacks = incoming.SignedBuybacks
-		}
-		if incoming.ReadEvents != nil {
-			st.ReadEvents = incoming.ReadEvents
-		}
-		if incoming.AwayMap != nil {
-			st.AwayMap = incoming.AwayMap
-		}
-		if incoming.Postcards != nil {
-			st.Postcards = incoming.Postcards
-		}
-		if incoming.VaultSpent >= 0 {
-			st.VaultSpent = incoming.VaultSpent
-		}
-		if incoming.LifeBills != nil {
-			st.LifeBills = incoming.LifeBills
-		}
-		// 严格忽略 incoming.PurchasedBatches / incoming.PunchHistory / incoming.Holdings / incoming.HoldingLogs
-		return nil
-	})
-	if err != nil {
-		handleStoreErr(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, updated)
 }
 
 // POST /api/v1/holdings/punch — 打孔新增持仓公司（含时间胶囊与 10 秒反悔撤销宽限期）
@@ -236,10 +157,9 @@ func (a *API) PunchHolding(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		meta = model.CompanyMeta{
-			ID:            companyID,
-			Code:          code,
-			Name:          name,
-			DemoAddShares: 100,
+			ID:   companyID,
+			Code: code,
+			Name: name,
 		}
 	}
 
@@ -303,7 +223,6 @@ func (a *API) PunchHolding(w http.ResponseWriter, r *http.Request) {
 		st.Order = append(st.Order, meta.ID)
 		st.Holdings[meta.ID] = shares
 		st.PunchHistory = append(st.PunchHistory, punched)
-		appendHoldingLog(st, meta.ID, shares, shares, "punch", nowStr)
 		return nil
 	})
 	if err != nil {
@@ -355,7 +274,6 @@ func (a *API) RemoveHolding(w http.ResponseWriter, r *http.Request) {
 
 		now := a.now()
 		nowStr := now.Format(time.RFC3339)
-		oldShares := st.Holdings[companyID]
 
 		if undo {
 			if punchIdx < 0 || st.PunchHistory[punchIdx].UndoDeadline == "" {
@@ -376,27 +294,23 @@ func (a *API) RemoveHolding(w http.ResponseWriter, r *http.Request) {
 
 			st.Order = append(st.Order[:orderIdx], st.Order[orderIdx+1:]...)
 			st.Holdings[companyID] = 0
-			delete(st.AwayMap, companyID)
 
 			// 删除该条打孔记录并保持剩余孔位编号连续
 			st.PunchHistory = append(st.PunchHistory[:punchIdx], st.PunchHistory[punchIdx+1:]...)
 			for i := range st.PunchHistory {
 				st.PunchHistory[i].HoleIndex = i + 1
 			}
-			appendHoldingLog(st, companyID, -oldShares, 0, "undo", nowStr)
 			return nil
 		}
 
 		// 常规移出：腾出展柜位，永久保留「已移出」印记，不返还打孔次数
 		st.Order = append(st.Order[:orderIdx], st.Order[orderIdx+1:]...)
 		st.Holdings[companyID] = 0
-		delete(st.AwayMap, companyID)
 		if punchIdx >= 0 {
 			st.PunchHistory[punchIdx].Active = false
 			st.PunchHistory[punchIdx].RemovedAt = nowStr
 			st.PunchHistory[punchIdx].UndoDeadline = ""
 		}
-		appendHoldingLog(st, companyID, -oldShares, 0, "remove", nowStr)
 		return nil
 	})
 	if err != nil {
@@ -463,7 +377,6 @@ func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
 		oldShares := st.Holdings[companyID]
 		delta = req.Shares - oldShares
 		st.Holdings[companyID] = req.Shares
-		appendHoldingLog(st, companyID, delta, req.Shares, source, a.now().Format(time.RFC3339))
 		return nil
 	})
 	if err != nil {
@@ -618,14 +531,10 @@ func (a *API) WxPayWebhook(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// POST /api/v1/dev/reset?mode=empty|demo — 重置本地数据（默认 empty：0 持仓 4 免费孔；传 mode=demo 重置为 4 家示例持仓）
+// POST /api/v1/dev/reset — 重置为 0 持仓 4 免费孔的空白卡
 func (a *API) ResetDemo(w http.ResponseWriter, r *http.Request) {
 	openID := middleware.OpenIDFromContext(r.Context())
-	mode := r.URL.Query().Get("mode")
-	if mode != "demo" {
-		mode = "empty"
-	}
-	st, err := a.store.Reset(openID, mode)
+	st, err := a.store.Reset(openID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", err.Error())
 		return

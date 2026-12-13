@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text } from '@tarojs/components';
-import { computeCompanyWithShares } from '@/domain/calculator';
+import { COMPANIES } from '@/domain/catalog';
 import {
   UNDO_WINDOW_SECONDS,
   formatUndoCompact,
@@ -30,7 +30,6 @@ const SealedMysteryBox: React.FC = () => (
 export const UnboxModal: React.FC = () => {
   const {
     unboxId,
-    unboxPhase,
     holdings,
     punchHistory,
     punchBusy,
@@ -42,14 +41,14 @@ export const UnboxModal: React.FC = () => {
   const prevSealedRef = useRef<boolean>(true);
 
   useEffect(() => {
-    if (!unboxId || unboxPhase === 'idle') {
+    if (!unboxId) {
       prevSealedRef.current = true;
       return;
     }
     setNowMs(Date.now());
     const timer = setInterval(() => setNowMs(Date.now()), 100);
     return () => clearInterval(timer);
-  }, [unboxId, unboxPhase]);
+  }, [unboxId]);
 
   const activeRec = unboxId ? getActivePunchRecord(punchHistory, unboxId) : undefined;
   const totalMs = UNDO_WINDOW_SECONDS * 1000;
@@ -64,9 +63,10 @@ export const UnboxModal: React.FC = () => {
     prevSealedRef.current = isSealed;
   }, [unboxId, isSealed]);
 
-  if (!unboxId || unboxPhase === 'idle') return null;
+  if (!unboxId) return null;
 
-  const c = computeCompanyWithShares(unboxId, holdings[unboxId] || 0);
+  const c = COMPANIES[unboxId];
+  const shares = holdings[unboxId] || 0;
   const pct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
 
   return (
@@ -90,7 +90,7 @@ export const UnboxModal: React.FC = () => {
             <SealedMysteryBox />
             <View className='unbox-title'>{c.name}</View>
             <View className='unbox-code-pill'>
-              {c.code} · {c.shares.toLocaleString()} 股
+              {c.code} · {shares.toLocaleString()} 股
             </View>
 
             <View className='unbox-countdown-box active'>
@@ -131,7 +131,7 @@ export const UnboxModal: React.FC = () => {
             </View>
             <View className='unbox-title'>{c.name}</View>
             <View className='unbox-code-pill'>
-              {c.code} · {c.shares.toLocaleString()} 股
+              {c.code} · {shares.toLocaleString()} 股
             </View>
             <View className='unbox-countdown-box sealed'>
               <View className='unbox-sealed-badge'>✓ 已永久落印定格</View>

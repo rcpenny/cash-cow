@@ -3,12 +3,11 @@ package config
 import "os"
 
 type Config struct {
-	Port                 string
-	DataDir              string
-	DevOpenID            string
-	AllowDevAuth         bool
-	AllowMockPay         bool
-	WxPayVerifySignature bool
+	Port         string
+	DataDir      string
+	DevOpenID    string
+	AllowDevAuth bool
+	AllowMockPay bool
 }
 
 func Load() Config {
@@ -32,17 +31,11 @@ func Load() Config {
 		allowMockPay = v == "true" || v == "1"
 	}
 
-	verifySig := isProd
-	if v := os.Getenv("WXPAY_VERIFY_SIGNATURE"); v != "" {
-		verifySig = v == "true" || v == "1"
-	}
-
 	return Config{
-		Port:                 port,
-		DataDir:              dataDir,
-		DevOpenID:            devOpenID,
-		AllowDevAuth:         allowDev,
-		AllowMockPay:         allowMockPay,
-		WxPayVerifySignature: verifySig,
+		Port:         port,
+		DataDir:      dataDir,
+		DevOpenID:    devOpenID,
+		AllowDevAuth: allowDev,
+		AllowMockPay: allowMockPay,
 	}
 }

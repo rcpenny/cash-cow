@@ -66,11 +66,6 @@ export function isWithinUndoWindow(record: PunchRecord | undefined, nowMs: numbe
   return getUndoRemainingMs(record, nowMs) > 0;
 }
 
-export function formatUndoCountdown(ms: number): string {
-  const totalSec = Math.max(0, Math.ceil(ms / 1000));
-  return `${totalSec} 秒`;
-}
-
 export function formatUndoCompact(ms: number): string {
   const totalSec = Math.max(0, Math.ceil(ms / 1000));
   return `${totalSec}s`;
@@ -81,11 +76,4 @@ export function todayIsoDate(now = new Date()): string {
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
-}
-
-export function daysSinceDate(dateStr?: string, nowMs = Date.now()): number {
-  if (!dateStr) return 1;
-  const parsed = Date.parse(dateStr);
-  if (Number.isNaN(parsed)) return 1;
-  return Math.max(1, Math.floor((nowMs - parsed) / 86400000) + 1);
 }

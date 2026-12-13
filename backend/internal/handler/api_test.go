@@ -257,8 +257,14 @@ func TestPunchUndoGraceWindowAndPermanentRemove(t *testing.T) {
 
 func TestUpdateSharesDoesNotConsumePunches(t *testing.T) {
 	env := newTestEnv(t, true)
-	// Seed 4 demo holdings (0 remaining punches)
-	env.doJSON(t, http.MethodPost, "/api/v1/dev/reset?mode=demo", nil, nil)
+	// Punch moutai with 900 shares (3 remaining punches left)
+	if rec := env.doJSON(t, http.MethodPost, "/api/v1/holdings/punch", map[string]any{
+		"companyId": "moutai",
+		"shares":    900,
+	}, nil); rec.Code != http.StatusOK {
+		t.Fatalf("seed punch failed: %d %s", rec.Code, rec.Body.String())
+	}
+
 	rec := env.doJSON(t, http.MethodPatch, "/api/v1/holdings/moutai/shares", map[string]any{
 		"shares": 0,
 	}, nil)
@@ -292,11 +298,8 @@ func TestUpdateSharesDoesNotConsumePunches(t *testing.T) {
 	if resp.Shares != 1200 || resp.DeltaShares != 300 || resp.Source != "reinvest" {
 		t.Fatalf("unexpected share update resp: %+v", resp)
 	}
-	if resp.PunchCard.TotalPunchesUsed != 4 || resp.PunchCard.RemainingPunches != 0 {
+	if resp.PunchCard.TotalPunchesUsed != 1 || resp.PunchCard.RemainingPunches != 3 {
 		t.Fatalf("shares update must not touch punchCard: %+v", resp.PunchCard)
-	}
-	if len(resp.State.HoldingLogs) == 0 || resp.State.HoldingLogs[len(resp.State.HoldingLogs)-1].Source != "reinvest" {
-		t.Fatalf("expected reinvest holding log, got %+v", resp.State.HoldingLogs)
 	}
 }
 
@@ -487,41 +490,6 @@ func TestWxPayOrderAndWebhookIdempotency(t *testing.T) {
 	_ = json.Unmarshal(boot.Body.Bytes(), &st)
 	if st.PurchasedBatches != 1 || st.PunchCard.TotalPunchCapacity != 8 {
 		t.Fatalf("expected purchasedBatches=1 capacity=8, got batches=%d punchCard=%+v", st.PurchasedBatches, st.PunchCard)
-	}
-}
-
-func TestSyncStateAntiTamper(t *testing.T) {
-	env := newTestEnv(t, true)
-	env.doJSON(t, http.MethodPost, "/api/v1/dev/reset?mode=demo", nil, nil)
-
-	// Client attempts to spoof purchasedBatches, punchHistory, holdings, and add unauthorized company
-	rec := env.doJSON(t, http.MethodPut, "/api/v1/state", map[string]any{
-		"order":            []string{"midea", "cmb", "wuliangye", "moutai", "cypc"}, // unauthorized addition
-		"holdings":         map[string]int64{"moutai": 999999},
-		"purchasedBatches": 99,
-		"punchHistory":     []any{},
-		"signedChecks":     []string{"chk-1"},
-		"vaultSpent":       1200,
-	}, nil)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("PUT /api/v1/state failed: %d %s", rec.Code, rec.Body.String())
-	}
-	var st model.UserGroupState
-	_ = json.Unmarshal(rec.Body.Bytes(), &st)
-	if st.PurchasedBatches != 0 || len(st.PunchHistory) != 4 || len(st.Order) != 4 || st.Holdings["moutai"] != 900 {
-		t.Fatalf("anti-tamper failed: batches=%d punches=%d order=%v moutai=%d", st.PurchasedBatches, len(st.PunchHistory), st.Order, st.Holdings["moutai"])
-	}
-	if len(st.SignedChecks) != 1 || st.SignedChecks[0] != "chk-1" || st.VaultSpent != 1200 {
-		t.Fatalf("expected allowed preference fields to sync, got checks=%v vaultSpent=%d", st.SignedChecks, st.VaultSpent)
-	}
-
-	// Valid reordering of existing 4 companies IS allowed
-	rec = env.doJSON(t, http.MethodPut, "/api/v1/state", map[string]any{
-		"order": []string{"midea", "cmb", "wuliangye", "moutai"},
-	}, nil)
-	_ = json.Unmarshal(rec.Body.Bytes(), &st)
-	if st.Order[0] != "midea" || st.Order[3] != "moutai" {
-		t.Fatalf("expected valid reorder to persist, got %v", st.Order)
 	}
 }
 
