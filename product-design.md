@@ -1,6 +1,6 @@
 # CASH COW · 产品脑暴（功能清单）
 
-> 本文档按 **已完成** 与 **Pending List** 两部分维护功能与玩法池。产品定位与设计理念见 [README.md](./README.md)，视觉与公仔 IP 规范见 [ux-design.md](./ux-design.md)，技术方案见 [tech-design.md](./tech-design.md)，合规边界见 [legal.md](./legal.md)，迭代记录见 [dev-log.md](./dev-log.md)。
+> 本文档按 **已完成** 与 **Pending List** 两部分维护功能与玩法池。产品定位与设计理念见 [README.md](./README.md)，视觉与公仔 IP 规范见 [ux-design.md](./ux-design.md)，「旅行奶牛」专题设计见 [cash-cow-travel.md](./cash-cow-travel.md)，技术方案见 [tech-design.md](./tech-design.md)，合规边界见 [legal.md](./legal.md)，迭代记录见 [dev-log.md](./dev-log.md)。
 
 ---
 
@@ -58,7 +58,7 @@
 
 ### B. 趣味互动玩法池（核心留存与传播）
 
-#### ⭐ 重点方向：旅行青蛙式「自主公仔世界」× 巴菲特主动玩法
+#### ⭐ 重点方向：旅行青蛙式「自主公仔世界」× 巴菲特主动玩法（详见 [cash-cow-travel.md](./cash-cow-travel.md)）
 > **产品灵魂公式：`潮玩展柜 + 真实分红 + 旅行青蛙式异步惊喜`**
 >
 > **为什么必须做**：纯静态的展柜与账本只是「好看的记账可视化工具」，玩两遍就没惊喜了。**我们的公仔就是我们的“旅行青蛙”——它有自主性！** 买下好公司后不用天天盯盘微操，公仔自己会在真实世界里出门打工、串门、寄明信片，把「虚拟异步惊喜」和「真实分红落袋」打通，让 CASH COW 成为一个**真的有生命力、能陪伴价值投资者穿越牛熊的电子宠物级产品**。
