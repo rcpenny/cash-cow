@@ -17,10 +17,38 @@
 | **钞票绿** | `#43A047` | 「已屏蔽市场先生」状态、分红落袋进度环、已签收态 |
 | **手绘墨黑** | `#18181B` | 卡片描边、复古铭牌轮廓线、主标题文字 |
 
-### 2. 字体与排版规范
-- **数字与标题**：`Fredoka`（潮玩圆润字形，用于落袋金额、展柜股票代码铭牌、大标题），开启 `tabular-nums` 等宽数字防抖动。
-- **编号与复古标识**：`Space Mono`（用于 `PUNCH CARD` 编号、英文 Kicker 标签）。
-- **中文正文**：圆润友好路线（Web Demo 优先 `Yuanti SC` / `PingFang SC`；正式小程序采用可商用开源圆体或系统默认字体，遵守 [legal.md](./legal.md) 字体授权边界）。
+### 2. 三层中英双语字体与排版规范（Single Source of Truth）
+
+全站统一采用**三层中英双语字体 Token 体系**，兼顾 `CASH COW` 美式复古印刷体 Logo 的典藏气质与 Apple 级界面易读性（严格遵守 [legal.md](./legal.md) 字体商用授权边界）：
+
+| 字体层级 | CSS Token | 字体栈与字重 | 适用场景与设计意图 |
+| --- | --- | --- | --- |
+| **展示与档案衬线体** | `--font-display-cn` | `"Noto Serif SC"`（思源宋体，`wght@500;600;700;900`，SIL OFL 免费可商用）<br>原生回退：`"Songti SC", "STSong", "Source Han Serif SC", Georgia, serif` | 票券主标题（`20 孔打孔卡`）、巴菲特引言铭牌、已打孔公司简称印记、弹层大标题——与 `CASH COW` 美式复古印刷 Wordmark 气韵浑然一体 |
+| **界面无衬线体** | `--font-ui` | `-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif` | 按钮、胶囊标签、表单输入、辅助说明与正文——提供 Apple 原生级清爽易读性 |
+| **等宽数字与编号** | `--font-mono` | `"SF Mono", ui-monospace, Menlo, monospace`<br>强制开启 `font-variant-numeric: tabular-nums` | 票券序列号（`OMAHA · LIFETIME TICKET`）、孔位编号（`01`–`20`）、持股数、5 秒反悔倒计时、价格与统计胶囊（等宽防跳动） |
+
+### 3. Apple 级实体档案打孔票券设计语言（Archival Punch Ticket）
+
+在严格保留五色品牌色板（`#F6F3EC`, `#DC2E24`, `#1B4B84`, `#43A047`, `#18181B`）的前提下，摒弃粗黑卡通描边与硬偏移投影，以 **Apple 级触感极简主义（Tactile Minimalism）** 打造实体典藏票券质感：
+
+- **表面材质与微动效原则**：
+  - 边框统一使用 `0.5px–1px` 极细发丝线（Hairline），投影采用柔和多层环境光漫反射阴影；
+  - 顶栏采用毛玻璃半透明表面（`backdrop-filter: blur(20px)` + `0.5px` 底部分割线），保留 `CASH COW` Wordmark 徽标，绝不与下方票券重复堆砌标题；
+  - 交互统一使用平滑弹簧阻尼曲线 `cubic-bezier(0.22, 1, 0.36, 1)` 与 `scale(0.94–0.97)` 轻按压回弹反馈。
+- **实体档案票券结构（自上而下）**：
+  1. **暖棉质卡纸底衬**：微渐变 `#FAF7F0 → #F4EFE4`，外加双层内嵌档案发丝框（Double Inset Archival Hairline Frame）；
+  2. **票头序列条**：`OMAHA · LIFETIME TICKET` 等宽编号条 + 机械打孔机动态徽标 `PunchMachineLogo`（`1.4–1.6px` 精细线稿 + 柔和金属质感渐变）+ 分段统计胶囊（`已打 X · 余 Y`）；
+  3. **编辑级巴菲特引言铭牌**：衬线体排版 + 半透明波普红左引号装饰字形；
+  4. **物理打孔撕纸线**：横向虚线撕纸线（Dotted Perforation Tear-Line）配合左右两侧半圆形票券物理切口；
+  5. **`4×5` 打孔矩阵与底部档案存根**：宽裕留白的 `4×5` 网格居中排布；底部为克制的档案存根页脚，**不放置抢眼红色底部大 CTA 按钮**，引导用户直接轻点空槽打孔。
+- **精密定制 SVG 孔位与锁具工艺（禁用系统 Emoji 锁）**：
+  - **免费 / 可用空槽（`01–04` 等）**：纸面压印靶环 + 深海钴蓝发丝虚线环（`#1B4B84`）+ 细线加号 SVG（`PrecisionPlusIcon`）+ 底部等宽编号（不重复在圆内与圆下同时印数字）；
+  - **在柜已打孔（5 秒反悔期 / 已定格）**：深色穿透纸背凹槽 + 纸张厚度微斜切（Paper-Thickness Bevel）+ 波普红阳极氧化环（`#DC2E24`）；5 秒反悔期内叠加钞票绿（`#43A047`）动态 SVG `strokeDashoffset` 圆环倒计时；
+  - **永久「已移出」印记**：哑光档案凹陷空洞 + 极细对角删除线 SVG（`RetiredSlashIcon`）；
+  - **待解锁暗槽（`05–20`）**：柔和内凹纸槽 + SF Symbols 风格定制精细 SVG 挂锁（`PrecisionLockIcon`，彻底替代 emoji `🔒`）+ 底部雕刻等宽编号。
+- **弹层与表单统一质感**：
+  - `PunchComposerModal`、`UnboxModal`、`HoleDetailModal`、`RemoveConfirmModal`、`PunchPackModal` 统一采用 `26–28px` 大圆角纸白/毛玻璃卡片、极细发丝描边、柔和环境阴影与胶囊按钮；表单输入框与文本域严格 `box-sizing: border-box` 防溢出，股数输入框右对齐加粗 `tabular-nums`；
+  - **`PunchComposerModal` 盲盒保密选股列表**：顶部配备 Apple 风格搜索框（按公司名、别名、行业与股票代码/数字代码实时过滤，如 `茅台` / `600519`），下方以细发丝分隔纵向列表展示公司名（`--font-display-cn`）、等宽股票代码（`--font-mono`）与行业标签，**打孔前严格不展示任何公仔/Toy 图片**，将公仔外观完整留作打孔后 `UnboxModal` 拆盲盒惊喜。
 
 ---
 
@@ -87,5 +115,5 @@
 - **戳一戳公仔（Poke）**：轻戳展柜公仔触发软胶 Q 弹动画、轻震动与专属实业汇报气泡台词；再次点击或点铭牌直接进入巡视 Sheet。
 - **入柜拆盲盒**：从公司名录添加新公司时，播放波普盲盒摇晃 + 彩纸爆开揭晓公仔的开箱动画。
 - **分红 / 回购盖章**：签收分红或收下回购增厚时，触发复古红章 / 钴蓝章砸印动效 + 轻震动，并保留半透明印章水印。
-- **巴菲特 20 孔投资打孔卡**：在「总部」以复古牛皮纸 `4×5` 打孔卡呈现，清晰区分「在柜已打孔（红边深孔）」「已移出（灰孔删除线，不可逆）」「可打孔（钴蓝虚线）」「待解锁」四种视觉态。
+- **巴菲特 20 孔投资打孔卡（当前单屏聚焦 MVP）**：打开 App 首屏即直见暖棉质实体档案 `4×5` 打孔票券与 4 个高亮免费空槽；点空槽唤起可按公司名/股票代码搜索的选股列表（打孔前隐藏公仔保持盲盒悬念），打孔后无二次确认，直接播放 `UnboxModal` Toy 拆封动画并附带 5 秒反悔倒计时（`strokeDashoffset` 钞票绿环 + 首屏悬浮撤销胶囊），详见 [docs/twenty-hole-punch-card.md](./docs/twenty-hole-punch-card.md)。
 - **双端拖拽排序**：桌面端支持 HTML5 拖拽，移动端支持 `220ms` 长按浮起拖拽换位（不干扰正常上下滚动）。

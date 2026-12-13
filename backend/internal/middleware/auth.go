@@ -15,10 +15,13 @@ const (
 // Auth 独立鉴权中间件（对齐 tech-design.md 解耦约定）：
 // - 微信云托管生产环境自动注入 X-WX-OPENID / X-WX-UNIONID
 // - 本地开发模式允许回退到默认测试 OpenID，业务代码零感知
+// - 健康检查与微信支付异步回调跳过用户 OpenID 鉴权
 func Auth(allowDev bool, defaultOpenID string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Method == http.MethodOptions || r.URL.Path == "/api/v1/health" {
+			if r.Method == http.MethodOptions ||
+				r.URL.Path == "/api/v1/health" ||
+				r.URL.Path == "/api/v1/webhooks/wxpay" {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -31,9 +34,9 @@ func Auth(allowDev bool, defaultOpenID string) func(http.Handler) http.Handler {
 				openID = defaultOpenID
 			}
 			if openID == "" {
-				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
 				w.WriteHeader(http.StatusUnauthorized)
-				_, _ = w.Write([]byte(`{"error":"missing X-WX-OPENID"}`))
+				_, _ = w.Write([]byte(`{"code":"UNAUTHORIZED","error":"missing X-WX-OPENID"}`))
 				return
 			}
 

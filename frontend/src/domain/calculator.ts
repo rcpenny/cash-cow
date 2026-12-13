@@ -1,11 +1,8 @@
-import { COMPANIES, DEFAULT_IDS, SECONDS_PER_YEAR } from './catalog';
-import type { CompanyId, ComputedCompany, TimelineItem } from './types';
+import { COMPANIES, SECONDS_PER_YEAR } from './catalog';
+import type { CompanyId, ComputedCompany } from './types';
 
 export const fmtExact = (v: number): string =>
   `¥${Math.round(v).toLocaleString('zh-CN')}`;
-
-export const fmtWan = (v: number): string =>
-  v >= 10000 ? `¥${(v / 10000).toFixed(1)}万` : fmtExact(v);
 
 export function computeCompanyWithShares(id: CompanyId, shares: number): ComputedCompany {
   const c = COMPANIES[id];
@@ -20,112 +17,5 @@ export function computeCompanyWithShares(id: CompanyId, shares: number): Compute
     dividend: c.totalDividend * ratio,
     exclusiveSeconds: SECONDS_PER_YEAR * ratio,
     physicalVal: c.physical.totalOutput * ratio,
-  };
-}
-
-export function getArchived2025List(): ComputedCompany[] {
-  return DEFAULT_IDS.map((id) => computeCompanyWithShares(id, COMPANIES[id].defaultShares));
-}
-
-export function getSignedDividend2026(
-  list: ComputedCompany[],
-  signedChecks: Set<string>
-): number {
-  let signed = 0;
-  list.forEach((c) => {
-    c.payoutMonths.forEach((p, idx) => {
-      if (signedChecks.has(`${c.id}-${idx}`)) {
-        signed += c.dividend * p.ratio;
-      }
-    });
-  });
-  return signed;
-}
-
-export interface TimelineSummary {
-  items: TimelineItem[];
-  totalDividend: number;
-  signedDividend: number;
-  totalBuybackVal: number;
-  buybackTotalCount: number;
-  buybackAckCount: number;
-}
-
-export function buildTimeline(
-  list: ComputedCompany[],
-  signedChecks: Set<string>,
-  signedBuybacks: Set<CompanyId>
-): TimelineSummary {
-  const items: TimelineItem[] = [];
-  let totalDividend = 0;
-  let signedDividend = 0;
-  let totalBuybackVal = 0;
-  let buybackTotalCount = 0;
-  let buybackAckCount = 0;
-
-  list.forEach((c) => {
-    c.payoutMonths.forEach((p, idx) => {
-      const checkId = `${c.id}-${idx}`;
-      const amount = c.dividend * p.ratio;
-      totalDividend += amount;
-      if (signedChecks.has(checkId)) signedDividend += amount;
-      items.push({
-        type: 'dividend',
-        date: p.date,
-        id: checkId,
-        month: p.month,
-        label: p.label,
-        alias: c.alias,
-        name: c.name,
-        amount,
-      });
-    });
-
-    if (c.buyback) {
-      const pct = c.buyback.cancelPct;
-      const bonusShares = c.shares * (pct / 100);
-      const beforePer100M = c.per100M / (1 + pct / 100);
-      const valueEq = c.buyback.totalAmount * c.ratio;
-      totalBuybackVal += valueEq;
-      buybackTotalCount += 1;
-      if (signedBuybacks.has(c.id)) buybackAckCount += 1;
-      items.push({
-        type: 'buyback',
-        date: c.buyback.date,
-        id: c.id,
-        name: c.name,
-        alias: c.alias,
-        label: c.buyback.label,
-        pct,
-        bonusShares,
-        beforePer100M,
-        afterPer100M: c.per100M,
-        valueEq,
-      });
-    }
-
-    (c.events || []).forEach((ev) => {
-      items.push({
-        type: 'milestone',
-        date: ev.date,
-        id: ev.id,
-        name: c.name,
-        alias: c.alias,
-        tag: ev.tag,
-        title: ev.title,
-        summary: ev.summary,
-      });
-    });
-  });
-
-  items.sort((a, b) => b.date.localeCompare(a.date));
-
-  return {
-    items,
-    totalDividend,
-    signedDividend,
-    totalBuybackVal,
-    buybackTotalCount,
-    buybackAckCount,
   };
 }

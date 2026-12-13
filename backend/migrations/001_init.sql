@@ -33,80 +33,46 @@ CREATE TABLE IF NOT EXISTS public_events (
   INDEX idx_company_date (company_id, record_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 3. 用户层：用户基础与 20 孔打孔卡额度
+-- 3. 用户层：用户表（基础信息与 20 孔打孔卡额度）
 CREATE TABLE IF NOT EXISTS users (
-  openid             VARCHAR(64) PRIMARY KEY,
-  unionid            VARCHAR(64) NULL,
-  purchased_batches  INT         NOT NULL DEFAULT 0 COMMENT '已购买的 ¥20/4槽 批次',
+  openid             VARCHAR(64)    PRIMARY KEY,
+  unionid            VARCHAR(64)    NULL,
+  purchased_batches  INT            NOT NULL DEFAULT 0 COMMENT '已购买的 ¥20/4槽 批次',
   vault_spent_cny    DECIMAL(16, 2) NOT NULL DEFAULT 0.00,
-  created_at         DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at         DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  created_at         DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at         DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 4. 用户层：当前实时持仓与展柜排序
+-- 4. 用户层：持仓表（当前实时持仓与展柜排序）
 CREATE TABLE IF NOT EXISTS user_holdings (
-  openid       VARCHAR(64)    NOT NULL,
-  company_id   VARCHAR(32)    NOT NULL,
-  shares       DECIMAL(20, 4) NOT NULL,
-  sort_order   INT            NOT NULL DEFAULT 0,
-  created_at   DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at   DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  openid        VARCHAR(64)    NOT NULL,
+  company_id    VARCHAR(32)    NOT NULL,
+  shares        DECIMAL(20, 4) NOT NULL,
+  sort_order    INT            NOT NULL DEFAULT 0,
+  buy_reason    VARCHAR(280)   NOT NULL DEFAULT '' COMMENT '买入理由时间胶囊（≤140字）',
+  punched_at    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最近一次打孔时间（UTC）',
+  undo_deadline DATETIME       NULL COMMENT '5 秒反悔撤销截止时间（UTC）',
+  created_at    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (openid, company_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 5. 用户层：持仓变动流水（用于按股权登记日反查真实持股，不回溯历史）
-CREATE TABLE IF NOT EXISTS holding_logs (
-  id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  openid       VARCHAR(64)     NOT NULL,
-  company_id   VARCHAR(32)     NOT NULL,
-  delta_shares DECIMAL(20, 4)  NOT NULL,
-  after_shares DECIMAL(20, 4)  NOT NULL,
-  source       ENUM('manual','reinvest','remove') NOT NULL DEFAULT 'manual',
-  created_at   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_user_company_time (openid, company_id, created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- 6. 用户层：巴菲特 20 孔投资打孔卡不可逆记录
+-- 5. 用户层：打孔表（巴菲特 20 孔投资打孔卡不可逆记录）
 CREATE TABLE IF NOT EXISTS punch_history (
-  id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  openid       VARCHAR(64)     NOT NULL,
-  company_id   VARCHAR(32)     NOT NULL,
-  company_code VARCHAR(24)     NOT NULL,
-  company_name VARCHAR(64)     NOT NULL,
-  punched_date DATE            NOT NULL,
-  is_active    TINYINT(1)      NOT NULL DEFAULT 1 COMMENT '0 表示已移出但孔不可逆',
-  created_at   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_user_punches (openid, created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- 7. 用户层：个人事件签收 / 已阅记录
-CREATE TABLE IF NOT EXISTS user_event_acks (
-  openid      VARCHAR(64) NOT NULL,
-  event_key   VARCHAR(64) NOT NULL,
-  ack_type    ENUM('dividend','buyback','milestone') NOT NULL,
-  acked_at    DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (openid, event_key)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- 8. 用户层：历年不可变封存账本（致股东信快照）
-CREATE TABLE IF NOT EXISTS annual_snapshots (
-  openid         VARCHAR(64)    NOT NULL,
-  fiscal_year    SMALLINT       NOT NULL,
-  total_dividend DECIMAL(16, 2) NOT NULL,
-  snapshot_json  JSON           NOT NULL COMMENT '当年封存持仓、实物产出与签收明细',
-  sealed_at      DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (openid, fiscal_year)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- 9. 用户层：卡槽买断订单（微信支付回调幂等）
-CREATE TABLE IF NOT EXISTS punch_orders (
-  out_trade_no  VARCHAR(64)    PRIMARY KEY,
-  openid        VARCHAR(64)    NOT NULL,
-  batches       INT            NOT NULL DEFAULT 1,
-  amount_cny    DECIMAL(10, 2) NOT NULL DEFAULT 20.00,
-  status        ENUM('pending','paid','refunded') NOT NULL DEFAULT 'pending',
-  wx_tx_id      VARCHAR(64)    NULL UNIQUE,
-  paid_at       DATETIME       NULL,
-  created_at    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_user_orders (openid, created_at)
+  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  openid        VARCHAR(64)     NOT NULL,
+  hole_index    INT             NOT NULL DEFAULT 0 COMMENT '用户维度 1-based 打孔序号（1..20+）',
+  company_id    VARCHAR(32)     NOT NULL,
+  company_code  VARCHAR(24)     NOT NULL,
+  company_name  VARCHAR(64)     NOT NULL,
+  buy_reason    VARCHAR(280)    NOT NULL DEFAULT '' COMMENT '打孔时封存的买入理由时间胶囊（≤140字）',
+  punched_date  DATE            NOT NULL,
+  punched_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '精确打孔时间（UTC）',
+  undo_deadline DATETIME        NULL COMMENT '5 秒反悔撤销截止时间（UTC）',
+  is_active     TINYINT(1)      NOT NULL DEFAULT 1 COMMENT '0 表示已移出但孔不可逆',
+  removed_at    DATETIME        NULL COMMENT '常规移出时间（is_active=0 时有值）',
+  created_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_user_punches (openid, created_at),
+  INDEX idx_user_company_active (openid, company_id, is_active),
+  INDEX idx_user_hole (openid, hole_index)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
