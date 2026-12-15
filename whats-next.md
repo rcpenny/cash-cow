@@ -102,7 +102,7 @@ flowchart TB
 
 下次坐回电脑前，按顺序挑一项直接开工：
 
-- [ ] **Step 1 · 把「20 孔打孔卡」切到真服务端校验 + 补齐冷启动引导**
+- [x] **Step 1 · 把「20 孔打孔卡」切到真服务端校验 + 补齐冷启动引导**
   - 前端 `addCompany` / `removeCompany` / `buyPunchPack` 改为直调 Go 后端专属事务接口（`POST /api/v1/holdings/punch`、`DELETE /api/v1/holdings/:id`、`POST /api/v1/punch-card/buy-pack`），加上「10 分钟误触撤销」与「删旧二次确认弹窗」。
   - 补一个「0 持仓首次打下第 1 孔」的 Onboarding 引导体验（可在总部一键预览）。
 - [ ] **Step 2 · 落地 Go 后端「懒计算旅行奶牛引擎 + 公开情报库」原型**

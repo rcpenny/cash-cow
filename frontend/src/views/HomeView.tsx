@@ -1,27 +1,19 @@
 import React from 'react';
-import { View, Text, Image } from '@tarojs/components';
+import { View, Text } from '@tarojs/components';
 import { fmtExact } from '@/domain/calculator';
 import { useGroupStore } from '@/store/GroupContext';
-import emblemPng from '@/assets/cash-cow-emblem.png';
 import { CabinetGrid } from '@/components/CabinetGrid';
+import { PunchCardBanner } from '@/components/PunchCardBanner';
 import { ToyFigure } from '@/components/ToyFigure';
 
 export const HomeView: React.FC = () => {
   const {
     list,
-    noiseFiltered,
     homeMode,
-    toggleNoiseFilter,
     setHomeMode,
     openSheet,
     clearPoke,
   } = useGroupStore();
-
-  const totalDiv = list.reduce((s, c) => s + c.dividend, 0);
-  const wineries = list.filter((c) => c.physical.type.startsWith('wine')).length;
-  const banks = list.filter((c) => c.physical.type === 'bank').length;
-  const others = list.length - wineries - banks;
-  const thirdLabel = others === 1 && list.some((c) => c.id === 'midea') ? '家电科技' : '其他实业';
 
   return (
     <View
@@ -31,50 +23,8 @@ export const HomeView: React.FC = () => {
         if (!target?.closest?.('.shelf-cabinet')) clearPoke();
       }}
     >
-      {/* Hero 资产卡片 */}
-      <View className='hero-card'>
-        <View className='hero-top-row'>
-          <Text className='hero-label'>今年落袋</Text>
-          <View
-            className={`noise-pill ${noiseFiltered ? 'active' : ''}`}
-            onClick={toggleNoiseFilter}
-          >
-            <View className='noise-dot' />
-            <Text>{noiseFiltered ? '已屏蔽市场先生' : '市场先生报价中'}</Text>
-          </View>
-        </View>
-
-        <View className='hero-main-split'>
-          <View>
-            <View className='hero-amount'>{fmtExact(totalDiv)}</View>
-            <View className='hero-monthly'>平均每月自动入账 {fmtExact(totalDiv / 12)}</View>
-          </View>
-          <Image className='hero-mascot' src={emblemPng} mode='aspectFit' />
-        </View>
-
-        {!noiseFiltered && (
-          <View className='noise-toast'>
-            市场先生今天在门外喊价 -0.42%，但你酒厂里的 71 瓶飞天茅台和 28 台空调照常出货。
-          </View>
-        )}
-
-        <View className='hero-stats-row'>
-          <View className='hero-stat'>
-            <Text className='stat-k'>旗下酒厂</Text>
-            <Text className='stat-v'>{wineries} 座</Text>
-          </View>
-          <View className='stat-divider' />
-          <View className='hero-stat'>
-            <Text className='stat-k'>旗下银行</Text>
-            <Text className='stat-v'>{banks} 家</Text>
-          </View>
-          <View className='stat-divider' />
-          <View className='hero-stat'>
-            <Text className='stat-k'>{thirdLabel}</Text>
-            <Text className='stat-v'>{others} 家</Text>
-          </View>
-        </View>
-      </View>
+      {/* 20 孔投资打孔卡（默认收起，点开展开完整打孔卡） */}
+      <PunchCardBanner />
 
       {/* 我的公司展柜 / 列表切换 */}
       <View className='section-bar'>

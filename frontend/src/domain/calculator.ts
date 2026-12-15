@@ -10,16 +10,61 @@ export const fmtWan = (v: number): string =>
 export function computeCompanyWithShares(id: CompanyId, shares: number): ComputedCompany {
   const c = COMPANIES[id];
   const ratio = shares / c.totalShares;
+  const rev = c.revenue * ratio;
   return {
     ...c,
     shares,
     ratio,
     per100M: ratio * 1e8,
-    revenue: c.revenue * ratio,
+    revenue: rev,
+    grossProfit: rev * c.grossMargin,
     netProfit: c.netProfit * ratio,
+    freeCashFlow: c.freeCashFlow * ratio,
     dividend: c.totalDividend * ratio,
     exclusiveSeconds: SECONDS_PER_YEAR * ratio,
     physicalVal: c.physical.totalOutput * ratio,
+  };
+}
+
+export interface GroupFinancialSummary {
+  totalRevenue: number;
+  totalGrossProfit: number;
+  totalNetProfit: number;
+  totalFCF: number;
+  totalDividend: number;
+  grossMarginPct: number;
+  netMarginPct: number;
+  payoutRatioPct: number;
+}
+
+export function computeGroupSummary(list: ComputedCompany[]): GroupFinancialSummary {
+  let totalRevenue = 0;
+  let totalGrossProfit = 0;
+  let totalNetProfit = 0;
+  let totalFCF = 0;
+  let totalDividend = 0;
+
+  list.forEach((c) => {
+    totalRevenue += c.revenue;
+    totalGrossProfit += c.grossProfit;
+    totalNetProfit += c.netProfit;
+    totalFCF += c.freeCashFlow;
+    totalDividend += c.dividend;
+  });
+
+  const grossMarginPct = totalRevenue > 0 ? (totalGrossProfit / totalRevenue) * 100 : 0;
+  const netMarginPct = totalRevenue > 0 ? (totalNetProfit / totalRevenue) * 100 : 0;
+  const payoutRatioPct = totalNetProfit > 0 ? (totalDividend / totalNetProfit) * 100 : 0;
+
+  return {
+    totalRevenue,
+    totalGrossProfit,
+    totalNetProfit,
+    totalFCF,
+    totalDividend,
+    grossMarginPct,
+    netMarginPct,
+    payoutRatioPct,
   };
 }
 

@@ -23,9 +23,13 @@ func main() {
 	mux.HandleFunc("GET /api/v1/health", api.Health)
 	mux.HandleFunc("GET /api/v1/bootstrap", api.Bootstrap)
 	mux.HandleFunc("PUT /api/v1/state", api.SyncState)
-	mux.HandleFunc("POST /api/v1/holdings/add", api.AddCompany)
+	mux.HandleFunc("POST /api/v1/holdings/punch", api.PunchCompany)
+	mux.HandleFunc("POST /api/v1/holdings/add", api.PunchCompany)
+	mux.HandleFunc("DELETE /api/v1/holdings/{companyId}", api.RemoveCompany)
+	mux.HandleFunc("PATCH /api/v1/holdings/{companyId}/shares", api.UpdateShares)
 	mux.HandleFunc("POST /api/v1/punch-card/buy-pack", api.BuyPunchPack)
 	mux.HandleFunc("POST /api/v1/dev/reset", api.ResetDemo)
+	mux.HandleFunc("POST /api/v1/dev/onboarding-empty", api.ResetOnboardingEmpty)
 
 	root := middleware.CORS(middleware.Auth(cfg.AllowDevAuth, cfg.DevOpenID)(mux))
 

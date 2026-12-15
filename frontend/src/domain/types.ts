@@ -52,13 +52,6 @@ export interface PhysicalSpec {
   type: PhysicalType;
 }
 
-export interface AtlasPoint {
-  province: string;
-  city: string;
-  x: number;
-  y: number;
-}
-
 export interface CompanyProfile {
   id: CompanyId;
   code: string;
@@ -72,7 +65,9 @@ export interface CompanyProfile {
   stepShares: number;
   totalShares: number;
   revenue: number;
+  grossMargin: number;
   netProfit: number;
+  freeCashFlow: number;
   totalDividend: number;
   employees: number;
   dividendNote: string;
@@ -81,7 +76,6 @@ export interface CompanyProfile {
   buyback?: BuybackInfo;
   events: CompanyEvent[];
   physical: PhysicalSpec;
-  atlas: AtlasPoint;
   pokeLines: Array<(c: ComputedCompany) => string>;
   admission: string;
 }
@@ -91,7 +85,9 @@ export interface ComputedCompany extends CompanyProfile {
   ratio: number;
   per100M: number;
   revenue: number;
+  grossProfit: number;
   netProfit: number;
+  freeCashFlow: number;
   dividend: number;
   exclusiveSeconds: number;
   physicalVal: number;
@@ -134,7 +130,7 @@ export type TimelineItem =
       summary: string;
     };
 
-export type TabKey = 'home' | 'treasury' | 'atlas' | 'hq';
+export type TabKey = 'home' | 'treasury' | 'hq';
 export type HomeMode = 'map' | 'list';
 export type SheetTarget =
   | null
@@ -150,6 +146,8 @@ export interface PunchRecord {
   code: string;
   name: string;
   date: string;
+  punchedAt?: string;
+  reason?: string;
   active: boolean;
 }
 

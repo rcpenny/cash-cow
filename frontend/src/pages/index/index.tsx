@@ -4,16 +4,15 @@ import { useGroupStore } from '@/store/GroupContext';
 import type { TabKey } from '@/domain/types';
 import { HomeView } from '@/views/HomeView';
 import { TimelineView } from '@/views/TimelineView';
-import { AtlasView } from '@/views/AtlasView';
 import { HqView } from '@/views/HqView';
 import { FactorySheet } from '@/components/FactorySheet';
 import { UnboxModal } from '@/components/UnboxModal';
+import { OnboardingModal } from '@/components/OnboardingModal';
 import wordmarkPng from '@/assets/cash-cow-wordmark.png';
 
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'home', label: '实业' },
   { key: 'treasury', label: '动态' },
-  { key: 'atlas', label: '版图' },
   { key: 'hq', label: '总部' },
 ];
 
@@ -30,14 +29,6 @@ const TabIcon: React.FC<{ tab: TabKey }> = ({ tab }) => {
       <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'>
         <path d='M4 6h16M4 12h10M4 18h14' />
         <circle cx='18' cy='12' r='2.2' fill='currentColor' />
-      </svg>
-    );
-  }
-  if (tab === 'atlas') {
-    return (
-      <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'>
-        <path d='M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z' />
-        <circle cx='12' cy='10' r='2.3' />
       </svg>
     );
   }
@@ -93,12 +84,12 @@ export default function IndexPage() {
           >
             {activeTab === 'home' && <HomeView />}
             {activeTab === 'treasury' && <TimelineView />}
-            {activeTab === 'atlas' && <AtlasView />}
             {activeTab === 'hq' && <HqView />}
           </View>
 
-          {/* 底部弹窗 Sheet 与入柜拆盲盒弹层 */}
+          {/* 底部弹窗 Sheet、首次打孔引导与入柜拆盲盒弹层 */}
           <FactorySheet />
+          <OnboardingModal />
           <UnboxModal />
 
           {/* 底部 4-Tab 毛玻璃导航栏 */}

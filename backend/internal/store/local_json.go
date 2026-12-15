@@ -44,8 +44,14 @@ func (s *LocalJSONStore) GetOrInit(openID string) (*model.UserGroupState, error)
 
 	if err == nil {
 		var st model.UserGroupState
-		if uErr := json.Unmarshal(raw, &st); uErr == nil && len(st.Holdings) > 0 {
+		if uErr := json.Unmarshal(raw, &st); uErr == nil && (st.OpenID != "" || st.UpdatedAt != "" || len(st.Holdings) > 0) {
 			st.OpenID = openID
+			if st.Holdings == nil {
+				st.Holdings = map[string]int64{}
+			}
+			if st.AwayMap == nil {
+				st.AwayMap = map[string]model.TripState{}
+			}
 			return &st, nil
 		}
 	}

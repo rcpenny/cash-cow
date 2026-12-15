@@ -147,6 +147,7 @@ export const FactorySheet: React.FC = () => {
     buyPunchPack,
     addCompany,
     removeCompany,
+    getActivePunchInfo,
     stepShares,
     setShares,
     setSelectedCharm,
@@ -157,6 +158,7 @@ export const FactorySheet: React.FC = () => {
     payLifeBill,
     addCustomBill,
     quickSignOneDividend,
+    punchBusy,
   } = useGroupStore();
 
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
@@ -167,6 +169,10 @@ export const FactorySheet: React.FC = () => {
   const [newBillTitle, setNewBillTitle] = useState<string>('');
   const [newBillAmount, setNewBillAmount] = useState<string>('');
   const [tripToast, setTripToast] = useState<string>('');
+  const [pendingRemoveId, setPendingRemoveId] = useState<CompanyId | null>(null);
+  const [pendingAddId, setPendingAddId] = useState<CompanyId | null>(null);
+  const [addReason, setAddReason] = useState<string>('');
+  const [catalogNotice, setCatalogNotice] = useState<string>('');
 
   useEffect(() => {
     if (openSheetId === '__postcard_mailbox__') {
@@ -537,6 +543,8 @@ export const FactorySheet: React.FC = () => {
     // 1. 公司名录与持股记录
     if (openSheetId === '__company_catalog__') {
       const availableIds = ALL_CATALOG_IDS.filter((id) => !order.includes(id));
+      const pendingRemoveCompany = pendingRemoveId ? COMPANIES[pendingRemoveId] : null;
+      const pendingRemovePunch = pendingRemoveId ? getActivePunchInfo(pendingRemoveId) : null;
 
       return (
         <>
@@ -549,7 +557,15 @@ export const FactorySheet: React.FC = () => {
                 公司名录与持股记录
               </View>
             </View>
-            <View className='sheet-close-btn' onClick={closeSheet}>
+            <View
+              className='sheet-close-btn'
+              onClick={() => {
+                setPendingRemoveId(null);
+                setPendingAddId(null);
+                setCatalogNotice('');
+                closeSheet();
+              }}
+            >
               ✕
             </View>
           </View>
@@ -557,14 +573,100 @@ export const FactorySheet: React.FC = () => {
           {catalogCapWarning && (
             <View className='catalog-cap-alert'>
               <Text>{catalogCapWarning}</Text>
-              <View className='catalog-cap-btn' onClick={buyPunchPack}>
+              <View className='catalog-cap-btn' onClick={() => buyPunchPack()}>
                 ¥{PACK_PRICE_CNY} 购买 {PACK_PUNCH_SIZE} 个卡槽（演示）
               </View>
             </View>
           )}
 
+          {catalogNotice && (
+            <View className='hq-toast' style={{ marginBottom: '12px' }}>
+              {catalogNotice}
+            </View>
+          )}
+
+          {/* 删旧二次确认面板（展示买入理由时间胶囊 + 10 分钟手滑撤销宽限期） */}
+          {pendingRemoveCompany && (
+            <View className='remove-confirm-card'>
+              <View className='remove-confirm-head'>
+                <View className='catalog-mini-toy'>
+                  <ToyFigure id={pendingRemoveCompany.id} showFx={false} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View className='remove-confirm-title'>
+                    告别「{pendingRemoveCompany.name}」之前，先看一眼打孔卡
+                  </View>
+                  <View className='remove-confirm-sub'>
+                    {pendingRemovePunch
+                      ? `第 ${String(pendingRemovePunch.holeNumber).padStart(2, '0')} 孔 · 录入于 ${pendingRemovePunch.record.date}`
+                      : pendingRemoveCompany.code}
+                  </View>
+                </View>
+              </View>
+
+              {pendingRemovePunch?.record.reason && (
+                <View className='remove-capsule-box'>
+                  <Text className='remove-capsule-kicker'>🕰️ 当初写下的买入理由时间胶囊</Text>
+                  <View className='remove-capsule-text'>
+                    “{pendingRemovePunch.record.reason}”
+                  </View>
+                </View>
+              )}
+
+              <View className='remove-warning-text'>
+                移出后展柜会腾出空位，但打孔卡上的
+                <Text className='bold'>
+                  第 {pendingRemovePunch ? String(pendingRemovePunch.holeNumber).padStart(2, '0') : '—'} 孔
+                </Text>
+                会永久留下「已移出」印记（<Text className='bold'>不返还打孔次数</Text>）。确定要告别这家实业吗？
+              </View>
+
+              {pendingRemovePunch?.canUndo && (
+                <View
+                  className={`remove-undo-btn ${punchBusy ? 'disabled' : ''}`}
+                  onClick={async () => {
+                    const ok = await removeCompany(pendingRemoveCompany.id, { undo: true });
+                    if (ok) {
+                      setCatalogNotice(
+                        `已撤销「${pendingRemoveCompany.name}」的手滑录入，第 ${String(
+                          pendingRemovePunch.holeNumber
+                        ).padStart(2, '0')} 孔已退还！`
+                      );
+                      setPendingRemoveId(null);
+                    }
+                  }}
+                >
+                  ↩️ 10 分钟内误触撤销（退还该孔 · 剩 {pendingRemovePunch.undoMinutesLeft} 分钟）
+                </View>
+              )}
+
+              <View className='remove-confirm-actions'>
+                <View
+                  className='remove-cancel-btn'
+                  onClick={() => setPendingRemoveId(null)}
+                >
+                  再拿一拿
+                </View>
+                <View
+                  className={`remove-final-btn ${punchBusy ? 'disabled' : ''}`}
+                  onClick={async () => {
+                    const ok = await removeCompany(pendingRemoveCompany.id, { undo: false });
+                    if (ok) {
+                      setCatalogNotice(
+                        `已移出「${pendingRemoveCompany.name}」，打孔卡已保留“已移出”印记。`
+                      );
+                      setPendingRemoveId(null);
+                    }
+                  }}
+                >
+                  确认正式移出
+                </View>
+              </View>
+            </View>
+          )}
+
           <View className='catalog-block-head'>
-            <Text>当前展柜中（{list.length} 家 · 支持增减股数或移除）</Text>
+            <Text>当前展柜中（{list.length} 家 · 加减股数不耗打孔卡）</Text>
           </View>
           <View className='catalog-list'>
             {list.length === 0 ? (
@@ -572,43 +674,56 @@ export const FactorySheet: React.FC = () => {
                 展柜暂时空着，从下方严选名录里挑几家好公司吧。
               </View>
             ) : (
-              list.map((c) => (
-                <View className='catalog-row' key={c.id}>
-                  <View className='catalog-left'>
-                    <View className='catalog-mini-toy'>
-                      <ToyFigure id={c.id} showFx={false} />
-                    </View>
-                    <View>
-                      <View className='catalog-name-line'>
-                        <Text className='catalog-name'>{c.name}</Text>
-                        <Text className='catalog-code'>{c.code}</Text>
+              list.map((c) => {
+                const punchInfo = getActivePunchInfo(c.id);
+                return (
+                  <View className='catalog-row' key={c.id}>
+                    <View className='catalog-left'>
+                      <View className='catalog-mini-toy'>
+                        <ToyFigure id={c.id} showFx={false} />
                       </View>
-                      <View className='catalog-desc'>
-                        {c.sector} · 年落袋 {fmtExact(c.dividend)}
+                      <View>
+                        <View className='catalog-name-line'>
+                          <Text className='catalog-name'>{c.name}</Text>
+                          <Text className='catalog-code'>{c.code}</Text>
+                          {punchInfo?.canUndo && (
+                            <Text className='undo-grace-pill'>可撤销</Text>
+                          )}
+                        </View>
+                        <View className='catalog-desc'>
+                          {c.sector} · 年落袋 {fmtExact(c.dividend)}
+                        </View>
+                      </View>
+                    </View>
+                    <View className='catalog-controls'>
+                      <View className='catalog-stepper'>
+                        <View className='catalog-step-btn' onClick={() => stepShares(c.id, -1)}>
+                          −
+                        </View>
+                        <Text className='catalog-step-val'>{c.shares.toLocaleString()}</Text>
+                        <View className='catalog-step-btn' onClick={() => stepShares(c.id, 1)}>
+                          ＋
+                        </View>
+                      </View>
+                      <View
+                        className='catalog-btn-remove'
+                        onClick={() => {
+                          setPendingAddId(null);
+                          setCatalogNotice('');
+                          setPendingRemoveId(c.id);
+                        }}
+                      >
+                        移除
                       </View>
                     </View>
                   </View>
-                  <View className='catalog-controls'>
-                    <View className='catalog-stepper'>
-                      <View className='catalog-step-btn' onClick={() => stepShares(c.id, -1)}>
-                        −
-                      </View>
-                      <Text className='catalog-step-val'>{c.shares.toLocaleString()}</Text>
-                      <View className='catalog-step-btn' onClick={() => stepShares(c.id, 1)}>
-                        ＋
-                      </View>
-                    </View>
-                    <View className='catalog-btn-remove' onClick={() => removeCompany(c.id)}>
-                      移除
-                    </View>
-                  </View>
-                </View>
-              ))
+                );
+              })
             )}
           </View>
 
           <View className='catalog-block-head'>
-            <Text>现金牛严选名录（还有 {availableIds.length} 家可添加）</Text>
+            <Text>现金牛严选名录（还有 {availableIds.length} 家可打孔加入）</Text>
           </View>
           <View className='catalog-list'>
             {availableIds.length === 0 ? (
@@ -622,29 +737,71 @@ export const FactorySheet: React.FC = () => {
                   id,
                   c.demoAddShares || c.defaultShares || c.stepShares
                 );
+                const isExpanding = pendingAddId === id;
                 return (
-                  <View className='catalog-row' key={id}>
-                    <View className='catalog-left'>
-                      <View className='catalog-mini-toy'>
-                        <ToyFigure id={id} showFx={false} />
-                      </View>
-                      <View>
-                        <View className='catalog-name-line'>
-                          <Text className='catalog-name'>{c.name}</Text>
-                          <Text className='catalog-code'>{c.code}</Text>
+                  <View className='catalog-add-wrap' key={id}>
+                    <View className='catalog-row'>
+                      <View className='catalog-left'>
+                        <View className='catalog-mini-toy'>
+                          <ToyFigure id={id} showFx={false} />
                         </View>
-                        <View className='catalog-desc'>
-                          {c.sector} · {preview.shares.toLocaleString()}股约{' '}
-                          {Math.round(preview.physicalVal).toLocaleString()}
-                          {c.physical.shortUnit}
+                        <View>
+                          <View className='catalog-name-line'>
+                            <Text className='catalog-name'>{c.name}</Text>
+                            <Text className='catalog-code'>{c.code}</Text>
+                          </View>
+                          <View className='catalog-desc'>
+                            {c.sector} · {preview.shares.toLocaleString()}股约{' '}
+                            {Math.round(preview.physicalVal).toLocaleString()}
+                            {c.physical.shortUnit}
+                          </View>
+                        </View>
+                      </View>
+                      <View className='catalog-controls'>
+                        <View
+                          className='catalog-btn-add'
+                          onClick={() => {
+                            setPendingRemoveId(null);
+                            setCatalogNotice('');
+                            if (isExpanding) {
+                              setPendingAddId(null);
+                            } else {
+                              setPendingAddId(id);
+                              setAddReason('');
+                            }
+                          }}
+                        >
+                          {isExpanding ? '收起' : '＋ 打孔'}
                         </View>
                       </View>
                     </View>
-                    <View className='catalog-controls'>
-                      <View className='catalog-btn-add' onClick={() => addCompany(id)}>
-                        ＋ 添加
+                    {isExpanding && (
+                      <View className='catalog-punch-drawer'>
+                        <Input
+                          className='onboarding-capsule-input'
+                          placeholder={`买入理由时间胶囊（选填）：为什么看好${c.name}？`}
+                          value={addReason}
+                          onInput={(e) => setAddReason(e.detail.value)}
+                        />
+                        <View className='catalog-punch-drawer-foot'>
+                          <Text className='catalog-punch-hint'>
+                            将消耗第 {String(punchHistory.length + 1).padStart(2, '0')} 孔 · 10 分钟内可撤
+                          </Text>
+                          <View
+                            className={`catalog-btn-add ${punchBusy ? 'disabled' : ''}`}
+                            onClick={async () => {
+                              const ok = await addCompany(id, { reason: addReason });
+                              if (ok) {
+                                setPendingAddId(null);
+                                setAddReason('');
+                              }
+                            }}
+                          >
+                            🔘 确认打孔入柜
+                          </View>
+                        </View>
                       </View>
-                    </View>
+                    )}
                   </View>
                 );
               })
