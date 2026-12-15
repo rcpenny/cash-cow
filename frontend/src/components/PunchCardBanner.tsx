@@ -7,6 +7,7 @@ import {
   useGroupStore,
 } from '@/store/GroupContext';
 import { PuncherIcon } from './PuncherIcon';
+import { PunchCompanyIcon } from './PunchCompanyIcon';
 
 export const PunchCardBanner: React.FC = () => {
   const {
@@ -32,7 +33,7 @@ export const PunchCardBanner: React.FC = () => {
             <View className='punch-banner-title-row'>
               <Text className='punch-banner-title'>20 孔投资打孔卡</Text>
               <Text className={`punch-banner-pill ${remainingPunches > 0 ? 'has-left' : ''}`}>
-                已打 {punchHistory.length} / {totalPunchCapacity} 孔
+                已打 {punchHistory.length} / {MAX_ACTIVE_SLOTS} 孔
               </Text>
             </View>
             <View className='punch-banner-mini-pips'>
@@ -61,8 +62,8 @@ export const PunchCardBanner: React.FC = () => {
         <View className='punch-banner-body'>
           <View className='punch-card-paper'>
             <View className='punch-card-paper-head'>
-              <Text className='punch-paper-serial'>NO. 0001 · MAX 20 SLOTS</Text>
-              <Text className='punch-paper-left'>剩余 {remainingPunches} 次打孔</Text>
+              <Text className='punch-paper-serial'>NO. 0001 · 已解锁 {totalPunchCapacity}/{MAX_ACTIVE_SLOTS}</Text>
+              <Text className='punch-paper-left'>可打 {remainingPunches} 孔</Text>
             </View>
             <View className='punch-grid'>
               {Array.from({ length: punchSlotsToShow }).map((_, idx) => {
@@ -74,7 +75,13 @@ export const PunchCardBanner: React.FC = () => {
                       className={`punch-cell ${rec.active ? 'punched' : 'punched-retired'}`}
                       key={idx}
                     >
-                      <View className='punch-hole' />
+                      <View className='punch-hole'>
+                        <PunchCompanyIcon
+                          id={rec.companyId}
+                          size={34}
+                          retired={!rec.active}
+                        />
+                      </View>
                       <Text className='punch-cell-label'>
                         {rec.active ? rec.name : `${rec.name}·已移出`}
                       </Text>

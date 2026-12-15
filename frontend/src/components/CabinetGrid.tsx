@@ -238,7 +238,7 @@ export const CabinetGrid: React.FC = () => {
     <View className='cabinet-card'>
       <View className='cabinet-top-bar'>
         <Text className='cabinet-plate'>
-          {`PUNCH CARD · ${punchHistory.length}/${totalPunchCapacity} 孔 · 余 ${remainingPunches}`}
+          {`PUNCH CARD · ${punchHistory.length}/${MAX_ACTIVE_SLOTS} 孔 · 可打 ${remainingPunches}`}
         </Text>
         <View
           className={`cabinet-mailbox-btn ${unreadPostcardsCount > 0 ? 'has-unread' : ''}`}

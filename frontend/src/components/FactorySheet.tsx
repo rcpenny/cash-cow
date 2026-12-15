@@ -14,6 +14,7 @@ import {
 } from '@/domain/frogWorld';
 import type { CompanyId, ComputedCompany } from '@/domain/types';
 import {
+  MAX_ACTIVE_SLOTS,
   PACK_PRICE_CNY,
   PACK_PUNCH_SIZE,
   useGroupStore,
@@ -551,7 +552,7 @@ export const FactorySheet: React.FC = () => {
           <View className='sheet-header'>
             <View>
               <View className='replay-kicker'>
-                PUNCH CARD · 已打 {punchHistory.length} / {totalPunchCapacity} 孔 · 余 {remainingPunches} 孔
+                PUNCH CARD · 已打 {punchHistory.length} / {MAX_ACTIVE_SLOTS} 孔 · 已解锁 {totalPunchCapacity} · 可打 {remainingPunches}
               </View>
               <View className='sheet-title' style={{ marginTop: '2px' }}>
                 公司名录与持股记录

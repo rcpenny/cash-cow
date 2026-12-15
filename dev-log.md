@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-15（续）
+
+**Commit**：`feat: add custom pop-art company icons on 20-slot Punch Card & unify X/20 punch count`
+
+- **20 孔打孔卡公司专属复古波普图标（`frontend/src/components/PunchCompanyIcon.tsx`）**：
+  - 参照打孔机粗墨黑描边 + 透明无外框风格，为 4 家核心公司绘制专属打孔图标（飞天茅台瓷瓶、五粮液普五多棱水晶瓶、招行风格古典银行金库、美的空调外机），并顺手补齐名录其余 4 家公司同风格图标（水电大坝、运煤专列、数字云、草原鲜奶瓶）；已移出孔位自动置灰半透明保留印记。
+- **全站统一 `已打 X / 20 孔` 口径（`PunchCardBanner.tsx`、`CabinetGrid.tsx`、`FactorySheet.tsx`）**：
+  - 将 `已打 4 / 4 孔` 统一修正为 `已打 4 / 20 孔`（并单独标注 `已解锁 4/20 · 可打 0 孔`），贴合巴菲特 20 孔打孔卡心智。
+
+---
+
 ## 2026-12-15
 
 **Commit**：`feat: server-side 20-slot Punch Card lifecycle, collapsible Puncher banner, HQ Group Summary & 3-tab streamline`
