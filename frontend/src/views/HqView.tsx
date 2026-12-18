@@ -29,14 +29,14 @@ const GROUP_METRIC_TIPS: MetricTipItem[] = [
   },
   {
     key: 'fcf',
-    label: '自由现金流',
-    formula: '按持股比例穿透，汇总名下公司 TTM（最近 4 个季度）自由现金流（经营现金流 − 资本开支）',
+    label: '所有者盈余',
+    formula: '按持股比例穿透并折算 CNY：非金融取 TTM 自由现金流，金融行业取归母净利润',
     align: 'right',
   },
   {
     key: 'grossMargin',
     label: '毛利率',
-    formula: '集团 TTM 汇总毛利 ÷ 集团 TTM 汇总营业收入（按持股加权）',
+    formula: '非金融公司 TTM 汇总毛利 ÷ 非金融公司 TTM 汇总营收（按持股加权）',
     align: 'left',
   },
   {
@@ -84,33 +84,70 @@ export const HqView: React.FC = () => {
     noiseFiltered,
     punchHistory,
     backendStatus,
+    groupSummary,
     toggleNoiseFilter,
     openSheet,
   } = useGroupStore();
 
-  const summary = computeGroupSummary(list);
-  const totalDiv2026 = summary.totalDividend;
+  const localSummary = computeGroupSummary(list);
+  const totalDiv2026 = groupSummary
+    ? Number(groupSummary.summary.totalDividendCny)
+    : localSummary.totalDividend;
+  const monthlyDiv = groupSummary
+    ? Number(groupSummary.summary.monthlyDividendCny)
+    : totalDiv2026 / 12;
   const [activeTip, setActiveTip] = useState<string | null>(null);
 
-  const metricValues: Record<string, { text: string; tone?: string }> = {
-    revenue: { text: fmtCompact(summary.totalRevenue) },
-    netProfit: { text: fmtCompact(summary.totalNetProfit) },
-    fcf: { text: fmtCompact(summary.totalFCF), tone: 'navy' },
-    grossMargin: { text: `${summary.grossMarginPct.toFixed(1)}%` },
-    netMargin: { text: `${summary.netMarginPct.toFixed(1)}%` },
-    payoutRatio: { text: `${summary.payoutRatioPct.toFixed(1)}%`, tone: 'green' },
-  };
+  const metricValues: Record<string, { text: string; tone?: string }> = groupSummary
+    ? {
+        revenue: { text: fmtCompact(Number(groupSummary.summary.totalRevenueCny)) },
+        netProfit: { text: fmtCompact(Number(groupSummary.summary.totalNetProfitCny)) },
+        fcf: { text: fmtCompact(Number(groupSummary.summary.totalOwnerEarningsCny)), tone: 'navy' },
+        grossMargin: {
+          text:
+            groupSummary.summary.grossMarginPct !== null
+              ? `${groupSummary.summary.grossMarginPct}%`
+              : '--',
+        },
+        netMargin: {
+          text:
+            groupSummary.summary.netMarginPct !== null
+              ? `${groupSummary.summary.netMarginPct}%`
+              : '--',
+        },
+        payoutRatio: {
+          text:
+            groupSummary.summary.payoutRatioPct !== null
+              ? `${groupSummary.summary.payoutRatioPct}%`
+              : '--',
+          tone: 'green',
+        },
+      }
+    : {
+        revenue: { text: fmtCompact(localSummary.totalRevenue) },
+        netProfit: { text: fmtCompact(localSummary.totalNetProfit) },
+        fcf: { text: fmtCompact(localSummary.totalFCF), tone: 'navy' },
+        grossMargin: { text: `${localSummary.grossMarginPct.toFixed(1)}%` },
+        netMargin: { text: `${localSummary.netMarginPct.toFixed(1)}%` },
+        payoutRatio: { text: `${localSummary.payoutRatioPct.toFixed(1)}%`, tone: 'green' },
+      };
 
   const earliestDate = punchHistory.length > 0 ? punchHistory[0].date : undefined;
-  const holdingDays = computeHoldingDays(earliestDate);
+  const holdingDays = groupSummary ? groupSummary.holdingDays : computeHoldingDays(earliestDate);
+  const groupStartedAt = groupSummary?.groupStartedAt;
+  const companyCount = groupSummary ? groupSummary.companyCount : list.length;
 
-  // 按大类行业（消费 / 金融 / 能源 / 工业 / 科技）动态聚合，简洁精准
-  const sectorMap = new Map<string, number>();
-  list.forEach((c) => {
-    const macro = MACRO_SECTOR_MAP[c.sector] || c.sector;
-    sectorMap.set(macro, (sectorMap.get(macro) || 0) + 1);
-  });
-  const sectorEntries = Array.from(sectorMap.entries()).sort((a, b) => b[1] - a[1]);
+  // 优先使用后端返回的 sectorBreakdown，离线时回退前端聚合
+  const sectorEntries: Array<[string, number]> = groupSummary
+    ? groupSummary.sectorBreakdown.map((item) => [item.sectorName, item.companyCount])
+    : (() => {
+        const sectorMap = new Map<string, number>();
+        list.forEach((c) => {
+          const macro = MACRO_SECTOR_MAP[c.sector] || c.sector;
+          sectorMap.set(macro, (sectorMap.get(macro) || 0) + 1);
+        });
+        return Array.from(sectorMap.entries()).sort((a, b) => b[1] - a[1]);
+      })();
 
   return (
     <View className='view active'>
@@ -141,7 +178,7 @@ export const HqView: React.FC = () => {
             <View className='hq-hero-band-left'>
               <Text className='hq-band-label'>今年落袋</Text>
               <View className='hq-band-amount'>{fmtExact(totalDiv2026)}</View>
-              <View className='hq-band-sub'>月均入账 {fmtExact(totalDiv2026 / 12)}</View>
+              <View className='hq-band-sub'>月均入账 {fmtExact(monthlyDiv)}</View>
             </View>
             <View className='hq-hero-band-right'>
               <View className='hq-days-badge'>
@@ -150,7 +187,9 @@ export const HqView: React.FC = () => {
                   第 <Text className='hq-days-num'>{holdingDays}</Text> 天
                 </Text>
               </View>
-              <Text className='hq-days-slogan'>时间站在你这边</Text>
+              <Text className='hq-days-slogan'>
+                {groupStartedAt ? `集团启动于 ${groupStartedAt}` : '时间站在你这边'}
+              </Text>
             </View>
           </View>
 
@@ -191,7 +230,7 @@ export const HqView: React.FC = () => {
             <View className='group-sectors-head'>
               <Text className='group-sectors-title'>旗下实业构成</Text>
               <Text className='group-sectors-count'>
-                共 {list.length} 家 · {sectorEntries.length} 个行业
+                共 {companyCount} 家 · {sectorEntries.length} 个行业
               </Text>
             </View>
             {sectorEntries.length === 0 ? (
