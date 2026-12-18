@@ -136,8 +136,6 @@ export type SheetTarget =
   | null
   | CompanyId
   | '__company_catalog__'
-  | '__annual_letter_2026__'
-  | '__annual_letter_2025__'
   | '__postcard_mailbox__'
   | '__omaha_vault__'
   | '__about_fund__'

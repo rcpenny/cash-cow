@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-18（续）
+
+**Commit**：`refactor: remove Annual Shareholder Letters code for Q1 MVP & move back to product-design.md backlog`
+
+- **精简「总部」首期范围（移除「历年实业来信」）**：
+  - 鉴于预计明年 Q1 首发上线，暂不需要「历年实业来信」书架功能，已将相关 UI、弹窗分支、2025 快照计算及 ~158 行样式完整清理（`HqView.tsx`、`FactorySheet.tsx`、`calculator.ts`、`types.ts`、`app.css`），小程序包同步减重 ~350 kB；
+  - 将「历年实业来信（预计上线满一年后启用）」移回 `product-design.md` 的 Pending List。
+
+---
+
 ## 2026-12-18
 
 **Commit**：`refactor: polish HQ Group Summary (compact 万/亿, dynamic sectors, holding days) & BRK-style About footer sheets`

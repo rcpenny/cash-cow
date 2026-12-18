@@ -4,8 +4,6 @@ import {
   computeGroupSummary,
   fmtCompact,
   fmtExact,
-  getArchived2025List,
-  getSignedDividend2026,
 } from '@/domain/calculator';
 import { useGroupStore } from '@/store/GroupContext';
 
@@ -21,7 +19,6 @@ export const HqView: React.FC = () => {
   const {
     list,
     noiseFiltered,
-    signedChecks,
     punchHistory,
     backendStatus,
     toggleNoiseFilter,
@@ -30,9 +27,6 @@ export const HqView: React.FC = () => {
 
   const summary = computeGroupSummary(list);
   const totalDiv2026 = summary.totalDividend;
-  const signed2026 = getSignedDividend2026(list, signedChecks);
-  const archived2025 = getArchived2025List();
-  const totalDiv2025 = archived2025.reduce((s, c) => s + c.dividend, 0);
 
   const earliestDate = punchHistory.length > 0 ? punchHistory[0].date : undefined;
   const holdingDays = computeHoldingDays(earliestDate);
@@ -136,56 +130,7 @@ export const HqView: React.FC = () => {
           </View>
         </View>
 
-        {/* 2. 历年致股东信书架 */}
-        <View className='hq-card hq-letter-card'>
-          <View className='hq-letter-top'>
-            <View>
-              <View className='hq-kicker'>ANNUAL SHAREHOLDER LETTERS</View>
-              <View className='hq-title'>历年实业来信</View>
-              <View className='hq-letter-sub'>
-                2025.01.01 建仓起逐年沉淀 · 像翻阅伯克希尔年报一样回顾实业复利
-              </View>
-            </View>
-          </View>
-
-          <View className='hq-letter-shelf'>
-            <View
-              className='hq-letter-row'
-              onClick={() => openSheet('__annual_letter_2026__')}
-            >
-              <View className='hq-letter-row-main'>
-                <View className='hq-letter-year-line'>
-                  <Text className='hq-letter-year'>2026 年度来信</Text>
-                  <Text className='hq-seal-pill live'>进行中</Text>
-                </View>
-                <View className='hq-letter-meta'>
-                  已签收 <Text className='bold-navy'>{fmtExact(signed2026)}</Text> / 预计{' '}
-                  {fmtExact(totalDiv2026)} · 随今年调仓与签收实时更新
-                </View>
-              </View>
-              <Text className='hq-letter-arrow'>›</Text>
-            </View>
-
-            <View
-              className='hq-letter-row'
-              onClick={() => openSheet('__annual_letter_2025__')}
-            >
-              <View className='hq-letter-row-main'>
-                <View className='hq-letter-year-line'>
-                  <Text className='hq-letter-year'>2025 年度来信</Text>
-                  <Text className='hq-seal-pill archived'>已封存</Text>
-                </View>
-                <View className='hq-letter-meta'>
-                  2025.01.01 建仓 · 全年完整落袋{' '}
-                  <Text className='bold-navy'>{fmtExact(totalDiv2025)}</Text>（历史快照）
-                </View>
-              </View>
-              <Text className='hq-letter-arrow'>›</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* 3. BRK 官网风极简页脚（App 元信息轻量收口，不打扰总部主视觉） */}
+        {/* 2. BRK 官网风极简页脚（App 元信息轻量收口，不打扰总部主视觉） */}
         <View className='hq-meta-footer'>
           <View className='hq-meta-kicker'>ABOUT CASH COW</View>
           <View className='hq-meta-list'>
