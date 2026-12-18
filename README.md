@@ -85,7 +85,6 @@
 | [legal.md](./legal.md) | 商标与素材合规、小程序审核红线、隐私、免责声明 |
 | [frontend/](./frontend/) | Taro 4 + React + TypeScript 双端工程（H5 / 微信小程序） |
 | [backend/](./backend/) | Go 标准 HTTP 后端（本地 JSON 持久化模拟 + MySQL 8.0 DDL + 云托管 Dockerfile） |
-| [demo/](./demo/) | 早期 Web 交互原型 |
 | [app-resource/](./app-resource/) | 可复用品牌资源（字标、签收按钮等） |
 
 ---
