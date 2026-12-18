@@ -254,23 +254,23 @@ export const HqView: React.FC = () => {
           <View className='hq-meta-kicker'>ABOUT CASH COW</View>
           <View className='hq-meta-list'>
             <View className='hq-meta-row' onClick={() => openSheet('__about_fund__')}>
-              <Text className='hq-meta-label'>CASH COW 运营基金</Text>
+              <Text className='hq-meta-label'>运营思路</Text>
               <View className='hq-meta-right'>
-                <Text className='hq-meta-sub'>透明公示 · 筹备中</Text>
+                <Text className='hq-meta-sub'>用分红养活小奶牛</Text>
                 <Text className='hq-meta-arrow'>›</Text>
               </View>
             </View>
             <View className='hq-meta-row' onClick={() => openSheet('__about_compliance__')}>
-              <Text className='hq-meta-label'>数据口径与合规声明</Text>
+              <Text className='hq-meta-label'>计算口径</Text>
               <View className='hq-meta-right'>
-                <Text className='hq-meta-sub'>公开财报 · 不荐股</Text>
+                <Text className='hq-meta-sub'>公开财报 · 不为清单</Text>
                 <Text className='hq-meta-arrow'>›</Text>
               </View>
             </View>
             <View className='hq-meta-row' onClick={() => openSheet('__about_feedback__')}>
-              <Text className='hq-meta-label'>开发者说 · 许愿公司与重置</Text>
+              <Text className='hq-meta-label'>意见反馈</Text>
               <View className='hq-meta-right'>
-                <Text className='hq-meta-sub'>反馈 / 演示重置</Text>
+                <Text className='hq-meta-sub'>许愿公司 · 提建议</Text>
                 <Text className='hq-meta-arrow'>›</Text>
               </View>
             </View>
