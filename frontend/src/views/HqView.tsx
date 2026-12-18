@@ -254,23 +254,23 @@ export const HqView: React.FC = () => {
           <View className='hq-meta-kicker'>ABOUT CASH COW</View>
           <View className='hq-meta-list'>
             <View className='hq-meta-row' onClick={() => openSheet('__about_fund__')}>
-              <Text className='hq-meta-label'>运营思路</Text>
+              <Text className='hq-meta-label'>初心与思路</Text>
               <View className='hq-meta-right'>
                 <Text className='hq-meta-sub'>用分红养活小奶牛</Text>
                 <Text className='hq-meta-arrow'>›</Text>
               </View>
             </View>
             <View className='hq-meta-row' onClick={() => openSheet('__about_compliance__')}>
-              <Text className='hq-meta-label'>计算口径</Text>
+              <Text className='hq-meta-label'>口径与底线</Text>
               <View className='hq-meta-right'>
-                <Text className='hq-meta-sub'>公开财报 · 不为清单</Text>
+                <Text className='hq-meta-sub'>公开财报 · 不荐股</Text>
                 <Text className='hq-meta-arrow'>›</Text>
               </View>
             </View>
             <View className='hq-meta-row' onClick={() => openSheet('__about_feedback__')}>
-              <Text className='hq-meta-label'>意见反馈</Text>
+              <Text className='hq-meta-label'>许愿与反馈</Text>
               <View className='hq-meta-right'>
-                <Text className='hq-meta-sub'>许愿公司 · 提建议</Text>
+                <Text className='hq-meta-sub'>想收哪家 · 告诉我</Text>
                 <Text className='hq-meta-arrow'>›</Text>
               </View>
             </View>
