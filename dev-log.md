@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-18（午后）
+
+**Commit**：`style: borderless breathable UI polish, HQ TTM dotted tooltips, macro sectors & UX design tokens`
+
+- **「总部 → 控股集团概览」排版重构与 TTM 口径升级（`HqView.tsx`、`FactorySheet.tsx`、`app.css`）**：
+  - 标题对齐 `HOLDING GROUP SUMMARY` → **`控股集团概览`**，`已屏蔽市场先生` 与英文 kicker 严格同行居中对齐，拉开主标题与主指标带间距；
+  - 将「今年落袋」与「🌳 第 X 天 · 时间站在你这边」组合为对称双栏柔暖米色主带；
+  - 6 项核心财务指标（`营业收入`、`净利润`、`自由现金流`、`毛利率`、`净利率`、`分红率`）彻底去除外框、底色与表格网格线，改为无框留白排版 + 极淡点状虚线暗示，悬停/轻点即展示 **TTM（最近 4 个季度）** 穿透计算方式；
+  - 「旗下实业构成」按大类行业聚合（`消费 / 金融 / 能源 / 工业 / 科技`）并去除椭圆外框；
+  - 「市场先生」提示条移至「今年落袋」正上方，去掉虚构的 `-0.42%` 涨跌幅，改为零行情依赖的简短格雷厄姆式轮换文案（末尾不加句号）。
+- **全站三 Tab 统一「无框留白呼吸」视觉语言（`app.css`）**：
+  - 「总部」`ABOUT CASH COW` 去外框直接落在纸白画布上；「动态」奥马哈金库条/筛选标签/大事件卡去硬框；「实业」顶部打孔卡条去嵌套胶囊框。
+- **沉淀视觉规范（`ux-design.md`）**：锁定 CASH COW Logo 红蓝双主色（`#DC2E24` + `#1B4B84`），新增「五、数据卡片与指标排版规范（去表格感 · 留白呼吸原则 · 去重复 `?` 噪音 · Toast/Tooltip 末尾不加句号）」。
+
+---
+
 ## 2026-12-18（续）
 
 **Commit**：`refactor: remove Annual Shareholder Letters code for Q1 MVP & move back to product-design.md backlog`

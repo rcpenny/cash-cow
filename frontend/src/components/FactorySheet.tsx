@@ -880,7 +880,7 @@ export const FactorySheet: React.FC = () => {
               <Text className='hq-h3'>穿透计算口径</Text>
             </View>
             <View className='hq-fund-desc'>
-              集团总账中的营业收入、净利润、自由现金流与分红，均按「你的持股数 ÷ 上市公司最新总股本」严格等比例穿透汇总；毛利率、净利率与分红率为合并后的加权综合比率。
+              控股集团概览中的营业收入、净利润与自由现金流，均取上市公司 TTM（最近 4 个季度滚动）公开财报数据，按「你的持股数 ÷ 最新总股本」严格等比例穿透汇总；毛利率、净利率与分红率为合并后的加权综合比率。
             </View>
             <View className='hq-compliance-list' style={{ marginTop: '12px' }}>
               <View className='hq-compliance-item'>

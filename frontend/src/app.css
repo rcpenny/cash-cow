@@ -1816,11 +1816,11 @@ body {
 .filter-chip {
   padding: 5px 12px;
   border-radius: 999px;
-  border: 1.5px solid var(--ink);
-  background: #ffffff;
+  border: none;
+  background: transparent;
   color: var(--ink-secondary);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -1828,7 +1828,8 @@ body {
 .filter-chip.active {
   background: var(--brand-navy);
   color: #ffffff;
-  box-shadow: 0 2px 0 var(--ink);
+  font-weight: 700;
+  box-shadow: none;
 }
 
 .timeline-feed {
@@ -1878,8 +1879,9 @@ body {
 }
 
 .milestone-card {
-  background: #fffdf9;
-  border: 1.5px solid rgba(24, 24, 27, 0.22);
+  background: var(--card);
+  border: 1px solid rgba(24, 24, 27, 0.08);
+  box-shadow: var(--shadow-card);
   border-radius: 20px;
   padding: 14px 16px;
   display: flex;
@@ -3539,12 +3541,12 @@ body {
    奥马哈金库（复投养新牛 / 实业替我买单）
    ========================================================= */
 .vault-banner {
-  background: linear-gradient(135deg, #fdf8ea 0%, #f4e8ca 100%);
-  border: 1.8px solid var(--ink);
-  border-radius: 22px;
+  background: #f8f4ea;
+  border: none;
+  border-radius: 20px;
   padding: 14px 16px;
   margin-bottom: 18px;
-  box-shadow: 0 3px 0 var(--brand-navy);
+  box-shadow: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4342,20 +4344,20 @@ body {
 }
 
 .punch-banner-pill {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.8);
-  border: 1.2px solid var(--ink);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--brand-navy);
   white-space: nowrap;
 }
 
 .punch-banner-pill.has-left {
-  background: var(--green-soft);
-  border-color: var(--green);
+  background: transparent;
+  border: none;
   color: #15803d;
 }
 
@@ -4399,11 +4401,11 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 1.3px solid var(--ink);
-  font-size: 11px;
+  padding: 4px 2px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--brand-navy);
   flex-shrink: 0;
@@ -4558,47 +4560,204 @@ body {
 }
 
 /* =========================================================
-   总部顶部：企业汇总（集团合并财务穿透网格）
+   总部顶部：控股集团概览（均衡双栏主指标带 + 统一细线总账表）
    ========================================================= */
+.hq-kicker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .hq-summary-title {
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 700;
   color: var(--ink);
   line-height: 1.2;
-  margin-top: 2px;
+  margin-top: 6px;
 }
 
-.group-fin-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 12px 0 14px;
+.hq-noise-toast {
+  margin: 16px 0 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 
-.group-fin-cell {
-  background: var(--canvas);
-  border: 1.3px solid rgba(24, 24, 27, 0.14);
-  border-radius: 13px;
-  padding: 9px 8px;
+.hq-hero-band {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 20px;
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: #f8f4ea;
+  border: none;
+}
+
+.hq-hero-band-left {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  min-width: 0;
 }
 
-.group-fin-k {
+.hq-band-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.hq-band-amount {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hq-band-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  margin-top: 3px;
+}
+
+.hq-hero-band-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.hq-days-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.2px solid rgba(27, 75, 132, 0.18);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.hq-days-num {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.hq-days-slogan {
   font-size: 10.5px;
   font-weight: 600;
   color: var(--ink-tertiary);
 }
 
+.group-fin-ledger {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  row-gap: 16px;
+  column-gap: 8px;
+  padding: 2px 4px 18px;
+  margin-bottom: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+.group-fin-cell {
+  position: relative;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  border: none;
+}
+
+.group-fin-k-row {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.group-fin-k {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
+  padding-bottom: 1px;
+  border-bottom: 1px dotted rgba(113, 113, 122, 0.38);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.group-fin-k-row:hover .group-fin-k {
+  color: var(--brand-navy);
+  border-bottom-color: var(--brand-navy);
+}
+
+.group-fin-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  width: 186px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(24, 24, 27, 0.94);
+  color: #ffffff;
+  text-align: left;
+  box-shadow: 0 8px 20px rgba(24, 24, 27, 0.22);
+  z-index: 30;
+  pointer-events: none;
+}
+
+.group-fin-tooltip.align-left {
+  left: 0;
+}
+
+.group-fin-tooltip.align-center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.group-fin-tooltip.align-right {
+  right: 0;
+}
+
+.group-fin-tooltip-title {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #f6f3ec;
+  margin-bottom: 3px;
+}
+
+.group-fin-tooltip-desc {
+  display: block;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.85);
+}
+
 .group-fin-v {
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 16.5px;
   font-weight: 700;
   color: var(--ink);
   line-height: 1.2;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .group-fin-v.navy {
@@ -4611,10 +4770,6 @@ body {
 
 .group-fin-v.warn {
   color: var(--brand-red);
-}
-
-.hq-dividend-hero {
-  margin: 10px 0 4px;
 }
 
 .group-sectors-box {
@@ -4650,73 +4805,40 @@ body {
 .group-sectors-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px 16px;
 }
 
 .group-sector-chip {
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: var(--canvas);
-  border: 1.2px solid rgba(24, 24, 27, 0.16);
+  align-items: baseline;
+  gap: 4px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
 }
 
 .group-sector-name {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.group-sector-num {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--brand-navy);
-  color: #ffffff;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* 控股陪伴天数条 */
-.hq-companion-strip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #f5efe0;
-  border: 1px solid rgba(27, 75, 132, 0.16);
-}
-
-.hq-companion-dot {
   font-size: 12px;
-  line-height: 1;
-}
-
-.hq-companion-text {
-  font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-secondary);
 }
 
-.hq-companion-days {
+.group-sector-dot {
+  display: none;
+}
+
+.group-sector-num {
   font-family: var(--font-display);
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--brand-navy);
 }
 
-/* BRK 官网风极简页脚（App 元信息轻量收口） */
+/* BRK 官网风极简页脚（无外框，直接呼吸在纸白画布上） */
 .hq-meta-footer {
-  margin-top: 6px;
-  padding: 4px 2px 0;
+  margin-top: 8px;
+  padding: 4px 4px 0;
 }
 
 .hq-meta-kicker {
@@ -4725,14 +4847,14 @@ body {
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--ink-tertiary);
-  margin: 0 0 6px 6px;
+  margin: 0 0 4px 2px;
 }
 
 .hq-meta-list {
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(24, 24, 27, 0.12);
-  border-radius: 16px;
-  overflow: hidden;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
 }
 
 .hq-meta-row {
@@ -4740,7 +4862,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 14px;
+  padding: 12px 2px;
   cursor: pointer;
 }
 

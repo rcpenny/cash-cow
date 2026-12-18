@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text } from '@tarojs/components';
 import {
   computeGroupSummary,
@@ -6,6 +6,69 @@ import {
   fmtExact,
 } from '@/domain/calculator';
 import { useGroupStore } from '@/store/GroupContext';
+
+interface MetricTipItem {
+  key: string;
+  label: string;
+  formula: string;
+  align: 'left' | 'center' | 'right';
+}
+
+const GROUP_METRIC_TIPS: MetricTipItem[] = [
+  {
+    key: 'revenue',
+    label: '营业收入',
+    formula: '按持股比例穿透，汇总名下公司 TTM（最近 4 个季度）营业收入',
+    align: 'left',
+  },
+  {
+    key: 'netProfit',
+    label: '净利润',
+    formula: '按持股比例穿透，汇总名下公司 TTM（最近 4 个季度）归母净利润',
+    align: 'center',
+  },
+  {
+    key: 'fcf',
+    label: '自由现金流',
+    formula: '按持股比例穿透，汇总名下公司 TTM（最近 4 个季度）自由现金流（经营现金流 − 资本开支）',
+    align: 'right',
+  },
+  {
+    key: 'grossMargin',
+    label: '毛利率',
+    formula: '集团 TTM 汇总毛利 ÷ 集团 TTM 汇总营业收入（按持股加权）',
+    align: 'left',
+  },
+  {
+    key: 'netMargin',
+    label: '净利率',
+    formula: '集团 TTM 汇总净利润 ÷ 集团 TTM 汇总营业收入（按持股加权）',
+    align: 'center',
+  },
+  {
+    key: 'payoutRatio',
+    label: '分红率',
+    formula: '今年预计落袋分红 ÷ 集团 TTM 汇总净利润',
+    align: 'right',
+  },
+];
+
+const MACRO_SECTOR_MAP: Record<string, string> = {
+  高端白酒: '消费',
+  浓香白酒: '消费',
+  乳业牧场: '消费',
+  零售金融: '金融',
+  智能制造: '工业',
+  水力发电: '能源',
+  能源矿山: '能源',
+  数字科技: '科技',
+};
+
+const MR_MARKET_LINES = [
+  '门外市场先生又在吆喝报价，你的实业照常运转',
+  '任凭门外市场先生喊价，好生意照常为你创造现金流',
+  '市场先生情绪多变，你的实业分红稳稳在路上',
+];
 
 function computeHoldingDays(earliestDate?: string): number {
   if (!earliestDate) return 1;
@@ -27,27 +90,35 @@ export const HqView: React.FC = () => {
 
   const summary = computeGroupSummary(list);
   const totalDiv2026 = summary.totalDividend;
+  const [activeTip, setActiveTip] = useState<string | null>(null);
+
+  const metricValues: Record<string, { text: string; tone?: string }> = {
+    revenue: { text: fmtCompact(summary.totalRevenue) },
+    netProfit: { text: fmtCompact(summary.totalNetProfit) },
+    fcf: { text: fmtCompact(summary.totalFCF), tone: 'navy' },
+    grossMargin: { text: `${summary.grossMarginPct.toFixed(1)}%` },
+    netMargin: { text: `${summary.netMarginPct.toFixed(1)}%` },
+    payoutRatio: { text: `${summary.payoutRatioPct.toFixed(1)}%`, tone: 'green' },
+  };
 
   const earliestDate = punchHistory.length > 0 ? punchHistory[0].date : undefined;
   const holdingDays = computeHoldingDays(earliestDate);
 
-  // 按每家公司真实所属行业动态聚合，精准适配任意数量与类型
+  // 按大类行业（消费 / 金融 / 能源 / 工业 / 科技）动态聚合，简洁精准
   const sectorMap = new Map<string, number>();
   list.forEach((c) => {
-    sectorMap.set(c.sector, (sectorMap.get(c.sector) || 0) + 1);
+    const macro = MACRO_SECTOR_MAP[c.sector] || c.sector;
+    sectorMap.set(macro, (sectorMap.get(macro) || 0) + 1);
   });
   const sectorEntries = Array.from(sectorMap.entries()).sort((a, b) => b[1] - a[1]);
 
   return (
     <View className='view active'>
       <View className='hq-stack'>
-        {/* 1. 集团总账（个人控股集团经营总览） */}
+        {/* 1. 控股集团概览（个人控股集团经营总览） */}
         <View className='hero-card hq-summary-card' style={{ marginBottom: 0 }}>
-          <View className='hero-top-row'>
-            <View>
-              <View className='hq-kicker'>HOLDING GROUP SUMMARY</View>
-              <View className='hq-summary-title'>集团总账</View>
-            </View>
+          <View className='hq-kicker-row'>
+            <View className='hq-kicker'>HOLDING GROUP SUMMARY</View>
             <View
               className={`noise-pill ${noiseFiltered ? 'active' : ''}`}
               style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
@@ -57,54 +128,62 @@ export const HqView: React.FC = () => {
               <Text>{noiseFiltered ? '已屏蔽市场先生' : '市场先生报价中'}</Text>
             </View>
           </View>
-
-          <View className='hq-companion-strip'>
-            <Text className='hq-companion-dot'>🌳</Text>
-            <Text className='hq-companion-text'>
-              控股经营第 <Text className='hq-companion-days'>{holdingDays}</Text> 天 · 时间站在你这边
-            </Text>
-          </View>
-
-          <View className='hq-dividend-hero'>
-            <Text className='hero-label'>今年落袋</Text>
-            <View className='hero-amount'>{fmtExact(totalDiv2026)}</View>
-            <View className='hero-monthly'>平均每月自动入账 {fmtExact(totalDiv2026 / 12)}</View>
-          </View>
+          <View className='hq-summary-title'>控股集团概览</View>
 
           {!noiseFiltered && (
-            <View className='noise-toast'>
-              市场先生今天在门外喊价 -0.42%，但你名下实业今年照常创造 {fmtCompact(summary.totalRevenue)} 营收与 {fmtCompact(summary.totalFCF)} 自由现金流。
+            <View className='noise-toast hq-noise-toast'>
+              {MR_MARKET_LINES[new Date().getDate() % MR_MARKET_LINES.length]}
             </View>
           )}
 
-          {/* 集团合并财务指标（按持股比例实时换算，大额自动适配万/亿） */}
-          <View className='group-fin-grid'>
-            <View className='group-fin-cell'>
-              <Text className='group-fin-k'>营业收入</Text>
-              <Text className='group-fin-v'>{fmtCompact(summary.totalRevenue)}</Text>
+          {/* 均衡双栏主指标带：左今年落袋 · 右控股陪伴天数 */}
+          <View className='hq-hero-band'>
+            <View className='hq-hero-band-left'>
+              <Text className='hq-band-label'>今年落袋</Text>
+              <View className='hq-band-amount'>{fmtExact(totalDiv2026)}</View>
+              <View className='hq-band-sub'>月均入账 {fmtExact(totalDiv2026 / 12)}</View>
             </View>
-            <View className='group-fin-cell'>
-              <Text className='group-fin-k'>净利润</Text>
-              <Text className='group-fin-v'>{fmtCompact(summary.totalNetProfit)}</Text>
+            <View className='hq-hero-band-right'>
+              <View className='hq-days-badge'>
+                <Text>🌳</Text>
+                <Text>
+                  第 <Text className='hq-days-num'>{holdingDays}</Text> 天
+                </Text>
+              </View>
+              <Text className='hq-days-slogan'>时间站在你这边</Text>
             </View>
-            <View className='group-fin-cell'>
-              <Text className='group-fin-k'>自由现金流</Text>
-              <Text className='group-fin-v navy'>{fmtCompact(summary.totalFCF)}</Text>
-            </View>
-            <View className='group-fin-cell'>
-              <Text className='group-fin-k'>毛利率</Text>
-              <Text className='group-fin-v'>{summary.grossMarginPct.toFixed(1)}%</Text>
-            </View>
-            <View className='group-fin-cell'>
-              <Text className='group-fin-k'>净利率</Text>
-              <Text className='group-fin-v'>{summary.netMarginPct.toFixed(1)}%</Text>
-            </View>
-            <View className='group-fin-cell'>
-              <Text className='group-fin-k'>分红率</Text>
-              <Text className='group-fin-v green'>
-                {summary.payoutRatioPct.toFixed(1)}%
-              </Text>
-            </View>
+          </View>
+
+          {/* 集团合并财务指标（TTM 最近 4 个季度口径，悬停/点击 ? 查看计算方式） */}
+          <View className='group-fin-ledger'>
+            {GROUP_METRIC_TIPS.map((m) => {
+              const val = metricValues[m.key];
+              const isOpen = activeTip === m.key;
+              return (
+                <View
+                  className='group-fin-cell'
+                  key={m.key}
+                  // @ts-ignore H5 hover tooltip
+                  onMouseLeave={() => setActiveTip((curr) => (curr === m.key ? null : curr))}
+                >
+                  <View
+                    className='group-fin-k-row'
+                    // @ts-ignore H5 hover tooltip
+                    onMouseEnter={() => setActiveTip(m.key)}
+                    onClick={() => setActiveTip((curr) => (curr === m.key ? null : m.key))}
+                  >
+                    <Text className='group-fin-k'>{m.label}</Text>
+                  </View>
+                  <Text className={`group-fin-v ${val.tone || ''}`}>{val.text}</Text>
+                  {isOpen && (
+                    <View className={`group-fin-tooltip align-${m.align}`}>
+                      <Text className='group-fin-tooltip-title'>{m.label} · TTM</Text>
+                      <Text className='group-fin-tooltip-desc'>{m.formula}</Text>
+                    </View>
+                  )}
+                </View>
+              );
+            })}
           </View>
 
           {/* 旗下实业动态行业分布（按真实行业精准归类） */}
@@ -122,6 +201,7 @@ export const HqView: React.FC = () => {
                 {sectorEntries.map(([sector, count]) => (
                   <View className='group-sector-chip' key={sector}>
                     <Text className='group-sector-name'>{sector}</Text>
+                    <Text className='group-sector-dot'>·</Text>
                     <Text className='group-sector-num'>{count}</Text>
                   </View>
                 ))}
