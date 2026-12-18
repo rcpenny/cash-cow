@@ -145,12 +145,15 @@ export const FactorySheet: React.FC = () => {
     signedTotal2026,
     vaultSpent,
     lifeBills,
+    feedbackSent,
     buyPunchPack,
     addCompany,
     removeCompany,
     getActivePunchInfo,
     stepShares,
     setShares,
+    sendFeedback,
+    resetDemoData,
     setSelectedCharm,
     dispatchToyTrip,
     recallToyWithPostcard,
@@ -891,6 +894,148 @@ export const FactorySheet: React.FC = () => {
             </View>
             <View className='disclaimer-text letter-disclaimer'>
               免责声明：数据均来自上市公司公开披露财报，本工具仅用于个人资产记录与可视化展示，与所涉上市公司无任何官方关联或合作。
+            </View>
+          </View>
+        </>
+      );
+    }
+
+    // 2B. 关于 CASH COW · 运营基金
+    if (openSheetId === '__about_fund__') {
+      return (
+        <>
+          <View className='sheet-header'>
+            <View>
+              <View className='replay-kicker'>TRANSPARENCY · 透明公示</View>
+              <View className='sheet-title' style={{ marginTop: '2px' }}>
+                CASH COW 运营基金
+              </View>
+            </View>
+            <View className='sheet-close-btn' onClick={closeSheet}>
+              ✕
+            </View>
+          </View>
+
+          <View className='hq-card' style={{ boxShadow: 'none', marginBottom: '12px' }}>
+            <View className='hq-section-title'>
+              <Text className='hq-h3'>用高股息股息养活这个 App</Text>
+              <Text className='hq-tag'>筹备中</Text>
+            </View>
+            <View className='hq-fund-desc'>
+              我们不想靠广告或卖会员焦虑赚钱。未来所有 20 孔打孔卡的用户支持，扣除必要成本后将汇入「CASH COW 运营基金」，专门买入高股息公司，靠永续股息覆盖服务器、财报数据与日常维护。
+            </View>
+            <View className='hq-fund-metrics'>
+              <View className='hq-metric-box'>
+                <Text className='hq-metric-small'>目标年化股息率</Text>
+                <Text className='hq-metric-strong'>约 5%</Text>
+              </View>
+              <View className='hq-metric-box'>
+                <Text className='hq-metric-small'>当前基金状态</Text>
+                <Text className='hq-metric-strong'>Taro 双端版</Text>
+              </View>
+            </View>
+            <View className='hq-fund-progress'>
+              <View className='hq-fund-progress-meta'>
+                <Text>年度维护成本覆盖进度</Text>
+                <Text className='bold'>正式上线后实时公示</Text>
+              </View>
+              <View className='hq-progress-track'>
+                <View className='hq-progress-fill' style={{ width: '18%' }} />
+              </View>
+            </View>
+          </View>
+        </>
+      );
+    }
+
+    // 2C. 数据口径与合规声明
+    if (openSheetId === '__about_compliance__') {
+      return (
+        <>
+          <View className='sheet-header'>
+            <View>
+              <View className='replay-kicker'>METHODOLOGY & COMPLIANCE</View>
+              <View className='sheet-title' style={{ marginTop: '2px' }}>
+                数据口径与合规声明
+              </View>
+            </View>
+            <View className='sheet-close-btn' onClick={closeSheet}>
+              ✕
+            </View>
+          </View>
+
+          <View className='hq-card' style={{ boxShadow: 'none', marginBottom: '12px' }}>
+            <View className='hq-section-title'>
+              <Text className='hq-h3'>穿透计算口径</Text>
+            </View>
+            <View className='hq-fund-desc'>
+              集团总账中的营业收入、净利润、自由现金流与分红，均按「你的持股数 ÷ 上市公司最新总股本」严格等比例穿透汇总；毛利率、净利率与分红率为合并后的加权综合比率。
+            </View>
+            <View className='hq-compliance-list' style={{ marginTop: '12px' }}>
+              <View className='hq-compliance-item'>
+                <Text className='hq-check-dot'>✓</Text>
+                <Text>
+                  <Text className='bold'>不荐股、不提供投顾服务</Text>：不预测涨跌，不做任何买卖建议。
+                </Text>
+              </View>
+              <View className='hq-compliance-item'>
+                <Text className='hq-check-dot'>✓</Text>
+                <Text>
+                  <Text className='bold'>不碰交易与资金</Text>：仅由用户手动记录持股，不接入券商账户。
+                </Text>
+              </View>
+              <View className='hq-compliance-item'>
+                <Text className='hq-check-dot'>✓</Text>
+                <Text>
+                  <Text className='bold'>公开财报数据</Text>
+                  ：所有经营与分红数据均来自上市公司公开披露年报，与所涉公司无任何官方关联。
+                </Text>
+              </View>
+            </View>
+          </View>
+        </>
+      );
+    }
+
+    // 2D. 开发者说 · 许愿公司与重置演示
+    if (openSheetId === '__about_feedback__') {
+      return (
+        <>
+          <View className='sheet-header'>
+            <View>
+              <View className='replay-kicker'>DEVELOPER NOTE & FEEDBACK</View>
+              <View className='sheet-title' style={{ marginTop: '2px' }}>
+                开发者说与反馈
+              </View>
+            </View>
+            <View className='sheet-close-btn' onClick={closeSheet}>
+              ✕
+            </View>
+          </View>
+
+          <View className='hq-card' style={{ boxShadow: 'none', marginBottom: '12px' }}>
+            <View className='hq-fund-desc' style={{ marginBottom: '14px' }}>
+              做 CASH COW 的初衷很简单：买股票就是买公司。希望当你打开它时，看到的不是令人焦虑的红绿分时图，而是名下踏实运转的酒厂、银行、水电站和工厂，以及它们每年稳稳带回来的真金白银。
+            </View>
+
+            <View className='hq-feedback-btn' onClick={sendFeedback}>
+              <Text>意见反馈 / 许愿想收录的公司</Text>
+              <Text>›</Text>
+            </View>
+            {feedbackSent && (
+              <View className='hq-toast'>
+                已收到你的反馈入口点击！正式版小程序将接入微信客服与公司许愿表单。
+              </View>
+            )}
+
+            <View
+              className='hq-reset-btn'
+              onClick={() => {
+                resetDemoData();
+                closeSheet();
+              }}
+            >
+              重置本地演示数据（恢复 4 家示范公司）
             </View>
           </View>
         </>

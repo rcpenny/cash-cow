@@ -7,6 +7,28 @@ export const fmtExact = (v: number): string =>
 export const fmtWan = (v: number): string =>
   v >= 10000 ? `¥${(v / 10000).toFixed(1)}万` : fmtExact(v);
 
+/**
+ * 紧凑金额格式（适配卡片网格，避免大额数字撑破布局）：
+ * - < 10 万：精确整数（如 ¥82,320）
+ * - 10 万 ~ 1 亿：以“万”为单位（< 1000 万保留 1 位小数，如 ¥55.8万；≥ 1000 万取整，如 ¥1,250万）
+ * - ≥ 1 亿：以“亿”为单位（保留 2 位小数，如 ¥1.25亿）
+ */
+export const fmtCompact = (v: number): string => {
+  const abs = Math.abs(v);
+  const sign = v < 0 ? '-' : '';
+  if (abs >= 1e8) {
+    return `${sign}¥${(abs / 1e8).toFixed(2)}亿`;
+  }
+  if (abs >= 1e5) {
+    const wan = abs / 1e4;
+    if (wan >= 1000) {
+      return `${sign}¥${Math.round(wan).toLocaleString('zh-CN')}万`;
+    }
+    return `${sign}¥${wan.toFixed(1)}万`;
+  }
+  return fmtExact(v);
+};
+
 export function computeCompanyWithShares(id: CompanyId, shares: number): ComputedCompany {
   const c = COMPANIES[id];
   const ratio = shares / c.totalShares;

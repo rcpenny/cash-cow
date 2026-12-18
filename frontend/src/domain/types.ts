@@ -139,7 +139,10 @@ export type SheetTarget =
   | '__annual_letter_2026__'
   | '__annual_letter_2025__'
   | '__postcard_mailbox__'
-  | '__omaha_vault__';
+  | '__omaha_vault__'
+  | '__about_fund__'
+  | '__about_compliance__'
+  | '__about_feedback__';
 
 export interface PunchRecord {
   companyId: CompanyId;

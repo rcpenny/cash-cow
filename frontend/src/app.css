@@ -4770,3 +4770,171 @@ body {
 .group-fin-v.warn {
   color: var(--brand-red);
 }
+
+.hq-dividend-hero {
+  margin: 10px 0 4px;
+}
+
+.group-sectors-box {
+  padding-top: 12px;
+  border-top: 1px dashed rgba(24, 24, 27, 0.14);
+}
+
+.group-sectors-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.group-sectors-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.group-sectors-count {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.group-sectors-empty {
+  font-size: 11.5px;
+  color: var(--ink-tertiary);
+}
+
+.group-sectors-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.group-sector-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--canvas);
+  border: 1.2px solid rgba(24, 24, 27, 0.16);
+}
+
+.group-sector-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.group-sector-num {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--brand-navy);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 控股陪伴天数条 */
+.hq-companion-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f5efe0;
+  border: 1px solid rgba(27, 75, 132, 0.16);
+}
+
+.hq-companion-dot {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.hq-companion-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.hq-companion-days {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+/* BRK 官网风极简页脚（App 元信息轻量收口） */
+.hq-meta-footer {
+  margin-top: 6px;
+  padding: 4px 2px 0;
+}
+
+.hq-meta-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-tertiary);
+  margin: 0 0 6px 6px;
+}
+
+.hq-meta-list {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(24, 24, 27, 0.12);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.hq-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  cursor: pointer;
+}
+
+.hq-meta-row + .hq-meta-row {
+  border-top: 1px solid rgba(24, 24, 27, 0.08);
+}
+
+.hq-meta-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hq-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hq-meta-sub {
+  font-size: 11px;
+  color: var(--ink-tertiary);
+}
+
+.hq-meta-arrow {
+  font-size: 15px;
+  color: var(--ink-tertiary);
+  line-height: 1;
+}
+
+.punch-fund-link {
+  text-align: center;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand-navy);
+  cursor: pointer;
+  opacity: 0.85;
+}

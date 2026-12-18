@@ -4,6 +4,21 @@
 
 ---
 
+## 2026-12-18
+
+**Commit**：`refactor: polish HQ Group Summary (compact 万/亿, dynamic sectors, holding days) & BRK-style About footer sheets`
+
+- **「总部 → 集团总账」精细化打磨（`HqView.tsx`、`calculator.ts`、`app.css`）**：
+  - 新增 `fmtCompact` 紧凑金额格式化：`营业收入`、`净利润`、`自由现金流` 超过 10 万自动换算为「万 / 亿」（如 `¥59.5万`），防止大额组合在三列网格溢出；
+  - 去掉「集团总账」顶部冗余的现金奶牛 icon，新增 `🌳 控股经营第 X 天 · 时间站在你这边` 长期主义陪伴锚点；
+  - 移除写死的「旗下酒厂 / 旗下银行 / 其他实业」，改为按每家公司真实所属行业动态聚合的「旗下实业构成」标签（精准适配任意持仓数量与行业）。
+- **「总部」元信息解耦 + BRK 官网风极简页脚（`HqView.tsx`、`FactorySheet.tsx`、`PunchCardBanner.tsx`）**：
+  - 将「CASH COW 运营基金」「数据口径与合规声明」「开发者说 · 许愿公司与重置」从总部厚重大卡抽离为底部极简 3 行 `ABOUT CASH COW` 入口，点击分别弹出对应半屏 Sheet，让「总部」100% 聚焦用户个人控股集团（`集团总账` + `历年实业来信`）；
+  - 在「20 孔投资打孔卡」买卡槽按钮下方联动挂载 `支持资金将透明汇入 CASH COW 运营基金 ›` 轻量入口。
+- **文档更新（`product-design.md`）**：补充「动态页『时间线 / 分红日历』切换 + 待到账预告条」至 Pending List，并移除过时的「附录：种子持仓」表格。
+
+---
+
 ## 2026-12-15（续）
 
 **Commit**：`feat: add custom pop-art company icons on 20-slot Punch Card & unify X/20 punch count`
