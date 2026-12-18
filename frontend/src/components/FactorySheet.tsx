@@ -831,7 +831,7 @@ export const FactorySheet: React.FC = () => {
               <Text className='hq-h3'>用好公司的分红，养活这头小奶牛</Text>
             </View>
             <View className='hq-fund-desc'>
-              做 CASH COW 的初衷很简单：买股票就是买公司。把吵闹的“市场先生”关在门外，只看名下酒厂、银行、电站和牧场的真实产出与落袋现金，好公司才拿得住、睡得香。
+              做 CASH COW 的初衷很简单：买股票就是买公司。把吵闹的“市场先生”关在门外，只看名下实业的真实产出与落袋现金，好公司才拿得住、睡得香。
             </View>
             <View className='hq-fund-desc' style={{ marginBottom: 0 }}>
               我们不塞广告，也不按月收“房租”。App 的收入会持续买入优质现金牛公司，把收入变成源源不断的分红——交服务器和 AI Token 成本，顺便给开发者发点“分红咖啡钱”，让小奶牛长久陪你走下去。
