@@ -2,7 +2,7 @@
 
 > 本文档是 CASH COW 核心仪式感与商业化闭环功能——**「巴菲特 20 孔打孔卡（20-Hole Punch Card）」**的完整产品设计（Product & UX）与全栈技术方案（Architecture, MySQL 8.0 DDL, REST API Contract & Frontend Integration）。
 >
-> 关联文档：[产品清单](../product-design.md) · [技术架构](../tech-design.md) · [视觉与交互规范](../ux-design.md) · [合规边界](../legal.md) · [下一步蓝图](../whats-next.md)
+> 关联文档：[产品清单](./product-design.md) · [技术架构](./tech-design.md) · [视觉与交互规范](./ux-design.md) · [合规边界](./legal.md) · [下一步蓝图](./whats-next.md)
 
 ---
 
@@ -119,7 +119,7 @@ flowchart TD
 
 ### 1.3 20 孔打孔卡视觉态与交互规范
 
-> **设计规范单一真相源**：完整的五色品牌色板、三层中英双语字体体系（`Noto Serif SC` / `SF Pro + PingFang SC` / `SF Mono tabular-nums`）、Apple 级实体档案票券质感与定制 SVG 孔位/锁具工艺，均统一沉淀在 [**`ux-design.md`**](../ux-design.md) 中维护；本节仅约定 5 种孔位业务状态与交互映射：
+> **设计规范单一真相源**：完整的五色品牌色板、三层中英双语字体体系（`Noto Serif SC` / `SF Pro + PingFang SC` / `SF Mono tabular-nums`）、Apple 级实体档案票券质感与定制 SVG 孔位/锁具工艺，均统一沉淀在 [**`ux-design.md`**](./ux-design.md) 中维护；本节仅约定 5 种孔位业务状态与交互映射：
 
 | 孔位视觉态 | 条件 | 视觉样式 | 点击交互 |
 | --- | --- | --- | --- |
@@ -133,7 +133,7 @@ flowchart TD
 
 ### 1.4 合规边界与审核自检
 
-严格对齐 [legal.md](../legal.md)：
+严格对齐 [legal.md](./legal.md)：
 1. **工具属性定位**：所有买断文案限定为「**个人持仓记录卡槽 / 数字化收藏展柜扩容**」，绝不表述为「荐股会员」「内参权限」或「收益增强服务」。
 2. **明确非投资建议**：冷启动页与买入理由时间胶囊底部保留轻量提示——「买入理由仅作个人投资日记留存，不构成任何投资建议」。
 3. **一次性买断透明定价**：清晰标注「¥20 一次性买断 4 个卡槽，无自动续费」，且严格遵守微信小程序虚拟支付合规规范（iOS 端若触发虚拟支付限制，上线前按微信平台最新规范做对应渠道/引导适配，本文档支付接口层已做 `wxpay` 抽象隔离）。
@@ -153,7 +153,7 @@ flowchart TD
    - **安全不变量**：`PUT /api/v1/state` 在服务端**必须忽略客户端传入的 `purchasedBatches` 与 `punchHistory`**，并拒绝通过 `PUT /api/v1/state` 凭空增删 `order` 中的公司集合（仅允许对当前已在柜的 `order` 做重排）。任何持仓增删、股数变更、卡槽购买必须走下方专属 REST 接口。
 3. **存储双轨兼容**：
    - 本地开发继续支持 `LocalJSONStore`（`backend/internal/store/local_json.go`），通过 `sync.Mutex` 保证单用户读写原子性；
-   - 生产上云无缝切至 MySQL 8.0（InnoDB 事务 + `SELECT ... FOR UPDATE` 行锁），严格遵守 [tech-design.md](../tech-design.md) 全 `DECIMAL` 精度红线。
+   - 生产上云无缝切至 MySQL 8.0（InnoDB 事务 + `SELECT ... FOR UPDATE` 行锁），严格遵守 [tech-design.md](./tech-design.md) 全 `DECIMAL` 精度红线。
 
 ---
 
@@ -182,10 +182,10 @@ stateDiagram-v2
 
 ### 2.3 MySQL 8.0 数据表设计（`001_init.sql`）
 
-用户层当前聚焦最精简的核心 3 张表——**用户表（`users`）**、**持仓表（`user_holdings`）** 与 **打孔表（`punch_history`）**，直接定义在 [`backend/migrations/001_init.sql`](../backend/migrations/001_init.sql) 中（严格遵循全 `DECIMAL` 精度红线；支付订单表与审计流水表待后续接入真实微信支付上线阶段再按需引入）：
+用户层当前聚焦最精简的核心 3 张表——**用户表（`users`）**、**持仓表（`user_holdings`）** 与 **打孔表（`punch_history`）**，直接定义在 [`backend/sql/`](../backend/sql/)（`004_users.sql`、`005_user_holdings.sql`、`007_punch_history.sql`） 中（严格遵循全 `DECIMAL` 精度红线；支付订单表与审计流水表待后续接入真实微信支付上线阶段再按需引入）：
 
 ```sql
--- CASH COW · MySQL 8.0 用户层核心 3 表（节选自 backend/migrations/001_init.sql）
+-- CASH COW · MySQL 8.0 用户层核心 3 表（节选自 backend/sql/）
 
 -- 3. 用户层：用户表（基础信息与 20 孔打孔卡额度）
 CREATE TABLE IF NOT EXISTS users (
