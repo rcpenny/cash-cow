@@ -16,6 +16,7 @@ const (
 	MaxActiveSlots  = 20
 	FreePunchSlots  = 4
 	PackPunchSize   = 4
+	MinPunchShares  = 100
 	UndoGracePeriod = 10 * time.Minute
 )
 
@@ -119,12 +120,16 @@ func (a *API) PunchCompany(w http.ResponseWriter, r *http.Request) {
 	}
 
 	shares := req.Shares
-	if shares <= 0 {
-		if st.Holdings[req.CompanyID] > 0 {
+	if shares == 0 {
+		if st.Holdings[req.CompanyID] >= MinPunchShares {
 			shares = st.Holdings[req.CompanyID]
 		} else {
 			shares = meta.DemoAddShares
 		}
+	}
+	if shares < MinPunchShares {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "持股数至少为 100 股（1 手起）"})
+		return
 	}
 
 	now := time.Now()
@@ -232,8 +237,8 @@ func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Shares int64 `json:"shares"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Shares <= 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "shares must be > 0"})
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Shares < MinPunchShares {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "持股数至少为 100 股（1 手起）"})
 		return
 	}
 

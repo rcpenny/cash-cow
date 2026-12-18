@@ -72,6 +72,15 @@ func TestPunchCardLifecycle(t *testing.T) {
 		t.Fatalf("buy-pack failed: code=%d batches=%d", rec.Code, st.PurchasedBatches)
 	}
 
+	// 2B. Shares < 100 returns 400 (100-share minimum validation)
+	rec, _ = doReq(t, h, http.MethodPost, "/api/v1/holdings/punch", map[string]any{
+		"companyId": "yili",
+		"shares":    50,
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 when shares < 100, got %d", rec.Code)
+	}
+
 	// 3. Punch Yili with shares & reason -> succeeds, records punchedAt & reason
 	rec, st = doReq(t, h, http.MethodPost, "/api/v1/holdings/punch", map[string]any{
 		"companyId": "yili",

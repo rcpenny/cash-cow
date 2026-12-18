@@ -95,6 +95,8 @@ export const MAX_ACTIVE_SLOTS = 20;
 export const FREE_PUNCH_SLOTS = 4;
 export const PACK_PUNCH_SIZE = 4;
 export const PACK_PRICE_CNY = 20;
+export const MIN_PUNCH_SHARES = 100;
+export const UNBOX_REGRET_MS = 10 * 1000;
 export const UNDO_GRACE_MS = 10 * 60 * 1000;
 
 export interface ActivePunchInfo {
@@ -480,7 +482,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     unboxTimerRef.current = setTimeout(() => {
       setUnboxPhase('revealed');
       triggerHaptic('heavy');
-    }, 760);
+    }, UNBOX_REGRET_MS);
   }, []);
 
   const revealUnboxNow = useCallback(() => {
@@ -530,9 +532,14 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     async (id: CompanyId, opts?: { shares?: number; reason?: string }): Promise<boolean> => {
       const c = COMPANIES[id];
       const targetShares =
-        opts?.shares && opts.shares > 0
+        opts?.shares !== undefined
           ? Math.round(opts.shares)
           : holdings[id] || c.demoAddShares || c.defaultShares || c.stepShares;
+
+      if (targetShares < MIN_PUNCH_SHARES) {
+        setCatalogCapWarning(`持股数至少为 ${MIN_PUNCH_SHARES} 股（1 手起）。`);
+        return false;
+      }
 
       if (backendStatus === 'online') {
         setPunchBusy(true);
@@ -632,6 +639,11 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           });
           applyRemoteState(remote);
           setCatalogCapWarning(null);
+          if (wantUndo && unboxId === id) {
+            if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
+            setUnboxId(null);
+            setUnboxPhase('idle');
+          }
           triggerHaptic('medium');
           return true;
         } catch (err) {
@@ -681,17 +693,22 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return next;
       });
       setCatalogCapWarning(null);
+      if (wantUndo && unboxId === id) {
+        if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
+        setUnboxId(null);
+        setUnboxPhase('idle');
+      }
       triggerHaptic('medium');
       return true;
     },
-    [backendStatus, applyRemoteState, getActivePunchInfo]
+    [backendStatus, applyRemoteState, getActivePunchInfo, unboxId]
   );
 
   const stepShares = useCallback(
     (id: CompanyId, delta: number) => {
       const c = COMPANIES[id];
       const current = holdings[id] || c.stepShares;
-      const nextVal = Math.max(c.stepShares, current + delta * c.stepShares);
+      const nextVal = Math.max(Math.max(MIN_PUNCH_SHARES, c.stepShares), current + delta * c.stepShares);
       setHoldings((prev) => ({ ...prev, [id]: nextVal }));
       if (backendStatus === 'online') {
         apiRequest<PersistedGroupData>({

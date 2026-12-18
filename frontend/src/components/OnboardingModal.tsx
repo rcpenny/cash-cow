@@ -3,7 +3,7 @@ import { View, Text, Input } from '@tarojs/components';
 import { ALL_CATALOG_IDS, COMPANIES } from '@/domain/catalog';
 import { computeCompanyWithShares, fmtExact } from '@/domain/calculator';
 import type { CompanyId } from '@/domain/types';
-import { useGroupStore } from '@/store/GroupContext';
+import { MIN_PUNCH_SHARES, useGroupStore } from '@/store/GroupContext';
 import { PuncherIcon } from './PuncherIcon';
 import { ToyFigure } from './ToyFigure';
 
@@ -36,7 +36,8 @@ export const OnboardingModal: React.FC = () => {
   if (!showOnboarding) return null;
 
   const stepCurrentShares = (delta: number) => {
-    const next = Math.max(selectedCompany.stepShares, currentShares + delta * selectedCompany.stepShares);
+    const minShares = Math.max(MIN_PUNCH_SHARES, selectedCompany.stepShares);
+    const next = Math.max(minShares, currentShares + delta * selectedCompany.stepShares);
     setSharesMap((prev) => ({ ...prev, [selectedId]: next }));
   };
 

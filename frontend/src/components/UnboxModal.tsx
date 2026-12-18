@@ -1,15 +1,42 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text } from '@tarojs/components';
 import { computeCompanyWithShares, fmtExact } from '@/domain/calculator';
-import { useGroupStore } from '@/store/GroupContext';
+import { UNBOX_REGRET_MS, useGroupStore } from '@/store/GroupContext';
 import { ToyFigure } from './ToyFigure';
 
 export const UnboxModal: React.FC = () => {
-  const { unboxId, unboxPhase, holdings, revealUnboxNow, finishUnbox } = useGroupStore();
+  const {
+    unboxId,
+    unboxPhase,
+    holdings,
+    punchBusy,
+    revealUnboxNow,
+    finishUnbox,
+    removeCompany,
+  } = useGroupStore();
+
+  const [remainMs, setRemainMs] = useState<number>(UNBOX_REGRET_MS);
+
+  useEffect(() => {
+    if (!unboxId || unboxPhase !== 'shaking') {
+      setRemainMs(0);
+      return;
+    }
+    const start = Date.now();
+    setRemainMs(UNBOX_REGRET_MS);
+    const timer = setInterval(() => {
+      const left = Math.max(0, UNBOX_REGRET_MS - (Date.now() - start));
+      setRemainMs(left);
+      if (left <= 0) clearInterval(timer);
+    }, 100);
+    return () => clearInterval(timer);
+  }, [unboxId, unboxPhase]);
 
   if (!unboxId || unboxPhase === 'idle') return null;
 
   const c = computeCompanyWithShares(unboxId, holdings[unboxId] || 0);
+  const pct = Math.max(0, Math.min(100, (remainMs / UNBOX_REGRET_MS) * 100));
+  const secLabel = `${(remainMs / 1000).toFixed(1)}s`;
 
   return (
     <View
@@ -22,8 +49,8 @@ export const UnboxModal: React.FC = () => {
     >
       <View className='unbox-stage'>
         {unboxPhase === 'shaking' ? (
-          <View className='unbox-card shaking' onClick={revealUnboxNow}>
-            <View className='unbox-kicker'>CASH COW BLIND BOX</View>
+          <View className='unbox-card shaking'>
+            <View className='unbox-kicker'>CASH COW BLIND BOX · 10S 冷静期</View>
             <View className='unbox-box-wrap'>
               <View className='unbox-box'>
                 <View className='unbox-box-lid' />
@@ -32,8 +59,26 @@ export const UnboxModal: React.FC = () => {
                 </View>
               </View>
             </View>
-            <View className='unbox-title'>正在拆开新实业盲盒…</View>
-            <View className='unbox-sub'>轻点盒身立即揭晓</View>
+            <View className='unbox-title'>{c.name} · 盲盒封存中</View>
+            <View className='unbox-sub'>
+              落印倒计时 {secLabel} · 倒计时结束自动揭晓公仔
+            </View>
+            <View className='unbox-regret-track'>
+              <View className='unbox-regret-fill' style={{ width: `${pct}%` }} />
+            </View>
+            <View className='unbox-regret-actions'>
+              <View
+                className={`unbox-regret-undo ${punchBusy ? 'disabled' : ''}`}
+                onClick={() => {
+                  if (!punchBusy) void removeCompany(unboxId, { undo: true });
+                }}
+              >
+                {punchBusy ? '撤回中…' : `↩️ 反悔撤回 (${secLabel})`}
+              </View>
+              <View className='unbox-regret-skip' onClick={revealUnboxNow}>
+                立刻拆箱 ›
+              </View>
+            </View>
           </View>
         ) : (
           <View className='unbox-card revealed'>
@@ -42,7 +87,7 @@ export const UnboxModal: React.FC = () => {
                 <View className='confetti-piece' key={i} />
               ))}
             </View>
-            <View className='unbox-badge'>NEW SUBSIDIARY · 入柜成功</View>
+            <View className='unbox-badge'>NEW SUBSIDIARY · 已落印入柜</View>
             <View className='unbox-toy-hero'>
               <ToyFigure id={c.id} showFx={false} />
             </View>

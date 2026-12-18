@@ -4938,3 +4938,53 @@ body {
   cursor: pointer;
   opacity: 0.85;
 }
+
+/* 10 秒盲盒封存冷静期进度条与反悔撤回 */
+.unbox-regret-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.1);
+  overflow: hidden;
+  margin: 12px 0 12px;
+}
+
+.unbox-regret-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-navy) 0%, var(--brand-red) 100%);
+  transition: width 0.1s linear;
+}
+
+.unbox-regret-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.unbox-regret-undo {
+  flex: 1;
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--green);
+  background: var(--green-soft);
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.unbox-regret-skip {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.4px solid rgba(24, 24, 27, 0.18);
+  background: #ffffff;
+  color: var(--brand-navy);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
