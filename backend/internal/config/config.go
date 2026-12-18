@@ -3,11 +3,10 @@ package config
 import "os"
 
 type Config struct {
-	Port         string
-	DataDir      string
-	DevOpenID    string
-	AllowDevAuth bool
-	AllowMockPay bool
+	Port          string
+	DataDir       string
+	DevOpenID     string
+	AllowDevAuth  bool
 }
 
 func Load() Config {
@@ -23,19 +22,11 @@ func Load() Config {
 	if devOpenID == "" {
 		devOpenID = "dev-openid-local"
 	}
-	isProd := os.Getenv("ENV") == "production"
-	allowDev := !isProd
-
-	allowMockPay := !isProd
-	if v := os.Getenv("ALLOW_MOCK_PAY"); v != "" && !isProd {
-		allowMockPay = v == "true" || v == "1"
-	}
-
+	allowDev := os.Getenv("ENV") != "production"
 	return Config{
 		Port:         port,
 		DataDir:      dataDir,
 		DevOpenID:    devOpenID,
 		AllowDevAuth: allowDev,
-		AllowMockPay: allowMockPay,
 	}
 }

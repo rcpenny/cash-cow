@@ -4,6 +4,49 @@
 
 ---
 
+## 2026-12-18
+
+**Commit**：`refactor: polish HQ Group Summary (compact 万/亿, dynamic sectors, holding days) & BRK-style About footer sheets`
+
+- **「总部 → 集团总账」精细化打磨（`HqView.tsx`、`calculator.ts`、`app.css`）**：
+  - 新增 `fmtCompact` 紧凑金额格式化：`营业收入`、`净利润`、`自由现金流` 超过 10 万自动换算为「万 / 亿」（如 `¥59.5万`），防止大额组合在三列网格溢出；
+  - 去掉「集团总账」顶部冗余的现金奶牛 icon，新增 `🌳 控股经营第 X 天 · 时间站在你这边` 长期主义陪伴锚点；
+  - 移除写死的「旗下酒厂 / 旗下银行 / 其他实业」，改为按每家公司真实所属行业动态聚合的「旗下实业构成」标签（精准适配任意持仓数量与行业）。
+- **「总部」元信息解耦 + BRK 官网风极简页脚（`HqView.tsx`、`FactorySheet.tsx`、`PunchCardBanner.tsx`）**：
+  - 将「CASH COW 运营基金」「数据口径与合规声明」「开发者说 · 许愿公司与重置」从总部厚重大卡抽离为底部极简 3 行 `ABOUT CASH COW` 入口，点击分别弹出对应半屏 Sheet，让「总部」100% 聚焦用户个人控股集团（`集团总账` + `历年实业来信`）；
+  - 在「20 孔投资打孔卡」买卡槽按钮下方联动挂载 `支持资金将透明汇入 CASH COW 运营基金 ›` 轻量入口。
+- **文档更新（`product-design.md`）**：补充「动态页『时间线 / 分红日历』切换 + 待到账预告条」至 Pending List，并移除过时的「附录：种子持仓」表格。
+
+---
+
+## 2026-12-15（续）
+
+**Commit**：`feat: add custom pop-art company icons on 20-slot Punch Card & unify X/20 punch count`
+
+- **20 孔打孔卡公司专属复古波普图标（`frontend/src/components/PunchCompanyIcon.tsx`）**：
+  - 参照打孔机粗墨黑描边 + 透明无外框风格，为 4 家核心公司绘制专属打孔图标（飞天茅台瓷瓶、五粮液普五多棱水晶瓶、招行风格古典银行金库、美的空调外机），并顺手补齐名录其余 4 家公司同风格图标（水电大坝、运煤专列、数字云、草原鲜奶瓶）；已移出孔位自动置灰半透明保留印记。
+- **全站统一 `已打 X / 20 孔` 口径（`PunchCardBanner.tsx`、`CabinetGrid.tsx`、`FactorySheet.tsx`）**：
+  - 将 `已打 4 / 4 孔` 统一修正为 `已打 4 / 20 孔`（并单独标注 `已解锁 4/20 · 可打 0 孔`），贴合巴菲特 20 孔打孔卡心智。
+
+---
+
+## 2026-12-15
+
+**Commit**：`feat: server-side 20-slot Punch Card lifecycle, collapsible Puncher banner, HQ Group Summary & 3-tab streamline`
+
+- **「巴菲特 20 孔打孔卡」真服务端校验 + 全生命周期闭环（Step 1 完成）**：
+  - **Go 后端事务接口（`backend/`）**：新增/升级 `POST /api/v1/holdings/punch`（校验 20 槽上限与剩余孔数，记录 `punchedAt` 时间戳与 `reason` 买入理由时间胶囊）、`DELETE /api/v1/holdings/{companyId}`（支持 10 分钟内 `?undo=true` 手滑撤销并退还该孔，超时返回 `409`，常规移出永久留孔不返还）、`PATCH /api/v1/holdings/{companyId}/shares`（仅改股数不耗孔）、`POST /api/v1/dev/onboarding-empty`（0 持仓冷启动体验），并补充 `api_test.go` 全生命周期单测；
+  - **前端接入与 UX 闭环（`frontend/`）**：`addCompany` / `removeCompany` / `buyPunchPack` / `stepShares` 直连 Go 后端事务接口（离线优雅回退）；公司名录新增「买入理由时间胶囊」录入、「删旧二次确认面板（回顾时间胶囊 + 10 分钟内误触撤销按钮）」；新增 `OnboardingModal.tsx`「0 持仓首次打下第 1 孔」复古牛皮纸引导弹窗。
+- **「实业」页置顶可折叠 20 孔打孔卡 + 透明打孔机动效 Icon**：
+  - 新增 `PunchCardBanner.tsx`，将 20 孔打孔卡移至「实业」最顶部并默认收起（展示 20 颗迷你打孔点与 `展开 ▾`），展开后以 **每行 4 个 × 共 5 行** 呈现（每行对应 1 批 4 卡槽），打孔位居中显示完整公司名（如 `贵州茅台`、`招商银行`）；
+  - 新增 `PuncherIcon.tsx` 透明无外框的复古波普风「打孔机动效 Icon」（波普红压柄 + 钴蓝底座 + 咔哒压合与纸屑掉落动效，含小程序端轻量 CSS 等价实现）。
+- **「总部」升级为「集团总账」+ 精简 3-Tab 结构**：
+  - 将原首页「今年落袋」移至「总部」置顶并升级为 **`HOLDING GROUP SUMMARY · 集团总账`**，为 8 家严选公司补齐毛利率（`grossMargin`）与自由现金流（`freeCashFlow`），按持股比例实时穿透汇总 `营业收入`、`净利润`、`自由现金流`、`毛利率`、`净利率`、`分红率`；
+  - 移除「总部」冗余的「公司名录与持股记录」卡片，并彻底移除底栏「版图」Tab 及相关死代码（`AtlasView.tsx`、`ChinaAtlasMap.tsx`、`atlas` 字段与 ~305 行 `.atlas-*` 样式），底栏回归 `实业 · 动态 · 总部` 三栏均分；
+  - 同步将 Step 2（懒计算旅行奶牛引擎 + 公开情报库）记入 `product-design.md` 待开发清单；完成 `go test`、`tsc --noEmit`、`build:h5`、`build:weapp` 与浏览器端到端验证。
+
+---
+
 ## 2026-12-12（续）
 
 **Commit**：`docs: add whats-next.md full-stack blueprint for 20-slot Punch Card & Buffett-perspective Travel-Cow Intel system`

@@ -9,18 +9,11 @@ const DEV_OPENID = 'dev-openid-local';
 
 export class ApiError extends Error {
   status: number;
-  code: string;
-
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, message: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
-    this.code = code;
   }
-}
-
-export function isApiError(err: unknown): err is ApiError {
-  return err instanceof ApiError;
 }
 
 export interface RequestOptions {
@@ -30,28 +23,13 @@ export interface RequestOptions {
   timeoutMs?: number;
 }
 
-function parseErrorBody(status: number, body: unknown): ApiError {
-  if (body && typeof body === 'object') {
-    const obj = body as Record<string, unknown>;
-    const code = typeof obj.code === 'string' && obj.code ? obj.code : `HTTP_${status}`;
-    const message =
-      typeof obj.error === 'string' && obj.error
-        ? obj.error
-        : typeof obj.message === 'string' && obj.message
-          ? obj.message
-          : `HTTP ${status}`;
-    return new ApiError(status, code, message);
-  }
-  return new ApiError(status, `HTTP_${status}`, `HTTP ${status}`);
-}
-
 export async function apiRequest<T>(opts: RequestOptions): Promise<T> {
   const method = opts.method || 'GET';
   const url = `${API_BASE}${opts.path}`;
   const timeout = opts.timeoutMs ?? 2500;
 
   if (process.env.TARO_ENV === 'weapp') {
-    const res = await Taro.request<T>({
+    const res = await Taro.request<T & { error?: string }>({
       url,
       method,
       data: opts.data as any,
@@ -64,7 +42,8 @@ export async function apiRequest<T>(opts: RequestOptions): Promise<T> {
     if (res.statusCode >= 200 && res.statusCode < 300) {
       return res.data;
     }
-    throw parseErrorBody(res.statusCode, res.data);
+    const errMsg = (res.data as any)?.error || `HTTP ${res.statusCode}`;
+    throw new ApiError(res.statusCode, errMsg);
   }
 
   const controller = new AbortController();
@@ -79,19 +58,17 @@ export async function apiRequest<T>(opts: RequestOptions): Promise<T> {
       },
       body: opts.data !== undefined ? JSON.stringify(opts.data) : undefined,
     });
-    const text = await res.text();
-    let parsed: unknown = undefined;
-    if (text) {
-      try {
-        parsed = JSON.parse(text);
-      } catch {
-        parsed = text;
-      }
-    }
     if (!res.ok) {
-      throw parseErrorBody(res.status, parsed);
+      let errMsg = `HTTP ${res.status}`;
+      try {
+        const body = await res.json();
+        if (body?.error) errMsg = body.error;
+      } catch {
+        // ignore JSON parse errors
+      }
+      throw new ApiError(res.status, errMsg);
     }
-    return parsed as T;
+    return (await res.json()) as T;
   } finally {
     clearTimeout(timer);
   }

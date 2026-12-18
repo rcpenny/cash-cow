@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Image } from '@tarojs/components';
-import { COMPANIES } from '@/domain/catalog';
+import { SCENE_META } from '@/domain/catalog';
 import type { CompanyId } from '@/domain/types';
 
 import moutaiToy from '@/assets/toys/moutai-toy.png';
@@ -101,7 +101,7 @@ interface ToyFigureProps {
 
 export const ToyFigure: React.FC<ToyFigureProps> = ({ id, showFx = true }) => {
   const src = TOY_IMAGES[id];
-  const toyName = COMPANIES[id].toyName;
+  const meta = SCENE_META[id];
 
   if (src) {
     return (
@@ -112,7 +112,7 @@ export const ToyFigure: React.FC<ToyFigureProps> = ({ id, showFx = true }) => {
           src={src}
           mode='aspectFit'
           // @ts-ignore H5 img alt & draggable
-          alt={toyName}
+          alt={meta.toyName}
           draggable={false}
         />
         {showFx && renderFxSvg(id)}
