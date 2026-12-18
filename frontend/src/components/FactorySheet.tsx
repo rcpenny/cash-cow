@@ -149,7 +149,6 @@ export const FactorySheet: React.FC = () => {
     stepShares,
     setShares,
     sendFeedback,
-    resetDemoData,
     setSelectedCharm,
     dispatchToyTrip,
     recallToyWithPostcard,
@@ -811,15 +810,15 @@ export const FactorySheet: React.FC = () => {
       );
     }
 
-    // 2B. 关于 CASH COW · 运营基金
+    // 2B. 关于 CASH COW · 运营思路
     if (openSheetId === '__about_fund__') {
       return (
         <>
           <View className='sheet-header'>
             <View>
-              <View className='replay-kicker'>TRANSPARENCY · 透明公示</View>
+              <View className='replay-kicker'>OPERATING STRATEGY</View>
               <View className='sheet-title' style={{ marginTop: '2px' }}>
-                CASH COW 运营基金
+                CASH COW 运营思路
               </View>
             </View>
             <View className='sheet-close-btn' onClick={closeSheet}>
@@ -827,32 +826,15 @@ export const FactorySheet: React.FC = () => {
             </View>
           </View>
 
-          <View className='hq-card' style={{ boxShadow: 'none', marginBottom: '12px' }}>
-            <View className='hq-section-title'>
-              <Text className='hq-h3'>用高股息股息养活这个 App</Text>
-              <Text className='hq-tag'>筹备中</Text>
+          <View className='hq-sheet-body'>
+            <View className='hq-section-title' style={{ marginBottom: '10px' }}>
+              <Text className='hq-h3'>用好公司的分红，养活这头小奶牛</Text>
             </View>
             <View className='hq-fund-desc'>
-              我们不想靠广告或卖会员焦虑赚钱。未来所有 20 孔打孔卡的用户支持，扣除必要成本后将汇入「CASH COW 运营基金」，专门买入高股息公司，靠永续股息覆盖服务器、财报数据与日常维护。
+              做 CASH COW 的初衷很简单：买股票就是买公司。把吵闹的“市场先生”关在门外，只看名下实业的真实产出与落袋现金，好公司才拿得住、睡得香。
             </View>
-            <View className='hq-fund-metrics'>
-              <View className='hq-metric-box'>
-                <Text className='hq-metric-small'>目标年化股息率</Text>
-                <Text className='hq-metric-strong'>约 5%</Text>
-              </View>
-              <View className='hq-metric-box'>
-                <Text className='hq-metric-small'>当前基金状态</Text>
-                <Text className='hq-metric-strong'>Taro 双端版</Text>
-              </View>
-            </View>
-            <View className='hq-fund-progress'>
-              <View className='hq-fund-progress-meta'>
-                <Text>年度维护成本覆盖进度</Text>
-                <Text className='bold'>正式上线后实时公示</Text>
-              </View>
-              <View className='hq-progress-track'>
-                <View className='hq-progress-fill' style={{ width: '18%' }} />
-              </View>
+            <View className='hq-fund-desc' style={{ marginBottom: 0 }}>
+              我们不塞广告，也不按月收“房租”。App 的收入会持续买入优质现金牛公司，把收入变成源源不断的分红——交服务器和 AI Token 成本，顺便给开发者发点“分红咖啡钱”，让小奶牛长久陪你走下去。
             </View>
           </View>
         </>
@@ -865,9 +847,9 @@ export const FactorySheet: React.FC = () => {
         <>
           <View className='sheet-header'>
             <View>
-              <View className='replay-kicker'>METHODOLOGY & COMPLIANCE</View>
+              <View className='replay-kicker'>METHODOLOGY & STOP DOING LIST</View>
               <View className='sheet-title' style={{ marginTop: '2px' }}>
-                数据口径与合规声明
+                计算口径 & 不为清单
               </View>
             </View>
             <View className='sheet-close-btn' onClick={closeSheet}>
@@ -875,32 +857,30 @@ export const FactorySheet: React.FC = () => {
             </View>
           </View>
 
-          <View className='hq-card' style={{ boxShadow: 'none', marginBottom: '12px' }}>
-            <View className='hq-section-title'>
-              <Text className='hq-h3'>穿透计算口径</Text>
-            </View>
+          <View className='hq-sheet-body'>
             <View className='hq-fund-desc'>
-              控股集团概览中的营业收入、净利润与自由现金流，均取上市公司 TTM（最近 4 个季度滚动）公开财报数据，按「你的持股数 ÷ 最新总股本」严格等比例穿透汇总；毛利率、净利率与分红率为合并后的加权综合比率。
+              所有数据取自上市公司公开财报，按「你的持股 ÷ 总股本」等比穿透，外币按最新汇率折成人民币。只做轻松好懂的企业主账本，保留两位小数。
             </View>
-            <View className='hq-compliance-list' style={{ marginTop: '12px' }}>
-              <View className='hq-compliance-item'>
-                <Text className='hq-check-dot'>✓</Text>
-                <Text>
-                  <Text className='bold'>不荐股、不提供投顾服务</Text>：不预测涨跌，不做任何买卖建议。
-                </Text>
-              </View>
-              <View className='hq-compliance-item'>
-                <Text className='hq-check-dot'>✓</Text>
-                <Text>
-                  <Text className='bold'>不碰交易与资金</Text>：仅由用户手动记录持股，不接入券商账户。
-                </Text>
-              </View>
-              <View className='hq-compliance-item'>
-                <Text className='hq-check-dot'>✓</Text>
-                <Text>
-                  <Text className='bold'>公开财报数据</Text>
-                  ：所有经营与分红数据均来自上市公司公开披露年报，与所涉公司无任何官方关联。
-                </Text>
+            <View className='hq-sheet-tint'>
+              <View className='hq-compliance-list' style={{ marginBottom: 0 }}>
+                <View className='hq-compliance-item'>
+                  <Text className='hq-check-dot'>✓</Text>
+                  <Text>
+                    <Text className='bold'>不荐股，不算命</Text>：不预测涨跌，不给买卖建议，买哪家全凭老板自己眼光。
+                  </Text>
+                </View>
+                <View className='hq-compliance-item'>
+                  <Text className='hq-check-dot'>✓</Text>
+                  <Text>
+                    <Text className='bold'>不碰钱，不连券商</Text>：只记你手动填的股数，碰不到你的资金和交易账户。
+                  </Text>
+                </View>
+                <View className='hq-compliance-item'>
+                  <Text className='hq-check-dot'>✓</Text>
+                  <Text>
+                    <Text className='bold'>只用公开财报</Text>：所有经营与分红数据均来自公开披露，与所涉公司无任何官方关联。
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
@@ -908,15 +888,15 @@ export const FactorySheet: React.FC = () => {
       );
     }
 
-    // 2D. 开发者说 · 许愿公司与重置演示
+    // 2D. 给 CASH COW 反馈
     if (openSheetId === '__about_feedback__') {
       return (
         <>
           <View className='sheet-header'>
             <View>
-              <View className='replay-kicker'>DEVELOPER NOTE & FEEDBACK</View>
+              <View className='replay-kicker'>WISHLIST & FEEDBACK</View>
               <View className='sheet-title' style={{ marginTop: '2px' }}>
-                开发者说与反馈
+                给 CASH COW 反馈
               </View>
             </View>
             <View className='sheet-close-btn' onClick={closeSheet}>
@@ -924,30 +904,20 @@ export const FactorySheet: React.FC = () => {
             </View>
           </View>
 
-          <View className='hq-card' style={{ boxShadow: 'none', marginBottom: '12px' }}>
+          <View className='hq-sheet-body'>
             <View className='hq-fund-desc' style={{ marginBottom: '14px' }}>
-              做 CASH COW 的初衷很简单：买股票就是买公司。希望当你打开它时，看到的不是令人焦虑的红绿分时图，而是名下踏实运转的酒厂、银行、水电站和工厂，以及它们每年稳稳带回来的真金白银。
+              想收录哪家现金牛，或者有什么好玩点子？尽管扔过来，开发者喝着咖啡看。
             </View>
 
             <View className='hq-feedback-btn' onClick={sendFeedback}>
-              <Text>意见反馈 / 许愿想收录的公司</Text>
+              <Text>许愿想收录的公司 / 提个建议</Text>
               <Text>›</Text>
             </View>
             {feedbackSent && (
               <View className='hq-toast'>
-                已收到你的反馈入口点击！正式版小程序将接入微信客服与公司许愿表单。
+                收到啦！正式版小程序将接入微信客服与公司许愿表单。
               </View>
             )}
-
-            <View
-              className='hq-reset-btn'
-              onClick={() => {
-                resetDemoData();
-                closeSheet();
-              }}
-            >
-              重置本地演示数据（恢复 4 家示范公司）
-            </View>
           </View>
         </>
       );

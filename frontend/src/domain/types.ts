@@ -153,15 +153,76 @@ export interface PunchRecord {
 }
 
 export interface PersistedGroupData {
-  order: CompanyId[];
+  order?: CompanyId[];
   holdings: Partial<Record<CompanyId, number>>;
-  signedChecks: string[];
-  signedBuybacks: CompanyId[];
-  readEvents: string[];
+  signedChecks?: string[];
+  signedBuybacks?: CompanyId[];
+  readEvents?: string[];
   purchasedBatches?: number;
   punchHistory?: PunchRecord[];
   awayMap?: Partial<Record<CompanyId, { companyId: CompanyId; note: string; departedAt: string; charm?: string }>>;
   postcards?: Array<{ uid: string; templateId: string; receivedAt: string; isNew: boolean; charmUsed?: string }>;
   vaultSpent?: number;
   lifeBills?: Array<{ id: string; title: string; emoji: string; annualAmount: number; paidAmount: number; paidByCompany?: CompanyId }>;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface BackendGroupFinancialSummary {
+  totalRevenueCny: string;
+  totalGrossProfitCny: string;
+  totalNetProfitCny: string;
+  totalOwnerEarningsCny: string;
+  totalDividendCny: string;
+  monthlyDividendCny: string;
+  grossMarginPct: string | null;
+  netMarginPct: string | null;
+  payoutRatioPct: string | null;
+}
+
+export interface BackendSectorBreakdownItem {
+  sector: number;
+  sectorName: string;
+  companyCount: number;
+}
+
+export interface BackendHoldingSummaryItem {
+  companyId: CompanyId;
+  code: string;
+  name: string;
+  alias: string;
+  sector: number;
+  sectorName: string;
+  subSector: number;
+  subSectorName: string;
+  isCashCow: boolean;
+  shares: number;
+  totalShares: number;
+  per100M: string;
+  reportCurrency: string;
+  revenue: string;
+  grossMarginPct: string | null;
+  grossProfit: string | null;
+  netProfit: string;
+  freeCashFlow: string | null;
+  ownerEarnings: string;
+  dividendCurrency: string;
+  dividend: string;
+  revenueCny: string;
+  netProfitCny: string;
+  ownerEarningsCny: string;
+  dividendCny: string;
+  exclusiveSeconds: string;
+  physicalVal: string | null;
+}
+
+export interface HoldingGroupSummaryResponse {
+  baseCurrency: string;
+  companyCount: number;
+  groupStartedAt: string;
+  holdingDays: number;
+  fxRates: Record<string, string>;
+  summary: BackendGroupFinancialSummary;
+  sectorBreakdown: BackendSectorBreakdownItem[];
+  holdings: BackendHoldingSummaryItem[];
 }

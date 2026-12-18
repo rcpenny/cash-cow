@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-18 · 核心表重构、Holdings Summary 接口与总部打磨
+- **DDL 精简定稿**：收口为 4 张核心表（`001_companies`、`002_fx_rates`、`003_users`、`004_user_holdings`），新增 Go `internal/domain/consts` 维护 `Sector` / `SubSector` 编码映射；核心 5 家演示公司（茅台、五粮液、招行、美的、腾讯）按 2025 年报 + 2026 三季报滚算为 `2026Q3` 真实 TTM 数据。
+- **后端简化与 Summary 接口**：移除旧 punch card 等逻辑，新增 `GET /api/v1/holdings/summary`（Go `math/big.Rat` 精确计算单公司原币穿透与集团 CNY 汇总、剔除金融毛利率分母、金融所有者盈余取净利润）并完成前后端联调。
+- **总部 UI 与文案**：三个元信息弹层去黑框对齐无框留白规范，列表统一为 5 字平行标题（`初心与思路` / `口径与底线` / `许愿与反馈`）。
+- **后续规划（已写入 `tech-design.md`）**：
+  - 新增每日 Cron Jobs：定时刷新 `companies` TTM 数据、定时拉取 `fx_rates` 最新汇率；
+  - 待设计并落地 **用户反馈记录表**（承接「许愿与反馈」入口）。
+
 ## 2026-12-18 · 文档合并（基于最新 main）
 - 根目录文档统一移入 `docs/` 并精简，README 精简；补齐 #4–#7 的变更，修正 `backend/sql`、`demo/` 已删除等引用。
 

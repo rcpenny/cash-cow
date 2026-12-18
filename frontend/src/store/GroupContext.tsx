@@ -14,6 +14,7 @@ import type {
   CompanyId,
   ComputedCompany,
   FeedFilter,
+  HoldingGroupSummaryResponse,
   HomeMode,
   PersistedGroupData,
   PunchRecord,
@@ -141,6 +142,7 @@ interface GroupContextValue {
   vaultAvailable: number;
   lifeBills: LifeBill[];
   backendStatus: 'connecting' | 'online' | 'offline';
+  groupSummary: HoldingGroupSummaryResponse | null;
   showOnboarding: boolean;
   punchBusy: boolean;
 
@@ -217,6 +219,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     initial?.lifeBills?.length ? initial.lifeBills : DEFAULT_LIFE_BILLS
   );
   const [backendStatus, setBackendStatus] = useState<'connecting' | 'online' | 'offline'>('connecting');
+  const [groupSummary, setGroupSummary] = useState<HoldingGroupSummaryResponse | null>(null);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [punchBusy, setPunchBusy] = useState(false);
   const hydratedFromBackendRef = useRef(false);
@@ -247,10 +250,21 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [justAddedId, setJustAddedId] = useState<CompanyId | null>(null);
   const unboxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const refreshGroupSummary = useCallback(() => {
+    apiRequest<HoldingGroupSummaryResponse>({ path: '/api/v1/holdings/summary', method: 'GET' })
+      .then((res) => setGroupSummary(res))
+      .catch(() => {});
+  }, []);
+
   const applyRemoteState = useCallback((remote: PersistedGroupData) => {
     skipNextSyncRef.current = true;
     if (remote?.order !== undefined) {
       setOrder(remote.order.filter((id) => id in COMPANIES));
+    } else if (remote?.holdings) {
+      const derivedOrder = (Object.keys(remote.holdings) as CompanyId[]).filter(
+        (id) => id in COMPANIES && (remote.holdings[id] || 0) > 0
+      );
+      setOrder(derivedOrder);
     }
     if (remote?.holdings) {
       setHoldings({ ...buildEmptyHoldings(), ...remote.holdings });
@@ -266,7 +280,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (remote?.lifeBills?.length) setLifeBills(remote.lifeBills);
   }, []);
 
-  // 启动时尝试从本地 Go 后端拉取真实持久化状态（若后端未启动则自动静默回退本地缓存）
+  // 启动时尝试从本地 Go 后端拉取真实持久化状态与集团汇总（若后端未启动则自动静默回退本地缓存）
   useEffect(() => {
     let cancelled = false;
     apiRequest<PersistedGroupData>({ path: '/api/v1/bootstrap', method: 'GET' })
@@ -275,6 +289,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         applyRemoteState(remote);
         hydratedFromBackendRef.current = true;
         setBackendStatus('online');
+        refreshGroupSummary();
       })
       .catch(() => {
         if (!cancelled) setBackendStatus('offline');
@@ -282,7 +297,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       cancelled = true;
     };
-  }, [applyRemoteState]);
+  }, [applyRemoteState, refreshGroupSummary]);
 
   // 自动持久化核心持仓、签收、打孔卡、明信片与金库状态（本地缓存 + Go 后端实时同步）
   useEffect(() => {
@@ -312,8 +327,10 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         apiRequest<PersistedGroupData>({
           path: '/api/v1/state',
           method: 'PUT',
-          data: payload,
-        }).catch(() => {});
+          data: { holdings },
+        })
+          .then(() => refreshGroupSummary())
+          .catch(() => {});
       }, 180);
     }
   }, [
@@ -536,8 +553,8 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ? Math.round(opts.shares)
           : holdings[id] || c.demoAddShares || c.defaultShares || c.stepShares;
 
-      if (targetShares < MIN_PUNCH_SHARES) {
-        setCatalogCapWarning(`持股数至少为 ${MIN_PUNCH_SHARES} 股（1 手起）。`);
+      if (targetShares <= 0) {
+        setCatalogCapWarning('持股数必须大于 0 股。');
         return false;
       }
 
@@ -545,15 +562,15 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setPunchBusy(true);
         try {
           const remote = await apiRequest<PersistedGroupData>({
-            path: '/api/v1/holdings/punch',
+            path: '/api/v1/holdings',
             method: 'POST',
             data: {
               companyId: id,
               shares: targetShares,
-              reason: opts?.reason?.trim() || '',
             },
           });
           applyRemoteState(remote);
+          refreshGroupSummary();
           setCatalogCapWarning(null);
           setOnboardingDismissed(false);
           setOpenSheetId(null);
@@ -634,10 +651,11 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setPunchBusy(true);
         try {
           const remote = await apiRequest<PersistedGroupData>({
-            path: `/api/v1/holdings/${id}${wantUndo ? '?undo=true' : ''}`,
+            path: `/api/v1/holdings/${id}`,
             method: 'DELETE',
           });
           applyRemoteState(remote);
+          refreshGroupSummary();
           setCatalogCapWarning(null);
           if (wantUndo && unboxId === id) {
             if (unboxTimerRef.current) clearTimeout(unboxTimerRef.current);
@@ -715,10 +733,12 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           path: `/api/v1/holdings/${id}/shares`,
           method: 'PATCH',
           data: { shares: nextVal },
-        }).catch(() => {});
+        })
+          .then(() => refreshGroupSummary())
+          .catch(() => {});
       }
     },
-    [holdings, backendStatus]
+    [holdings, backendStatus, refreshGroupSummary]
   );
 
   const setShares = useCallback((id: CompanyId, shares: number) => {
@@ -856,7 +876,10 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setOnboardingDismissed(false);
     if (backendStatus === 'online') {
       apiRequest<PersistedGroupData>({ path: '/api/v1/dev/reset', method: 'POST' })
-        .then((remote) => applyRemoteState(remote))
+        .then((remote) => {
+          applyRemoteState(remote);
+          refreshGroupSummary();
+        })
         .catch(() => {});
     }
     setOrder([...DEFAULT_IDS]);
@@ -890,6 +913,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           method: 'POST',
         });
         applyRemoteState(remote);
+        refreshGroupSummary();
         return;
       } catch {
         // fallback to local
@@ -945,6 +969,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     vaultAvailable,
     lifeBills,
     backendStatus,
+    groupSummary,
     showOnboarding,
     punchBusy,
     setActiveTab,

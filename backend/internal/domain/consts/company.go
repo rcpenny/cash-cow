@@ -1,0 +1,65 @@
+package consts
+
+// Sector 对应 companies.sector（大类行业编码）。
+// 编码一经分配不得修改或复用；废弃时仅在代码中标注，不删除编号。
+type Sector uint8
+
+const (
+	SectorEnergy   Sector = 1 // 能源
+	SectorConsumer Sector = 2 // 消费
+	SectorFinance  Sector = 3 // 金融
+	SectorIndustry Sector = 4 // 工业
+	SectorTech     Sector = 5 // 科技
+)
+
+var SectorName = map[Sector]string{
+	SectorEnergy:   "能源",
+	SectorConsumer: "消费",
+	SectorFinance:  "金融",
+	SectorIndustry: "工业",
+	SectorTech:     "科技",
+}
+
+func (s Sector) Name() string {
+	return SectorName[s]
+}
+
+func (s Sector) Valid() bool {
+	_, ok := SectorName[s]
+	return ok
+}
+
+// SubSector 对应 companies.sub_sector（细分行业编码）。
+// 编码一经分配不得修改或复用；废弃时仅在代码中标注，不删除编号。
+type SubSector uint16
+
+const (
+	SubSectorPremiumBaijiu  SubSector = 1 // 高端白酒
+	SubSectorStrongBaijiu   SubSector = 2 // 浓香白酒
+	SubSectorRetailBanking  SubSector = 3 // 零售金融
+	SubSectorSmartMfg       SubSector = 4 // 智能制造
+	SubSectorHydropower     SubSector = 5 // 水力发电
+	SubSectorEnergyMining   SubSector = 6 // 能源矿山
+	SubSectorDigitalTech    SubSector = 7 // 数字科技
+	SubSectorDairy          SubSector = 8 // 乳业牧场
+)
+
+var SubSectorName = map[SubSector]string{
+	SubSectorPremiumBaijiu: "高端白酒",
+	SubSectorStrongBaijiu:  "浓香白酒",
+	SubSectorRetailBanking: "零售金融",
+	SubSectorSmartMfg:      "智能制造",
+	SubSectorHydropower:    "水力发电",
+	SubSectorEnergyMining:  "能源矿山",
+	SubSectorDigitalTech:   "数字科技",
+	SubSectorDairy:         "乳业牧场",
+}
+
+func (s SubSector) Name() string {
+	return SubSectorName[s]
+}
+
+func (s SubSector) Valid() bool {
+	_, ok := SubSectorName[s]
+	return ok
+}
