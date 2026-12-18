@@ -36,8 +36,8 @@ flowchart LR
 ## 三、现有工程
 
 - **前端** `frontend/src/`：`domain/`（纯计算，零平台依赖）、`platform/`（存储、震动、请求适配）、`store/GroupContext.tsx`（状态与持久化）、`components/` + `views/`。
-- **后端** `backend/`：默认 `:8080`（`PORT` / `DATA_DIR` 可覆盖）；`Store` 接口当前由 `LocalJSONStore` 实现（`backend/data/<openid>.json`）；本地用 `X-Dev-OpenID` 模拟登录。
-- **现有接口**：`GET /api/v1/health`、`GET /api/v1/bootstrap`、`PUT /api/v1/state`、`POST /api/v1/holdings/add`、`POST /api/v1/punch-card/buy-pack`、`POST /api/v1/dev/reset`。
+- **后端** `backend/`：默认 `:8080`（`PORT` / `DATA_DIR` 可覆盖）；`internal/domain/consts` 维护行业整数编码，`internal/domain/summary` 使用标准库 `math/big.Rat` 计算原币穿透与集团 CNY 汇总；`Store` 接口当前由 `LocalJSONStore` 实现（`backend/data/<openid>.json`）；本地用 `X-Dev-OpenID` 模拟登录。
+- **现有接口**：`GET /api/v1/health`、`GET /api/v1/companies`、`GET /api/v1/bootstrap`、`GET /api/v1/holdings/summary`、`PUT /api/v1/state`、`POST /api/v1/holdings`、`PATCH /api/v1/holdings/{companyId}/shares`、`DELETE /api/v1/holdings/{companyId}`、`POST /api/v1/dev/reset`、`POST /api/v1/dev/onboarding-empty`。
 - **联调**：前端直连 `127.0.0.1:8080`，后端未启动时回退本地缓存。
 
 ## 四、数据库原则

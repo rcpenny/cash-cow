@@ -1,10 +1,19 @@
 # CASH COW · What's Next
 
-> 下一阶段作业本：①20 孔打孔卡全栈闭环；②旅行奶牛情报系统。回到电脑前，直接看文末行动清单挑一项。规则见 [product-design.md](./product-design.md)，玩法见 [cash-cow-travel.md](./cash-cow-travel.md)，现状见 [tech-design.md](./tech-design.md)。
+> 当前初版已收口为 4 张核心表（`companies` / `fx_rates` / `users` / `user_holdings`）与 `GET /api/v1/holdings/summary` 联调闭环。以下优先事项完成后，再按需引入打孔卡与旅行奶牛专题能力。现状见 [tech-design.md](./tech-design.md)。
 
 ---
 
-## 一、20 孔打孔卡：全栈闭环
+## 零、近期优先事项（初版上线前）
+
+- [ ] **MySQL 持久化**：补 `MySQLStore` 对接 `backend/sql/000`–`004`，部署微信云托管并打通 `callContainer`
+- [ ] **每日 Cron Jobs**：实现 `sync_company_ttm`（刷新公司 TTM 财报与股本）与 `sync_fx_rates`（每日拉取最新外币汇率）
+- [ ] **用户反馈记录表**：新增 DDL 与提交接口，承接总部「许愿与反馈」入口
+- [ ] **小程序真机适配**：替换内联 SVG，在微信开发者工具完成真机验收
+
+---
+
+## 一、后续专题：20 孔打孔卡（暂缓，按需引入）
 
 ### 体验要点
 1. **冷启动**：0 持仓时递一张空白打孔卡——「如果一生只有 20 次投资机会，第 1 个孔写哪家？」选公司 → 打孔动画 → 拆盲盒入柜。
