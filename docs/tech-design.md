@@ -42,20 +42,28 @@ flowchart LR
 
 ## 四、数据库原则
 
-DDL 见 `backend/sql/`（`000`–`011` 按序执行，开发种子 `seeds/dev_seed.sql`）。
-1. **精度**：股数、股本、分红、金额全部 `DECIMAL`，禁用浮点。
-2. **公共层与用户层分离**：公共层是公司名录、年报参数、公共事件（锚点为股权登记日）；用户层是持仓、持仓流水、签收记录、打孔记录（`punch_history`）与买断订单（支付回调需幂等）。
-3. **年度账本不可变**：每年封存为 `JSON` 快照，后续调仓不改写历史来信。
+DDL 见 `backend/sql/`（`000`–`004` 按序执行，开发种子 `seeds/dev_seed.sql`）。
+1. **精度**：金额与汇率一律 `DECIMAL`，股数与总股本使用 `BIGINT UNSIGNED`，禁用浮点。
+2. **公共层与用户层分离**：公共层为 `companies`（原币 TTM 缓存 + 生成列 `ttm_owner_earnings`）与 `fx_rates`（最新外币汇率）；用户层为 `users`（`user_id` 自增主键 + `openid`/`unionid` 唯一索引）与 `user_holdings`（`user_id` + `company_id` + `shares > 0`）。
+3. **多币种折算**：公司维度按原币存储（如腾讯财报 CNY、分红 HKD），集团汇总时由后端按 `fx_rates` 折算为 CNY。
 
-## 五、小程序注意事项
+## 五、定时任务（Cron Jobs）
+
+| 任务 | 频率 | 目标表 | 职责 |
+| --- | --- | --- | --- |
+| `sync_company_ttm` | 每日定时 | `companies` | 同步严选公司最新总股本、TTM（最近 4 季度）营收/毛利率/归母净利/自由现金流/现金分红，更新 `ttm_updated_quarter`（金融行业毛利率与 FCF 置 `NULL`，生成列自动取净利润） |
+| `sync_fx_rates` | 每日定时 | `fx_rates` | 拉取最新外币兑 CNY 汇率（HKD / USD 等），覆盖更新 `rate_to_cny` 与 `updated_at`，供集团汇总折算使用 |
+
+## 六、小程序注意事项
 
 - 只用 `@tarojs/components`，避免小程序不支持的 CSS 选择器。
 - 微信专属能力收口在 `src/platform/`，H5 走 Mock。
 - 小程序不支持内联 `<svg>`：实景图、地图、进度环上线前需换成 CDN 图片 / Canvas / CSS。
 - 冷启动约 1 秒：多阶段构建精简镜像，前端先渲染缓存骨架。
 
-## 六、技术待办
+## 七、技术待办
 
-- [ ] API 契约沉淀为 OpenAPI（打孔卡部分已在 whats-next 草拟）
 - [ ] 补 `MySQLStore`，部署云托管并打通 `callContainer`
+- [ ] 实现每日 Cron Jobs：`sync_company_ttm`（刷新公司 TTM）与 `sync_fx_rates`（拉取最新汇率）
+- [ ] 设计并落地用户反馈记录表（承接「许愿与反馈」入口）
 - [ ] 小程序真机兼容：替换内联 SVG 并在开发者工具验收
