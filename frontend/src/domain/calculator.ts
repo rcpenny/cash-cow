@@ -1,4 +1,4 @@
-import { COMPANIES, DEFAULT_IDS, SECONDS_PER_YEAR } from './catalog';
+import { COMPANIES, SECONDS_PER_YEAR } from './catalog';
 import type { CompanyId, ComputedCompany, TimelineItem } from './types';
 
 export const fmtExact = (v: number): string =>
@@ -88,10 +88,6 @@ export function computeGroupSummary(list: ComputedCompany[]): GroupFinancialSumm
     netMarginPct,
     payoutRatioPct,
   };
-}
-
-export function getArchived2025List(): ComputedCompany[] {
-  return DEFAULT_IDS.map((id) => computeCompanyWithShares(id, COMPANIES[id].defaultShares));
 }
 
 export function getSignedDividend2026(

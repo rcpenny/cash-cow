@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Image, Slider, Input } from '@tarojs/components';
+import { View, Text, Slider, Input } from '@tarojs/components';
 import { ALL_CATALOG_IDS, COMPANIES, SCENE_META } from '@/domain/catalog';
 import {
   computeCompanyWithShares,
   fmtExact,
-  getArchived2025List,
-  getSignedDividend2026,
 } from '@/domain/calculator';
 import {
   DEMO_REINVEST_PRICE,
@@ -20,7 +18,6 @@ import {
   useGroupStore,
 } from '@/store/GroupContext';
 import { renderScenicDioramaSVG } from '@/art/scenicDioramas';
-import emblemPng from '@/assets/cash-cow-emblem.png';
 import { ToyFigure } from './ToyFigure';
 
 const InventoryRack: React.FC<{ c: ComputedCompany }> = ({ c }) => {
@@ -133,7 +130,6 @@ export const FactorySheet: React.FC = () => {
     order,
     list,
     holdings,
-    signedChecks,
     punchHistory,
     totalPunchCapacity,
     remainingPunches,
@@ -810,91 +806,6 @@ export const FactorySheet: React.FC = () => {
                 );
               })
             )}
-          </View>
-        </>
-      );
-    }
-
-    // 2. 历年致股东信（2026 进行中 / 2025 已封存）
-    if (
-      openSheetId === '__annual_letter_2026__' ||
-      openSheetId === '__annual_letter_2025__'
-    ) {
-      const isLive = openSheetId === '__annual_letter_2026__';
-      const year = isLive ? 2026 : 2025;
-      const letterList = isLive ? list : getArchived2025List();
-      const totalDiv = letterList.reduce((s, c) => s + c.dividend, 0);
-      const signed2026 = isLive ? getSignedDividend2026(letterList, signedChecks) : totalDiv;
-      const wineries = letterList.filter((c) => c.physical.type.startsWith('wine')).length;
-      const banks = letterList.filter((c) => c.physical.type === 'bank').length;
-      const others = letterList.length - wineries - banks;
-      const totalChecks2025 = letterList.reduce((s, c) => s + c.payoutMonths.length, 0);
-
-      return (
-        <>
-          <View className='sheet-header'>
-            <View>
-              <View className='replay-kicker'>CASH COW HQ · {year} ANNUAL LETTER</View>
-              <View className='sheet-title' style={{ marginTop: '2px' }}>
-                {year} 年度实业来信
-              </View>
-            </View>
-            <View className='sheet-close-btn' onClick={closeSheet}>
-              ✕
-            </View>
-          </View>
-
-          <View className='replay-card letter-sheet-card'>
-            <View className='letter-sheet-head'>
-              <View className='letter-sheet-title-row'>
-                <Text className='letter-salutation'>致个人控股集团持有者</Text>
-                <Text className={`hq-seal-pill ${isLive ? 'live' : 'archived'}`}>
-                  {isLive ? '2026 进行中' : '2025 已封存'}
-                </Text>
-              </View>
-              <Image className='letter-emblem' src={emblemPng} mode='aspectFit' />
-            </View>
-
-            <View className='replay-p'>
-              {isLive
-                ? `2026 年正在进行中：你名下的 ${wineries} 座酒厂、${banks} 家银行、${others} 家其他实业预计全年带来 ${fmtExact(
-                    totalDiv
-                  )} 现金分红，目前已在「动态」页签收落袋 ${fmtExact(signed2026)}。`
-                : `自 2025 年 1 月 1 日建仓首批 4 家公司以来，全年 ${totalChecks2025} 笔分红已全部确认落袋：无论市场先生在外面怎么喊价，你名下的 ${wineries} 座酒厂、${banks} 家银行、${others} 家其他实业全年踏实运转，一共为你带回 ${fmtExact(
-                    totalDiv
-                  )} 真金白银。`}
-            </View>
-
-            <View className='replay-list'>
-              {letterList.map((c) => (
-                <View className='replay-row' key={c.id}>
-                  <View>
-                    <View className='replay-row-strong'>{c.alias}</View>
-                    <View className='replay-row-sub'>
-                      {c.shares.toLocaleString()} 股 · {Math.round(c.physicalVal).toLocaleString()}{' '}
-                      {c.physical.unitName}
-                    </View>
-                  </View>
-                  <View style={{ textAlign: 'right' }}>
-                    <View className='replay-row-strong'>{fmtExact(c.dividend)}</View>
-                    <View className='replay-row-sub'>每赚1亿归你 ¥{c.per100M.toFixed(1)}</View>
-                  </View>
-                </View>
-              ))}
-            </View>
-
-            <View className='callout-box' style={{ marginTop: 0, marginBottom: '12px' }}>
-              {isLive
-                ? '实时草稿：随你 2026 年的加仓调整与分红签收自动更新，年底封存为正式来信。'
-                : '历史封存快照：按 2025 年 1 月 1 日建仓持仓计算并封存，不受 2026 年后续调仓影响。'}
-            </View>
-
-            <View className='replay-p replay-p-foot'>
-              买股票，就是买公司。继续安心持有好生意，享受源源不断的现金流。
-            </View>
-            <View className='disclaimer-text letter-disclaimer'>
-              免责声明：数据均来自上市公司公开披露财报，本工具仅用于个人资产记录与可视化展示，与所涉上市公司无任何官方关联或合作。
-            </View>
           </View>
         </>
       );
