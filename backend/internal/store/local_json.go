@@ -36,21 +36,24 @@ func (s *LocalJSONStore) filePath(openID string) string {
 	return filepath.Join(s.dataDir, safe+".json")
 }
 
-func (s *LocalJSONStore) GetOrInit(openID string) (*model.UserGroupState, error) {
+func (s *LocalJSONStore) GetOrInit(openID string) (*model.UserState, error) {
 	s.mu.RLock()
 	p := s.filePath(openID)
 	raw, err := os.ReadFile(p)
 	s.mu.RUnlock()
 
 	if err == nil {
-		var st model.UserGroupState
+		var st model.UserState
 		if uErr := json.Unmarshal(raw, &st); uErr == nil && (st.OpenID != "" || st.UpdatedAt != "" || len(st.Holdings) > 0) {
+			if st.UserID == 0 {
+				st.UserID = 1
+			}
 			st.OpenID = openID
 			if st.Holdings == nil {
-				st.Holdings = map[string]int64{}
+				st.Holdings = map[string]uint64{}
 			}
-			if st.AwayMap == nil {
-				st.AwayMap = map[string]model.TripState{}
+			if st.CreatedAt == "" {
+				st.CreatedAt = time.Now().Format(time.RFC3339)
 			}
 			return &st, nil
 		}
@@ -63,12 +66,22 @@ func (s *LocalJSONStore) GetOrInit(openID string) (*model.UserGroupState, error)
 	return st, nil
 }
 
-func (s *LocalJSONStore) Save(openID string, state *model.UserGroupState) error {
+func (s *LocalJSONStore) Save(openID string, state *model.UserState) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	if state.UserID == 0 {
+		state.UserID = 1
+	}
 	state.OpenID = openID
-	state.UpdatedAt = time.Now().Format(time.RFC3339)
+	if state.Holdings == nil {
+		state.Holdings = map[string]uint64{}
+	}
+	now := time.Now().Format(time.RFC3339)
+	if state.CreatedAt == "" {
+		state.CreatedAt = now
+	}
+	state.UpdatedAt = now
 
 	data, err := json.MarshalIndent(state, "", "  ")
 	if err != nil {
@@ -82,7 +95,7 @@ func (s *LocalJSONStore) Save(openID string, state *model.UserGroupState) error 
 	return os.Rename(tmp, p)
 }
 
-func (s *LocalJSONStore) Reset(openID string) (*model.UserGroupState, error) {
+func (s *LocalJSONStore) Reset(openID string) (*model.UserState, error) {
 	st := model.DefaultUserState(openID, time.Now().Format(time.RFC3339))
 	if err := s.Save(openID, st); err != nil {
 		return nil, err
