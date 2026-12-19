@@ -80,12 +80,6 @@ export const HomeView: React.FC = () => {
           })}
         </View>
       )}
-
-      <View className='quiet-footer'>
-        <View className='disclaimer-text'>
-          数据均来自上市公司公开披露财报，本工具仅用于个人资产记录与可视化展示，与所涉上市公司无任何官方关联或合作。
-        </View>
-      </View>
     </View>
   );
 };

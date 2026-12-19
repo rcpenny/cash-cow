@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Slider, Input } from '@tarojs/components';
+import { View, Text, Slider, Input, Textarea } from '@tarojs/components';
+import { apiRequest, ApiError } from '@/platform/request';
 import { ALL_CATALOG_IDS, COMPANIES, SCENE_META } from '@/domain/catalog';
 import {
   computeCompanyWithShares,
@@ -163,6 +164,11 @@ export const FactorySheet: React.FC = () => {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const [vaultTab, setVaultTab] = useState<'reinvest' | 'bills'>('reinvest');
   const [reinvestTarget, setReinvestTarget] = useState<CompanyId>(order[0] || 'moutai');
+  const [fbCategory, setFbCategory] = useState<'wishlist' | 'suggestion' | 'bug'>('wishlist');
+  const [fbContent, setFbContent] = useState('');
+  const [fbSubmitting, setFbSubmitting] = useState(false);
+  const [fbMsg, setFbMsg] = useState<string | null>(null);
+  const [fbError, setFbError] = useState<string | null>(null);
   const [reinvestPct, setReinvestPct] = useState<number>(100);
   const [vaultFeedback, setVaultFeedback] = useState<string>('');
   const [newBillTitle, setNewBillTitle] = useState<string>('');
@@ -202,7 +208,7 @@ export const FactorySheet: React.FC = () => {
               <View className='replay-kicker'>
                 POSTCARD MAILBOX · 图鉴 {uniqueCollected} / {POSTCARD_CATALOG.length}
               </View>
-              <View className='sheet-title' style={{ marginTop: '2px' }}>
+              <View className='sheet-title' style={{ marginTop: '6px' }}>
                 📮 实业明信片信箱
               </View>
             </View>
@@ -331,7 +337,7 @@ export const FactorySheet: React.FC = () => {
           <View className='sheet-header'>
             <View>
               <View className='replay-kicker'>OMAHA VAULT · 巴菲特资本配置</View>
-              <View className='sheet-title' style={{ marginTop: '2px' }}>
+              <View className='sheet-title' style={{ marginTop: '6px' }}>
                 🏛️ 奥马哈金库
               </View>
             </View>
@@ -552,7 +558,7 @@ export const FactorySheet: React.FC = () => {
               <View className='replay-kicker'>
                 PUNCH CARD · 已打 {punchHistory.length} / {MAX_ACTIVE_SLOTS} 孔 · 已解锁 {totalPunchCapacity} · 可打 {remainingPunches}
               </View>
-              <View className='sheet-title' style={{ marginTop: '2px' }}>
+              <View className='sheet-title' style={{ marginTop: '6px' }}>
                 公司名录与持股记录
               </View>
             </View>
@@ -817,7 +823,7 @@ export const FactorySheet: React.FC = () => {
           <View className='sheet-header'>
             <View>
               <View className='replay-kicker'>OPERATING STRATEGY</View>
-              <View className='sheet-title' style={{ marginTop: '2px' }}>
+              <View className='sheet-title' style={{ marginTop: '6px' }}>
                 CASH COW 运营思路
               </View>
             </View>
@@ -848,7 +854,7 @@ export const FactorySheet: React.FC = () => {
           <View className='sheet-header'>
             <View>
               <View className='replay-kicker'>METHODOLOGY & STOP DOING LIST</View>
-              <View className='sheet-title' style={{ marginTop: '2px' }}>
+              <View className='sheet-title' style={{ marginTop: '6px' }}>
                 计算口径 & 不为清单
               </View>
             </View>
@@ -866,7 +872,7 @@ export const FactorySheet: React.FC = () => {
                 <View className='hq-compliance-item'>
                   <Text className='hq-check-dot'>✓</Text>
                   <Text>
-                    <Text className='bold'>不荐股，不算命</Text>：不预测涨跌，不给买卖建议，买哪家全凭老板自己眼光。
+                    <Text className='bold'>不荐股，不猜涨跌</Text>：不预测股价，不给买卖建议，买哪家全凭老板自己眼光。
                   </Text>
                 </View>
                 <View className='hq-compliance-item'>
@@ -895,7 +901,7 @@ export const FactorySheet: React.FC = () => {
           <View className='sheet-header'>
             <View>
               <View className='replay-kicker'>WISHLIST & FEEDBACK</View>
-              <View className='sheet-title' style={{ marginTop: '2px' }}>
+              <View className='sheet-title' style={{ marginTop: '6px' }}>
                 给 CASH COW 反馈
               </View>
             </View>
@@ -906,16 +912,110 @@ export const FactorySheet: React.FC = () => {
 
           <View className='hq-sheet-body'>
             <View className='hq-fund-desc' style={{ marginBottom: '14px' }}>
-              想收录哪家现金牛，或者有什么好玩点子？尽管扔过来，开发者喝着咖啡看。
+              想收录哪家现金牛，或者有什么好玩点子？尽管扔过来，每人每天可提交 1 条。
             </View>
 
-            <View className='hq-feedback-btn' onClick={sendFeedback}>
-              <Text>许愿想收录的公司 / 提个建议</Text>
-              <Text>›</Text>
+            <View className='hq-feedback-chips'>
+              {(
+                [
+                  { id: 'wishlist', label: '许愿公司' },
+                  { id: 'suggestion', label: '功能建议' },
+                  { id: 'bug', label: '问题反馈' },
+                ] as const
+              ).map((item) => (
+                <View
+                  key={item.id}
+                  className={`hq-feedback-chip${fbCategory === item.id ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setFbCategory(item.id);
+                    setFbError(null);
+                  }}
+                >
+                  {item.label}
+                </View>
+              ))}
             </View>
-            {feedbackSent && (
+
+            <View className='hq-feedback-box'>
+              <View className='hq-feedback-slip-head'>
+                <Text className='hq-feedback-slip-tag'>
+                  {fbCategory === 'wishlist'
+                    ? 'WISH SLIP · 许愿签'
+                    : fbCategory === 'suggestion'
+                      ? 'IDEA NOTE · 建议笺'
+                      : 'ISSUE LOG · 故障单'}
+                </Text>
+                <Text className='hq-feedback-count'>{fbContent.length} / 500</Text>
+              </View>
+              <Textarea
+                className='hq-feedback-textarea'
+                value={fbContent}
+                maxlength={500}
+                placeholder={
+                  fbCategory === 'wishlist'
+                    ? '想收录哪家现金牛？写下名称或代码，比如：格力电器 000651'
+                    : fbCategory === 'suggestion'
+                      ? '有什么想改进或新增的功能？欢迎说说你的想法'
+                      : '遇到了什么问题？简单描述一下操作步骤'
+                }
+                onInput={(e) => {
+                  setFbContent(e.detail.value || '');
+                  if (fbError) setFbError(null);
+                }}
+              />
+            </View>
+
+            <View
+              className={`hq-feedback-submit${fbSubmitting ? ' is-disabled' : ''}`}
+              onClick={async () => {
+                if (fbSubmitting) return;
+                const trimmed = fbContent.trim();
+                if (!trimmed) {
+                  setFbError('先写点内容再投递吧');
+                  setFbMsg(null);
+                  return;
+                }
+                setFbSubmitting(true);
+                setFbError(null);
+                setFbMsg(null);
+                try {
+                  await apiRequest({
+                    path: '/api/v1/feedbacks',
+                    method: 'POST',
+                    data: { category: fbCategory, content: trimmed },
+                  });
+                  setFbContent('');
+                  setFbMsg('已投入总部信箱，开发者喝着咖啡看');
+                  sendFeedback();
+                } catch (err) {
+                  if (err instanceof ApiError && err.status === 429) {
+                    setFbError('今天已经投递过啦，明天再来许愿吧~');
+                  } else if (err instanceof ApiError) {
+                    setFbError(err.message || '投递失败，请稍后重试');
+                  } else {
+                    setFbError('网络不太通畅，请确认后端已启动后再试');
+                  }
+                } finally {
+                  setFbSubmitting(false);
+                }
+              }}
+            >
+              <Text>
+                {fbSubmitting
+                  ? '投递中...'
+                  : fbCategory === 'wishlist'
+                    ? '投递许愿签'
+                    : fbCategory === 'suggestion'
+                      ? '投递至总部信箱'
+                      : '提交问题反馈'}
+              </Text>
+            </View>
+            {fbError && (
+              <View className='hq-toast hq-toast-error'>{fbError}</View>
+            )}
+            {(fbMsg || (!fbError && feedbackSent)) && (
               <View className='hq-toast'>
-                收到啦！正式版小程序将接入微信客服与公司许愿表单。
+                {fbMsg || '已投入总部信箱，开发者喝着咖啡看'}
               </View>
             )}
           </View>

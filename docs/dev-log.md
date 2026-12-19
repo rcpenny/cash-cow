@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-19 · 用户反馈记录表与「许愿与反馈」闭环
+- **DDL 与后端**：新增 `005_user_feedbacks.sql`（Append-Only，含 `feedback_date` 唯一索引限流每人每个自然日最多 1 条，无 `contact` 字段）；新增 `POST /api/v1/feedbacks`（本地写入 `feedbacks.json`），补齐校验与 `429` 限流单元测试（`go test ./...` 通过）。
+- **前端**：总部「许愿与反馈」半屏 Sheet 升级为暖底无框留白表单（`许愿公司` / `功能建议` / `问题反馈` 切换、500 字正文计数、直连提交与错误提示）。
+
 ## 2026-12-18 · 核心表重构、Holdings Summary 接口与总部打磨
 - **DDL 精简定稿**：收口为 4 张核心表（`001_companies`、`002_fx_rates`、`003_users`、`004_user_holdings`），新增 Go `internal/domain/consts` 维护 `Sector` / `SubSector` 编码映射；核心 5 家演示公司（茅台、五粮液、招行、美的、腾讯）按 2025 年报 + 2026 三季报滚算为 `2026Q3` 真实 TTM 数据。
 - **后端简化与 Summary 接口**：移除旧 punch card 等逻辑，新增 `GET /api/v1/holdings/summary`（Go `math/big.Rat` 精确计算单公司原币穿透与集团 CNY 汇总、剔除金融毛利率分母、金融所有者盈余取净利润）并完成前后端联调。

@@ -15,7 +15,6 @@ export const PunchCardBanner: React.FC = () => {
     totalPunchCapacity,
     remainingPunches,
     buyPunchPack,
-    enterOnboardingPreview,
     openSheet,
   } = useGroupStore();
 
@@ -132,15 +131,6 @@ export const PunchCardBanner: React.FC = () => {
             onClick={() => openSheet('__about_fund__')}
           >
             支持资金将透明汇入 CASH COW 运营基金 ›
-          </View>
-
-          <View
-            className='hq-feedback-btn'
-            style={{ marginTop: '10px' }}
-            onClick={() => enterOnboardingPreview()}
-          >
-            <Text>✨ 预览「0 持仓首次打下第 1 孔」冷启动引导</Text>
-            <Text>›</Text>
           </View>
         </View>
       )}

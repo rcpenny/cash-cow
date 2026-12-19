@@ -57,6 +57,32 @@ type UserHolding struct {
 	UpdatedAt string `json:"updatedAt,omitempty"`
 }
 
+const (
+	FeedbackCategoryWishlist   = "wishlist"
+	FeedbackCategorySuggestion = "suggestion"
+	FeedbackCategoryBug        = "bug"
+
+	FeedbackStatusPending = "pending"
+)
+
+var ValidFeedbackCategories = map[string]bool{
+	FeedbackCategoryWishlist:   true,
+	FeedbackCategorySuggestion: true,
+	FeedbackCategoryBug:        true,
+}
+
+// UserFeedback 对应 005_user_feedbacks.sql
+type UserFeedback struct {
+	ID           uint64 `json:"id"`
+	UserID       uint64 `json:"userId"`
+	OpenID       string `json:"-"`
+	FeedbackDate string `json:"feedbackDate"`
+	Category     string `json:"category"`
+	Content      string `json:"content"`
+	Status       string `json:"status"`
+	CreatedAt    string `json:"createdAt"`
+}
+
 // UserState 本地 JSON 模拟存储的用户状态（对应 users + user_holdings）
 type UserState struct {
 	UserID    uint64            `json:"userId"`

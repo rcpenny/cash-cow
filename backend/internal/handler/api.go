@@ -2,9 +2,12 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"cashcow-backend/internal/domain/summary"
 	"cashcow-backend/internal/middleware"
@@ -241,6 +244,61 @@ func (a *API) RemoveHolding(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, st)
+}
+
+// POST /api/v1/feedbacks — 提交用户反馈或公司许愿（每人每个自然日最多 1 条）
+func (a *API) CreateFeedback(w http.ResponseWriter, r *http.Request) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	openID := middleware.OpenIDFromContext(r.Context())
+	var req struct {
+		Category string `json:"category"`
+		Content  string `json:"content"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
+		return
+	}
+
+	category := strings.TrimSpace(req.Category)
+	if !model.ValidFeedbackCategories[category] {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "反馈类型不合法"})
+		return
+	}
+
+	content := strings.TrimSpace(req.Content)
+	contentLen := utf8.RuneCountInString(content)
+	if contentLen == 0 || contentLen > 500 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "内容长度须在 1~500 字之间"})
+		return
+	}
+
+	st, err := a.store.GetOrInit(openID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	now := time.Now()
+	fb, err := a.store.CreateFeedback(openID, &model.UserFeedback{
+		UserID:       st.UserID,
+		FeedbackDate: now.Format("2006-01-02"),
+		Category:     category,
+		Content:      content,
+		Status:       model.FeedbackStatusPending,
+		CreatedAt:    now.Format(time.RFC3339),
+	})
+	if err != nil {
+		if errors.Is(err, store.ErrDailyFeedbackLimit) {
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "今天已经提交过啦，明天再来许愿吧~"})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, fb)
 }
 
 // POST /api/v1/dev/reset — 重置本地演示数据（回到 4 家示范公司）

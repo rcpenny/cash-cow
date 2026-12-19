@@ -65,5 +65,5 @@ DDL 见 `backend/sql/`（`000`–`004` 按序执行，开发种子 `seeds/dev_se
 
 - [ ] 补 `MySQLStore`，部署云托管并打通 `callContainer`
 - [ ] 实现每日 Cron Jobs：`sync_company_ttm`（刷新公司 TTM）与 `sync_fx_rates`（拉取最新汇率）
-- [ ] 设计并落地用户反馈记录表（承接「许愿与反馈」入口）
+- [x] 设计并落地用户反馈记录表（承接「许愿与反馈」入口）
 - [ ] 小程序真机兼容：替换内联 SVG 并在开发者工具验收
