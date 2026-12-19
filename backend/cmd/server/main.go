@@ -28,6 +28,7 @@ func main() {
 	mux.HandleFunc("POST /api/v1/holdings", api.AddHolding)
 	mux.HandleFunc("PATCH /api/v1/holdings/{companyId}/shares", api.UpdateShares)
 	mux.HandleFunc("DELETE /api/v1/holdings/{companyId}", api.RemoveHolding)
+	mux.HandleFunc("POST /api/v1/feedbacks", api.CreateFeedback)
 	mux.HandleFunc("POST /api/v1/dev/reset", api.ResetDemo)
 	mux.HandleFunc("POST /api/v1/dev/onboarding-empty", api.ResetOnboardingEmpty)
 

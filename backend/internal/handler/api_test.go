@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"cashcow-backend/internal/domain/summary"
@@ -28,6 +29,7 @@ func setupTestServer(t *testing.T) http.Handler {
 	mux.HandleFunc("POST /api/v1/holdings", api.AddHolding)
 	mux.HandleFunc("PATCH /api/v1/holdings/{companyId}/shares", api.UpdateShares)
 	mux.HandleFunc("DELETE /api/v1/holdings/{companyId}", api.RemoveHolding)
+	mux.HandleFunc("POST /api/v1/feedbacks", api.CreateFeedback)
 	mux.HandleFunc("POST /api/v1/dev/reset", api.ResetDemo)
 	mux.HandleFunc("POST /api/v1/dev/onboarding-empty", api.ResetOnboardingEmpty)
 	return middleware.Auth(true, "test-openid")(mux)
@@ -159,5 +161,52 @@ func TestHoldingsSummaryEndpoint(t *testing.T) {
 	}
 	if resp.Summary.GrossMarginPct == nil || resp.Summary.NetMarginPct == nil || resp.Summary.PayoutRatioPct == nil {
 		t.Fatalf("expected non-nil ratios, got %+v", resp.Summary)
+	}
+}
+
+func TestCreateFeedback(t *testing.T) {
+	h := setupTestServer(t)
+
+	post := func(body map[string]any) *httptest.ResponseRecorder {
+		var buf bytes.Buffer
+		_ = json.NewEncoder(&buf).Encode(body)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/feedbacks", &buf)
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// 1. Invalid category -> 400
+	if rec := post(map[string]any{"category": "invalid", "content": "hi"}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid category, got %d", rec.Code)
+	}
+
+	// 2. Empty content -> 400
+	if rec := post(map[string]any{"category": "wishlist", "content": "   "}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for empty content, got %d", rec.Code)
+	}
+
+	// 3. Content > 500 runes -> 400
+	if rec := post(map[string]any{"category": "wishlist", "content": strings.Repeat("牛", 501)}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for >500 rune content, got %d", rec.Code)
+	}
+
+	// 4. Valid submission -> 201
+	rec := post(map[string]any{"category": "wishlist", "content": "  想收录格力电器 000651  "})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var fb model.UserFeedback
+	if err := json.NewDecoder(rec.Body).Decode(&fb); err != nil {
+		t.Fatalf("decode feedback: %v", err)
+	}
+	if fb.ID != 1 || fb.Category != "wishlist" || fb.Content != "想收录格力电器 000651" || fb.Status != "pending" || fb.FeedbackDate == "" {
+		t.Fatalf("unexpected feedback payload: %+v", fb)
+	}
+
+	// 5. Same user on same calendar day -> 429
+	if rec := post(map[string]any{"category": "suggestion", "content": "再提一条"}); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 on second daily submission, got %d", rec.Code)
 	}
 }
