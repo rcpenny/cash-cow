@@ -70,6 +70,7 @@ DDL 见 `backend/sql/`（`000`–`005` 按序执行，种子 `seeds/dev_seed.sql
 | --- | --- | --- |
 | `sync_company_ttm` | 每日 | 刷新总股本与 TTM 财报，更新 `ttm_updated_quarter` |
 | `sync_fx_rates` | 每日 | 拉取外币兑 CNY 汇率 |
+| `scrape_company_events` | 每日 | 公司事件搜刮器：抓取严选公司分红、回购与经营公告，供「动态」与旅行奶牛使用 |
 
 ## 七、小程序注意事项
 

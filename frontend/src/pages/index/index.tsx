@@ -11,7 +11,7 @@ import { OnboardingModal } from '@/components/OnboardingModal';
 import wordmarkPng from '@/assets/cash-cow-wordmark.png';
 
 const TABS: Array<{ key: TabKey; label: string }> = [
-  { key: 'home', label: '实业' },
+  { key: 'home', label: '藏品' },
   { key: 'treasury', label: '动态' },
   { key: 'hq', label: '总部' },
 ];

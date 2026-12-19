@@ -1,11 +1,25 @@
 import Taro from '@tarojs/taro';
 
 // 平台请求薄适配层（对齐 tech-design.md）：
-// - H5 本地开发直连本地 Go 后端（http://127.0.0.1:8080）
-// - 微信小程序正式版后续切 wx.cloud.callContainer（微信云托管内网）
+// - 微信小程序 + 配置了 TARO_APP_WX_CLOUD_ENV / TARO_APP_WX_CLOUD_SERVICE：
+//   走 wx.cloud.callContainer（云托管内网，网关自动注入真实 X-WX-OPENID）
+// - 微信小程序未配置云托管，或 H5 本地开发：
+//   直连本地 Go 后端（默认 http://127.0.0.1:8080，带 X-Dev-OpenID）
 
-const API_BASE = 'http://127.0.0.1:8080';
-const DEV_OPENID = 'dev-openid-local';
+const API_BASE = process.env.TARO_APP_API_BASE || 'http://127.0.0.1:8080';
+const WX_CLOUD_ENV = process.env.TARO_APP_WX_CLOUD_ENV || '';
+const WX_CLOUD_SERVICE = process.env.TARO_APP_WX_CLOUD_SERVICE || '';
+const DEFAULT_DEV_OPENID = 'dev-openid-local';
+
+let cloudInited = false;
+
+function getDevOpenID(): string {
+  if (process.env.TARO_ENV !== 'weapp' && typeof localStorage !== 'undefined') {
+    const custom = localStorage.getItem('cashcow_dev_openid')?.trim();
+    if (custom) return custom;
+  }
+  return DEFAULT_DEV_OPENID;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -29,6 +43,30 @@ export async function apiRequest<T>(opts: RequestOptions): Promise<T> {
   const timeout = opts.timeoutMs ?? 2500;
 
   if (process.env.TARO_ENV === 'weapp') {
+    const cloud = (Taro as any).cloud;
+    if (WX_CLOUD_ENV && WX_CLOUD_SERVICE && cloud?.callContainer) {
+      if (!cloudInited && typeof cloud.init === 'function') {
+        cloud.init({ env: WX_CLOUD_ENV, traceUser: true });
+        cloudInited = true;
+      }
+      const res = await cloud.callContainer({
+        config: { env: WX_CLOUD_ENV },
+        path: opts.path,
+        method,
+        data: opts.data,
+        timeout,
+        header: {
+          'X-WX-SERVICE': WX_CLOUD_SERVICE,
+          'Content-Type': 'application/json',
+        },
+      });
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        return res.data as T;
+      }
+      const errMsg = (res.data as any)?.error || `HTTP ${res.statusCode}`;
+      throw new ApiError(res.statusCode, errMsg);
+    }
+
     const res = await Taro.request<T & { error?: string }>({
       url,
       method,
@@ -36,7 +74,7 @@ export async function apiRequest<T>(opts: RequestOptions): Promise<T> {
       timeout,
       header: {
         'Content-Type': 'application/json',
-        'X-Dev-OpenID': DEV_OPENID,
+        'X-Dev-OpenID': DEFAULT_DEV_OPENID,
       },
     });
     if (res.statusCode >= 200 && res.statusCode < 300) {
@@ -54,7 +92,7 @@ export async function apiRequest<T>(opts: RequestOptions): Promise<T> {
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
-        'X-Dev-OpenID': DEV_OPENID,
+        'X-Dev-OpenID': getDevOpenID(),
       },
       body: opts.data !== undefined ? JSON.stringify(opts.data) : undefined,
     });

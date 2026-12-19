@@ -7,7 +7,7 @@
 ## 一、上线前
 
 - [ ] **MySQL 持久化**：补 `MySQLStore`，部署云托管并打通 `callContainer`。
-- [ ] **每日 Cron Jobs**：`sync_company_ttm` + `sync_fx_rates`。
+- [ ] **每日 Cron Jobs**：`sync_company_ttm` + `sync_fx_rates` + `scrape_company_events`（公司事件搜刮器）。
 - [ ] **小程序真机**：替换内联 SVG，在开发者工具完成真机验收。
 - [ ] **接口对齐**：前端仍调用已移除的 `/api/v1/punch-card/buy-pack`，需随打孔卡回归一并处理。
 - [x] 用户反馈表（#10）。
