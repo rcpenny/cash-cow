@@ -8,7 +8,7 @@
 --   2. 金额按公司原币存储（A 股 CNY，港股 HKD），币种见 report_currency /
 --      dividend_currency；集团汇总时通过 002_fx_rates 折算为 CNY。
 --   3. 分类字段存整数编码，映射由后端 Go 常量维护；编码一经分配不得修改或复用。
---        sector        → Go Sector：1 能源 / 2 消费 / 3 金融 / 4 工业 / 5 科技
+--        sector        → Go Sector：1 能源 / 2 消费 / 3 金融 / 4 工业 / 5 科技 / 6 医药 / 7 公用 / 8 交运 / 9 材料
 --        sub_sector    → Go SubSector
 -- =========================================================
 
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS companies (
   code                    VARCHAR(24)       NOT NULL COMMENT '交易所标准代码，如 600519.SH / 00700.HK',
   name                    VARCHAR(64)       NOT NULL COMMENT '公司全称，如 贵州茅台',
   alias                   VARCHAR(64)       NOT NULL COMMENT '企业主视角昵称，如 茅台镇名酒厂',
-  sector                  TINYINT UNSIGNED  NOT NULL COMMENT '大类行业编码：1 能源 / 2 消费 / 3 金融 / 4 工业 / 5 科技（Go Sector）',
+  sector                  TINYINT UNSIGNED  NOT NULL COMMENT '大类行业编码：1 能源 / 2 消费 / 3 金融 / 4 工业 / 5 科技 / 6 医药 / 7 公用 / 8 交运 / 9 材料（Go Sector）',
   sub_sector              SMALLINT UNSIGNED NOT NULL COMMENT '细分行业编码（Go SubSector）',
   total_shares            BIGINT UNSIGNED   NOT NULL COMMENT '最新总股本（股）',
 

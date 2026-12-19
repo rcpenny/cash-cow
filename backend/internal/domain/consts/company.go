@@ -5,19 +5,27 @@ package consts
 type Sector uint8
 
 const (
-	SectorEnergy   Sector = 1 // 能源
-	SectorConsumer Sector = 2 // 消费
-	SectorFinance  Sector = 3 // 金融
-	SectorIndustry Sector = 4 // 工业
-	SectorTech     Sector = 5 // 科技
+	SectorEnergy    Sector = 1 // 能源
+	SectorConsumer  Sector = 2 // 消费
+	SectorFinance   Sector = 3 // 金融
+	SectorIndustry  Sector = 4 // 工业
+	SectorTech      Sector = 5 // 科技
+	SectorPharma    Sector = 6 // 医药
+	SectorUtility   Sector = 7 // 公用
+	SectorTransport Sector = 8 // 交运
+	SectorMaterial  Sector = 9 // 材料
 )
 
 var SectorName = map[Sector]string{
-	SectorEnergy:   "能源",
-	SectorConsumer: "消费",
-	SectorFinance:  "金融",
-	SectorIndustry: "工业",
-	SectorTech:     "科技",
+	SectorEnergy:    "能源",
+	SectorConsumer:  "消费",
+	SectorFinance:   "金融",
+	SectorIndustry:  "工业",
+	SectorTech:      "科技",
+	SectorPharma:    "医药",
+	SectorUtility:   "公用",
+	SectorTransport: "交运",
+	SectorMaterial:  "材料",
 }
 
 func (s Sector) Name() string {

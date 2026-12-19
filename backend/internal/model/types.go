@@ -159,7 +159,7 @@ func DefaultCompanies() []Company {
 		},
 		{
 			ID: "cypc", Code: "600900.SH", Name: "长江电力", Alias: "三峡梯级水电站",
-			Sector: consts.SectorEnergy, SubSector: consts.SubSectorHydropower,
+			Sector: consts.SectorUtility, SubSector: consts.SubSectorHydropower,
 			TotalShares: 24468217716, ReportCurrency: "CNY",
 			TTMRevenue: "86500000000.00", TTMGrossMargin: strPtr("0.5850"),
 			TTMNetProfit: "34200000000.00", TTMFreeCashFlow: strPtr("42500000000.00"),
