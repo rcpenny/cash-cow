@@ -1,12 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { COMPANIES } from '@/domain/catalog';
-import { computeCompanyWithShares, getSignedDividend2026 } from '@/domain/calculator';
+import { buildComputedCompanyFromApi, getSignedDividend2026 } from '@/domain/calculator';
 import {
   DEFAULT_LIFE_BILLS,
   DEMO_REINVEST_PRICE,
   type LifeBill,
 } from '@/domain/frogWorld';
 import type {
+  BackendCompany,
+  BackendHoldingSummaryItem,
+  CompaniesCatalogResponse,
   CompanyId,
   ComputedCompany,
   FeedFilter,
@@ -81,8 +84,10 @@ interface GroupContextValue {
   vaultAvailable: number;
   lifeBills: LifeBill[];
   backendStatus: 'connecting' | 'online' | 'offline';
+  catalogCompanies: BackendCompany[];
   groupSummary: HoldingGroupSummaryResponse | null;
   punchBusy: boolean;
+  getComputedCompany: (id: CompanyId, overrideShares?: number) => ComputedCompany;
 
   setActiveTab: (tab: TabKey) => void;
   setHomeMode: (mode: HomeMode) => void;
@@ -125,6 +130,8 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [vaultSpent, setVaultSpent] = useState<number>(0);
   const [lifeBills, setLifeBills] = useState<LifeBill[]>(DEFAULT_LIFE_BILLS);
   const [backendStatus, setBackendStatus] = useState<'connecting' | 'online' | 'offline'>('connecting');
+  const [catalogCompanies, setCatalogCompanies] = useState<BackendCompany[]>([]);
+  const [fxRates, setFxRates] = useState<Record<string, number>>({});
   const [groupSummary, setGroupSummary] = useState<HoldingGroupSummaryResponse | null>(null);
   const [punchBusy, setPunchBusy] = useState(false);
   const sharesTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -178,9 +185,26 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
-  // 启动时全部通过后端接口获取状态与集团汇总（不使用本地缓存兜底）
+  // 启动时全部通过后端接口获取名录、用户状态与集团汇总（不使用本地缓存兜底）
   useEffect(() => {
     let cancelled = false;
+    apiRequest<CompaniesCatalogResponse>({ path: '/api/v1/companies', method: 'GET' })
+      .then((res) => {
+        if (cancelled) return;
+        if (Array.isArray(res?.companies)) {
+          setCatalogCompanies(res.companies.filter((c) => c.id in COMPANIES));
+        }
+        if (Array.isArray(res?.fxRates)) {
+          const map: Record<string, number> = {};
+          res.fxRates.forEach((fx) => {
+            const rate = Number(fx.rateToCny);
+            if (!Number.isNaN(rate) && rate > 0) map[fx.currency] = rate;
+          });
+          setFxRates(map);
+        }
+      })
+      .catch(() => {});
+
     apiRequest<PersistedGroupData>({ path: '/api/v1/bootstrap', method: 'GET' })
       .then((remote) => {
         if (cancelled) return;
@@ -198,9 +222,39 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, [applyRemoteState, refreshGroupSummary]);
 
+  const companyById = useMemo(() => {
+    const map: Partial<Record<CompanyId, BackendCompany>> = {};
+    catalogCompanies.forEach((c) => {
+      map[c.id] = c;
+    });
+    return map;
+  }, [catalogCompanies]);
+
+  const holdingSummaryById = useMemo(() => {
+    const map: Partial<Record<CompanyId, BackendHoldingSummaryItem>> = {};
+    groupSummary?.holdings?.forEach((h) => {
+      map[h.companyId] = h;
+    });
+    return map;
+  }, [groupSummary]);
+
+  const getComputedCompany = useCallback(
+    (id: CompanyId, overrideShares?: number): ComputedCompany => {
+      const targetShares = overrideShares !== undefined ? overrideShares : holdings[id] || 0;
+      return buildComputedCompanyFromApi(
+        id,
+        targetShares,
+        holdingSummaryById[id],
+        companyById[id],
+        fxRates
+      );
+    },
+    [holdings, holdingSummaryById, companyById, fxRates]
+  );
+
   const list = useMemo(
-    () => order.map((id) => computeCompanyWithShares(id, holdings[id] || 0)),
-    [order, holdings]
+    () => order.map((id) => getComputedCompany(id)),
+    [order, getComputedCompany]
   );
 
   const signedTotal2026 = useMemo(
@@ -265,7 +319,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setOpenSheetId(id);
         return;
       }
-      const computed = computeCompanyWithShares(id, holdings[id] || 0);
+      const computed = getComputedCompany(id);
       const lines = computed.pokeLines;
       const idx = (pokeIndexRef.current[id] || 0) % lines.length;
       pokeIndexRef.current[id] = idx + 1;
@@ -686,8 +740,10 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     vaultAvailable,
     lifeBills,
     backendStatus,
+    catalogCompanies,
     groupSummary,
     punchBusy,
+    getComputedCompany,
     setActiveTab,
     setHomeMode,
     toggleNoiseFilter,

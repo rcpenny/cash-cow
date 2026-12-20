@@ -2,10 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, Input, Textarea } from '@tarojs/components';
 import { apiRequest, ApiError } from '@/platform/request';
 import { ALL_CATALOG_IDS, COMPANIES, SCENE_META } from '@/domain/catalog';
-import {
-  computeCompanyWithShares,
-  fmtExact,
-} from '@/domain/calculator';
+import { fmtExact } from '@/domain/calculator';
 import { DEMO_REINVEST_PRICE } from '@/domain/frogWorld';
 import type { CompanyId, ComputedCompany } from '@/domain/types';
 import {
@@ -127,6 +124,8 @@ export const FactorySheet: React.FC = () => {
     order,
     list,
     holdings,
+    catalogCompanies,
+    getComputedCompany,
     punchHistory,
     totalPunchCapacity,
     remainingPunches,
@@ -177,14 +176,11 @@ export const FactorySheet: React.FC = () => {
   const renderBody = () => {
     // 0B. 「奥马哈金库」分红复投养新牛 & 实业替我买单沙盘
     if (openSheetId === '__omaha_vault__') {
-      const targetCompany = computeCompanyWithShares(
-        reinvestTarget,
-        holdings[reinvestTarget] || 0
-      );
+      const targetCompany = getComputedCompany(reinvestTarget);
       const spendAmt = Math.round((vaultAvailable * reinvestPct) / 100);
       const unitPrice = DEMO_REINVEST_PRICE[reinvestTarget] || 100;
       const estAddedShares = spendAmt > 0 ? Math.max(1, Math.round(spendAmt / unitPrice)) : 0;
-      const afterComputed = computeCompanyWithShares(
+      const afterComputed = getComputedCompany(
         reinvestTarget,
         targetCompany.shares + estAddedShares
       );
@@ -406,9 +402,11 @@ export const FactorySheet: React.FC = () => {
 
     // 1. 公司名录与持股记录
     if (openSheetId === '__company_catalog__') {
-      const availableIds = ALL_CATALOG_IDS.filter((id) => !order.includes(id));
-      const pendingRemoveCompany = pendingRemoveId ? COMPANIES[pendingRemoveId] : null;
-      const pendingRemovePunch = pendingRemoveId ? getActivePunchInfo(pendingRemoveId) : null;
+      const catalogIds: CompanyId[] =
+        catalogCompanies.length > 0
+          ? catalogCompanies.map((c) => c.id)
+          : ALL_CATALOG_IDS;
+      const availableIds = catalogIds.filter((id) => !order.includes(id));
 
       return (
         <>
@@ -576,7 +574,7 @@ export const FactorySheet: React.FC = () => {
             ) : (
               availableIds.map((id) => {
                 const c = COMPANIES[id];
-                const preview = computeCompanyWithShares(
+                const preview = getComputedCompany(
                   id,
                   c.demoAddShares || c.defaultShares || c.stepShares
                 );
@@ -869,7 +867,7 @@ export const FactorySheet: React.FC = () => {
     }
 
     // 3. 公司巡视实景 Sheet
-    const c = computeCompanyWithShares(openSheetId, holdings[openSheetId] || 0);
+    const c = getComputedCompany(openSheetId);
     const maxBar = Math.max(c.revenue, c.netProfit, c.dividend, 1);
 
     return (
