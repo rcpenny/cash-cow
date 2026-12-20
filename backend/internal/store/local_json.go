@@ -118,14 +118,6 @@ func (s *LocalJSONStore) Save(openID string, state *model.UserState) error {
 	return os.Rename(tmp, p)
 }
 
-func (s *LocalJSONStore) Reset(openID string) (*model.UserState, error) {
-	st := model.DefaultUserState(openID, time.Now().Format(time.RFC3339))
-	if err := s.Save(openID, st); err != nil {
-		return nil, err
-	}
-	return st, nil
-}
-
 func (s *LocalJSONStore) feedbacksFilePath() string {
 	return filepath.Join(s.dataDir, "feedbacks.json")
 }

@@ -25,13 +25,11 @@ func setupTestServer(t *testing.T) http.Handler {
 	mux.HandleFunc("GET /api/v1/companies", api.ListCompanies)
 	mux.HandleFunc("GET /api/v1/bootstrap", api.Bootstrap)
 	mux.HandleFunc("GET /api/v1/holdings/summary", api.GetHoldingsSummary)
-	mux.HandleFunc("PUT /api/v1/state", api.SyncState)
-	mux.HandleFunc("POST /api/v1/holdings", api.AddHolding)
-	mux.HandleFunc("PATCH /api/v1/holdings/{companyId}/shares", api.UpdateShares)
-	mux.HandleFunc("DELETE /api/v1/holdings/{companyId}", api.RemoveHolding)
+	mux.HandleFunc("POST /api/v1/punches", api.PunchCompany)
+	mux.HandleFunc("POST /api/v1/holdings/shares", api.UpdateShares)
+	mux.HandleFunc("POST /api/v1/holdings/order", api.ReorderHoldings)
+	mux.HandleFunc("POST /api/v1/orders/punch-pack", api.BuyPunchPack)
 	mux.HandleFunc("POST /api/v1/feedbacks", api.CreateFeedback)
-	mux.HandleFunc("POST /api/v1/dev/reset", api.ResetDemo)
-	mux.HandleFunc("POST /api/v1/dev/onboarding-empty", api.ResetOnboardingEmpty)
 	return middleware.Auth(true, "test-openid")(mux)
 }
 
@@ -79,67 +77,165 @@ func TestCompaniesCatalog(t *testing.T) {
 	}
 }
 
-func TestHoldingsLifecycle(t *testing.T) {
+func TestPunchCardLifecycle(t *testing.T) {
 	h := setupTestServer(t)
 
-	// 1. Default bootstrap returns 5 demo holdings (moutai, wuliangye, cmb, midea, tencent)
+	// 1. Default bootstrap returns 5 demo holdings + 5 punches + capacity 8
 	rec, st := doStateReq(t, h, http.MethodGet, "/api/v1/bootstrap", nil)
-	if rec.Code != http.StatusOK || len(st.Holdings) != 5 || st.Holdings["moutai"] != 900 || st.Holdings["tencent"] != 1500 {
-		t.Fatalf("bootstrap failed: code=%d holdings=%v", rec.Code, st.Holdings)
+	if rec.Code != http.StatusOK || len(st.Holdings) != 5 || len(st.PunchHistory) != 5 || st.PunchCapacity != 8 {
+		t.Fatalf("bootstrap failed: code=%d cap=%d punches=%d holdings=%v", rec.Code, st.PunchCapacity, len(st.PunchHistory), st.Holdings)
 	}
 
-	// 2. Adding shares == 0 returns 400
-	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/holdings", map[string]any{
-		"companyId": "yili",
-		"shares":    0,
+	// 2. Adjusting shares for an unpunched company returns 403
+	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/holdings/shares", map[string]any{
+		"companyId": "cypc",
+		"shares":    1000,
+	})
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for unpunched company, got %d", rec.Code)
+	}
+
+	// 3. Punching with >140 rune reason returns 400
+	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{
+		"companyId": "cypc",
+		"reason":    strings.Repeat("水", 141),
 	})
 	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400 when shares == 0, got %d", rec.Code)
+		t.Fatalf("expected 400 for >140 rune reason, got %d", rec.Code)
 	}
 
-	// 3. Adding small shares (> 0, e.g. 10 shares) succeeds
-	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/holdings", map[string]any{
-		"companyId": "yili",
-		"shares":    10,
+	// 4. Punch cypc succeeds (6/8) without setting shares yet
+	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{
+		"companyId": "cypc",
+		"reason":    "永续水电现金流",
 	})
-	if rec.Code != http.StatusOK || st.Holdings["yili"] != 10 {
-		t.Fatalf("add yili failed: code=%d holdings=%v", rec.Code, st.Holdings)
+	if rec.Code != http.StatusOK || len(st.PunchHistory) != 6 || st.Holdings["cypc"] != 0 {
+		t.Fatalf("punch cypc failed: code=%d punches=%d shares=%d", rec.Code, len(st.PunchHistory), st.Holdings["cypc"])
 	}
 
-	// 4. PATCH shares updates holding
-	rec, st = doStateReq(t, h, http.MethodPatch, "/api/v1/holdings/yili/shares", map[string]any{"shares": 500})
-	if rec.Code != http.StatusOK || st.Holdings["yili"] != 500 {
-		t.Fatalf("patch shares failed: code=%d shares=%d", rec.Code, st.Holdings["yili"])
+	// 5. Duplicate punch for cypc returns 409
+	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{
+		"companyId": "cypc",
+	})
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("expected 409 for duplicate punch, got %d", rec.Code)
 	}
 
-	// 5. DELETE removes holding cleanly
-	rec, st = doStateReq(t, h, http.MethodDelete, "/api/v1/holdings/midea", nil)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("delete midea failed: code=%d", rec.Code)
+	// 6. Set shares = 1000 -> clear to 0 -> buy back 500 without consuming new punches
+	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/holdings/shares", map[string]any{
+		"companyId": "cypc",
+		"shares":    1000,
+	})
+	if rec.Code != http.StatusOK || st.Holdings["cypc"] != 1000 || len(st.Order) != 6 {
+		t.Fatalf("set shares failed: code=%d shares=%d order=%v", rec.Code, st.Holdings["cypc"], st.Order)
 	}
-	if _, exists := st.Holdings["midea"]; exists {
-		t.Fatalf("expected midea to be deleted, got %v", st.Holdings)
+	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/holdings/shares", map[string]any{
+		"companyId": "cypc",
+		"shares":    0,
+	})
+	if rec.Code != http.StatusOK || st.Holdings["cypc"] != 0 || len(st.Order) != 5 || len(st.PunchHistory) != 6 {
+		t.Fatalf("clear to 0 shares failed: code=%d order=%v punches=%d", rec.Code, st.Order, len(st.PunchHistory))
+	}
+	if _, exists := st.Holdings["cypc"]; !exists {
+		t.Fatalf("expected cypc row to remain with shares=0 in holdings map")
+	}
+	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/holdings/shares", map[string]any{
+		"companyId": "cypc",
+		"shares":    500,
+	})
+	if rec.Code != http.StatusOK || st.Holdings["cypc"] != 500 || len(st.Order) != 6 || len(st.PunchHistory) != 6 {
+		t.Fatalf("buyback shares failed: code=%d order=%v punches=%d", rec.Code, st.Order, len(st.PunchHistory))
 	}
 
-	// 6. PUT /api/v1/state syncs holdings and drops 0-share entries
-	rec, st = doStateReq(t, h, http.MethodPut, "/api/v1/state", map[string]any{
-		"holdings": map[string]uint64{
-			"moutai": 1000,
-			"cypc":   0,
+	// 7. Reorder active holdings validates exact active set
+	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/holdings/order", map[string]any{
+		"order": []string{"moutai", "cmb"},
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for partial order, got %d", rec.Code)
+	}
+	newOrder := []string{"tencent", "cypc", "midea", "cmb", "wuliangye", "moutai"}
+	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/holdings/order", map[string]any{
+		"order": newOrder,
+	})
+	if rec.Code != http.StatusOK || len(st.Order) != 6 || st.Order[0] != "tencent" {
+		t.Fatalf("reorder failed: code=%d order=%v", rec.Code, st.Order)
+	}
+
+	// 8. Buy punch pack expands capacity (+4) and caps at 20
+	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/orders/punch-pack", map[string]any{
+		"batches": 1,
+		"mockPay": false,
+	})
+	if rec.Code != http.StatusNotImplemented {
+		t.Fatalf("expected 501 when mockPay=false, got %d", rec.Code)
+	}
+	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/orders/punch-pack", map[string]any{
+		"batches": 1,
+		"mockPay": true,
+	})
+	if rec.Code != http.StatusOK || st.PunchCapacity != 12 {
+		t.Fatalf("buy punch pack failed: code=%d cap=%d", rec.Code, st.PunchCapacity)
+	}
+	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/orders/punch-pack", map[string]any{
+		"batches": 5,
+		"mockPay": true,
+	})
+	if rec.Code != http.StatusOK || st.PunchCapacity != 20 {
+		t.Fatalf("buy punch pack cap failed: code=%d cap=%d", rec.Code, st.PunchCapacity)
+	}
+	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/orders/punch-pack", map[string]any{
+		"batches": 1,
+		"mockPay": true,
+	})
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("expected 409 when already at 20-slot cap, got %d", rec.Code)
+	}
+}
+
+func TestPunchCapacity402(t *testing.T) {
+	st, err := store.NewLocalJSONStore(t.TempDir())
+	if err != nil {
+		t.Fatalf("init store: %v", err)
+	}
+	// Seed a user at 4/4 capacity
+	initState := &model.UserState{
+		UserID:        1,
+		OpenID:        "cap-user",
+		PunchCapacity: 4,
+		Order:         []string{"moutai", "wuliangye", "cmb", "midea"},
+		Holdings:      map[string]uint64{"moutai": 100, "wuliangye": 100, "cmb": 100, "midea": 100},
+		PunchHistory: []model.PunchRecord{
+			{CompanyID: "moutai", Active: true},
+			{CompanyID: "wuliangye", Active: true},
+			{CompanyID: "cmb", Active: true},
+			{CompanyID: "midea", Active: true},
 		},
-	})
-	if rec.Code != http.StatusOK || len(st.Holdings) != 1 || st.Holdings["moutai"] != 1000 {
-		t.Fatalf("sync state failed: code=%d holdings=%v", rec.Code, st.Holdings)
+	}
+	if err := st.Save("cap-user", initState); err != nil {
+		t.Fatalf("save seed: %v", err)
 	}
 
-	// 7. Onboarding empty state persists across bootstrap
-	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/dev/onboarding-empty", nil)
-	if rec.Code != http.StatusOK || len(st.Holdings) != 0 {
-		t.Fatalf("onboarding-empty failed: code=%d holdings=%v", rec.Code, st.Holdings)
+	api := NewAPI(st)
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/v1/punches", api.PunchCompany)
+	mux.HandleFunc("POST /api/v1/orders/punch-pack", api.BuyPunchPack)
+	h := middleware.Auth(true, "cap-user")(mux)
+
+	// 5th punch returns 402
+	rec, _ := doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{"companyId": "tencent"})
+	if rec.Code != http.StatusPaymentRequired {
+		t.Fatalf("expected 402 when punch capacity full, got %d", rec.Code)
 	}
-	rec, st = doStateReq(t, h, http.MethodGet, "/api/v1/bootstrap", nil)
-	if rec.Code != http.StatusOK || len(st.Holdings) != 0 {
-		t.Fatalf("bootstrap after onboarding-empty should stay empty, got %v", st.Holdings)
+
+	// Buy 1 pack (+4 -> 8) then 5th punch succeeds
+	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/orders/punch-pack", map[string]any{"batches": 1, "mockPay": true})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("buy pack failed: %d", rec.Code)
+	}
+	rec, state := doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{"companyId": "tencent"})
+	if rec.Code != http.StatusOK || len(state.PunchHistory) != 5 {
+		t.Fatalf("5th punch after pack failed: code=%d punches=%d", rec.Code, len(state.PunchHistory))
 	}
 }
 

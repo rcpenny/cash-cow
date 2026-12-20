@@ -13,6 +13,5 @@ var ErrDailyFeedbackLimit = errors.New("daily feedback limit reached")
 type Store interface {
 	GetOrInit(openID string) (*model.UserState, error)
 	Save(openID string, state *model.UserState) error
-	Reset(openID string) (*model.UserState, error)
 	CreateFeedback(openID string, fb *model.UserFeedback) (*model.UserFeedback, error)
 }
