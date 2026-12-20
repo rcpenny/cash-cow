@@ -66,7 +66,16 @@ func (a *API) ListCompanies(w http.ResponseWriter, r *http.Request) {
 		limit = v
 	}
 
-	all := model.DefaultCompanies()
+	all, err := a.store.GetCompanies()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	fxRates, err := a.store.GetFXRates()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
 	matched := make([]model.Company, 0, len(all))
 	for _, c := range all {
 		if filterSector != nil && uint8(c.Sector) != *filterSector {
@@ -93,7 +102,7 @@ func (a *API) ListCompanies(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"companies": matched,
 		"total":     total,
-		"fxRates":   model.DefaultFXRates(),
+		"fxRates":   fxRates,
 	})
 }
 
@@ -117,11 +126,22 @@ func (a *API) GetHoldingsSummary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	companies, err := a.store.GetCompanies()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	fxRates, err := a.store.GetFXRates()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
 	startedDate, holdingDays := computeGroupDays(st.CreatedAt)
 	resp, err := summary.Calculate(
 		st.Holdings,
-		model.DefaultCompanies(),
-		model.DefaultFXRates(),
+		companies,
+		fxRates,
 		startedDate,
 		holdingDays,
 	)

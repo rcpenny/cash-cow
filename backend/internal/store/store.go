@@ -14,4 +14,8 @@ type Store interface {
 	GetOrInit(openID string) (*model.UserState, error)
 	Save(openID string, state *model.UserState) error
 	CreateFeedback(openID string, fb *model.UserFeedback) (*model.UserFeedback, error)
+	GetFXRates() ([]model.FXRate, error)
+	SaveFXRates(rates []model.FXRate) error
+	GetCompanies() ([]model.Company, error)
+	SaveCompanies(companies []model.Company) error
 }
