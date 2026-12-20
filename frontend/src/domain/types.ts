@@ -158,6 +158,7 @@ export interface PersistedGroupData {
   signedChecks?: string[];
   signedBuybacks?: CompanyId[];
   readEvents?: string[];
+  punchCapacity?: number;
   purchasedBatches?: number;
   punchHistory?: PunchRecord[];
   awayMap?: Partial<Record<CompanyId, { companyId: CompanyId; note: string; departedAt: string; charm?: string }>>;

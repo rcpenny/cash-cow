@@ -12,7 +12,6 @@ export const OnboardingModal: React.FC = () => {
     showOnboarding,
     punchBusy,
     addCompany,
-    resetDemoData,
     dismissOnboarding,
   } = useGroupStore();
 
@@ -164,10 +163,6 @@ export const OnboardingModal: React.FC = () => {
           {punchingAnim
             ? '咔哒！正在落印第 01 孔...'
             : `🔘 咔哒 · 打下第 01 孔并拆盲盒（${selectedCompany.name}）`}
-        </View>
-
-        <View className='onboarding-foot-link' onClick={resetDemoData}>
-          想直接逛逛？一键恢复 4 家示范公司
         </View>
       </View>
     </View>
