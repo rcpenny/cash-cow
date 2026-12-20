@@ -41,11 +41,12 @@ type FXRate struct {
 
 // User 对应 003_users.sql
 type User struct {
-	UserID    uint64 `json:"userId"`
-	OpenID    string `json:"openId"`
-	UnionID   string `json:"unionId,omitempty"`
-	CreatedAt string `json:"createdAt,omitempty"`
-	UpdatedAt string `json:"updatedAt,omitempty"`
+	UserID        uint64 `json:"userId"`
+	OpenID        string `json:"openId"`
+	UnionID       string `json:"unionId,omitempty"`
+	PunchCapacity uint32 `json:"punchCapacity"`
+	CreatedAt     string `json:"createdAt,omitempty"`
+	UpdatedAt     string `json:"updatedAt,omitempty"`
 }
 
 // UserHolding 对应 004_user_holdings.sql
@@ -83,13 +84,34 @@ type UserFeedback struct {
 	CreatedAt    string `json:"createdAt"`
 }
 
-// UserState 本地 JSON 模拟存储的用户状态（对应 users + user_holdings）
+const (
+	FreePunchSlots    uint32 = 4
+	PackPunchSize     uint32 = 4
+	MaxPunchSlots     uint32 = 20
+	MaxBuyReasonRunes        = 140
+)
+
+// PunchRecord 对应 006_user_punches.sql（永恒打孔席位；active 派生自当前 shares > 0）
+type PunchRecord struct {
+	CompanyID string `json:"companyId"`
+	Code      string `json:"code"`
+	Name      string `json:"name"`
+	Date      string `json:"date"`
+	PunchedAt string `json:"punchedAt"`
+	Reason    string `json:"reason,omitempty"`
+	Active    bool   `json:"active"`
+}
+
+// UserState 本地 JSON 模拟存储的用户状态（对应 users + user_holdings + user_punches）
 type UserState struct {
-	UserID    uint64            `json:"userId"`
-	OpenID    string            `json:"openId"`
-	Holdings  map[string]uint64 `json:"holdings"`
-	CreatedAt string            `json:"createdAt"`
-	UpdatedAt string            `json:"updatedAt"`
+	UserID        uint64            `json:"userId"`
+	OpenID        string            `json:"openId"`
+	PunchCapacity uint32            `json:"punchCapacity"`
+	Order         []string          `json:"order"`
+	Holdings      map[string]uint64 `json:"holdings"`
+	PunchHistory  []PunchRecord     `json:"punchHistory"`
+	CreatedAt     string            `json:"createdAt"`
+	UpdatedAt     string            `json:"updatedAt"`
 }
 
 func strPtr(s string) *string { return &s }
@@ -217,36 +239,78 @@ func DefaultCompanies() []Company {
 	return list
 }
 
+var CompanyByID = func() map[string]Company {
+	m := make(map[string]Company)
+	for _, c := range DefaultCompanies() {
+		m[c.ID] = c
+	}
+	return m
+}()
+
 var ValidCompanyIDs = func() map[string]bool {
 	m := make(map[string]bool)
-	for _, c := range DefaultCompanies() {
-		m[c.ID] = true
+	for id := range CompanyByID {
+		m[id] = true
 	}
 	return m
 }()
 
 func DefaultUserState(openID, now string) *UserState {
+	dateStr := now
+	if len(dateStr) >= 10 {
+		dateStr = dateStr[:10]
+	}
+	demoItems := []struct {
+		id     string
+		shares uint64
+		reason string
+	}{
+		{"moutai", 900, "赤水河稀缺产区与顶级现金流，准备拿十年。"},
+		{"wuliangye", 4800, "浓香龙头分红稳健，估值合理。"},
+		{"cmb", 15000, "零售之王，高分红率持续回报股东。"},
+		{"midea", 3000, "全球制造效率标杆，分红回购两手抓。"},
+		{"tencent", 1500, "超级国民级数字基建，持续现金分红与大额回购注销。"},
+	}
+
+	order := make([]string, 0, len(demoItems))
+	holdings := make(map[string]uint64, len(demoItems))
+	punches := make([]PunchRecord, 0, len(demoItems))
+	for _, item := range demoItems {
+		c := CompanyByID[item.id]
+		order = append(order, item.id)
+		holdings[item.id] = item.shares
+		punches = append(punches, PunchRecord{
+			CompanyID: item.id,
+			Code:      c.Code,
+			Name:      c.Name,
+			Date:      dateStr,
+			PunchedAt: now,
+			Reason:    item.reason,
+			Active:    true,
+		})
+	}
+
 	return &UserState{
-		UserID: 1,
-		OpenID: openID,
-		Holdings: map[string]uint64{
-			"moutai":    900,
-			"wuliangye": 4800,
-			"cmb":       15000,
-			"midea":     3000,
-			"tencent":   1500,
-		},
-		CreatedAt: now,
-		UpdatedAt: now,
+		UserID:        1,
+		OpenID:        openID,
+		PunchCapacity: 8,
+		Order:         order,
+		Holdings:      holdings,
+		PunchHistory:  punches,
+		CreatedAt:     now,
+		UpdatedAt:     now,
 	}
 }
 
 func EmptyUserState(openID, now string) *UserState {
 	return &UserState{
-		UserID:    1,
-		OpenID:    openID,
-		Holdings:  map[string]uint64{},
-		CreatedAt: now,
-		UpdatedAt: now,
+		UserID:        1,
+		OpenID:        openID,
+		PunchCapacity: FreePunchSlots,
+		Order:         []string{},
+		Holdings:      map[string]uint64{},
+		PunchHistory:  []PunchRecord{},
+		CreatedAt:     now,
+		UpdatedAt:     now,
 	}
 }
