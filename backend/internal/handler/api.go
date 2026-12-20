@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -39,10 +40,59 @@ func (a *API) Health(w http.ResponseWriter, _ *http.Request) {
 	})
 }
 
-// GET /api/v1/companies — 返回严选现金牛名录与最新汇率（对应 companies + fx_rates）
-func (a *API) ListCompanies(w http.ResponseWriter, _ *http.Request) {
+// GET /api/v1/companies — 返回严选现金牛名录与最新汇率，支持可选 ?q=（代码/名称/别名/行业）、?sector=、?limit=
+func (a *API) ListCompanies(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	q := strings.ToLower(strings.TrimSpace(query.Get("q")))
+
+	var filterSector *uint8
+	if rawSector := strings.TrimSpace(query.Get("sector")); rawSector != "" {
+		v, err := strconv.ParseUint(rawSector, 10, 8)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid sector parameter"})
+			return
+		}
+		sec := uint8(v)
+		filterSector = &sec
+	}
+
+	limit := 0
+	if rawLimit := strings.TrimSpace(query.Get("limit")); rawLimit != "" {
+		v, err := strconv.Atoi(rawLimit)
+		if err != nil || v <= 0 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid limit parameter"})
+			return
+		}
+		limit = v
+	}
+
+	all := model.DefaultCompanies()
+	matched := make([]model.Company, 0, len(all))
+	for _, c := range all {
+		if filterSector != nil && uint8(c.Sector) != *filterSector {
+			continue
+		}
+		if q != "" {
+			if !strings.Contains(strings.ToLower(c.ID), q) &&
+				!strings.Contains(strings.ToLower(c.Code), q) &&
+				!strings.Contains(strings.ToLower(c.Name), q) &&
+				!strings.Contains(strings.ToLower(c.Alias), q) &&
+				!strings.Contains(strings.ToLower(c.SectorName), q) &&
+				!strings.Contains(strings.ToLower(c.SubSectorName), q) {
+				continue
+			}
+		}
+		matched = append(matched, c)
+	}
+
+	total := len(matched)
+	if limit > 0 && len(matched) > limit {
+		matched = matched[:limit]
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
-		"companies": model.DefaultCompanies(),
+		"companies": matched,
+		"total":     total,
 		"fxRates":   model.DefaultFXRates(),
 	})
 }

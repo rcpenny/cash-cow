@@ -3,11 +3,13 @@ package handler
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"cashcow-backend/internal/domain/consts"
 	"cashcow-backend/internal/domain/summary"
 	"cashcow-backend/internal/middleware"
 	"cashcow-backend/internal/model"
@@ -67,13 +69,68 @@ func TestCompaniesCatalog(t *testing.T) {
 	}
 	var resp struct {
 		Companies []model.Company `json:"companies"`
+		Total     int             `json:"total"`
 		FXRates   []model.FXRate  `json:"fxRates"`
 	}
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode companies: %v", err)
 	}
-	if len(resp.Companies) != 8 || len(resp.FXRates) != 1 {
-		t.Fatalf("unexpected catalog size: companies=%d fxRates=%d", len(resp.Companies), len(resp.FXRates))
+	if len(resp.Companies) != 8 || resp.Total != 8 || len(resp.FXRates) != 1 {
+		t.Fatalf("unexpected catalog size: companies=%d total=%d fxRates=%d", len(resp.Companies), resp.Total, len(resp.FXRates))
+	}
+}
+
+func TestCompaniesSearchAndFilter(t *testing.T) {
+	h := setupTestServer(t)
+
+	get := func(path string) (int, []model.Company, int) {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			return rec.Code, nil, 0
+		}
+		var resp struct {
+			Companies []model.Company `json:"companies"`
+			Total     int             `json:"total"`
+		}
+		if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+			t.Fatalf("decode %s: %v", path, err)
+		}
+		return rec.Code, resp.Companies, resp.Total
+	}
+
+	// 1. Search by stock code
+	if code, list, total := get("/api/v1/companies?q=600519"); code != 200 || total != 1 || len(list) != 1 || list[0].ID != "moutai" {
+		t.Fatalf("q=600519 failed: code=%d total=%d list=%v", code, total, list)
+	}
+
+	// 2. Case-insensitive search by HK ticker suffix
+	if code, list, total := get("/api/v1/companies?q=hk"); code != 200 || total != 1 || len(list) != 1 || list[0].ID != "tencent" {
+		t.Fatalf("q=hk failed: code=%d total=%d list=%v", code, total, list)
+	}
+
+	// 3. Filter by SectorConsumer (消费: moutai, wuliangye, yili)
+	if code, list, total := get(fmt.Sprintf("/api/v1/companies?sector=%d", consts.SectorConsumer)); code != 200 || total != 3 || len(list) != 3 {
+		t.Fatalf("sector=%d failed: code=%d total=%d len=%d", consts.SectorConsumer, code, total, len(list))
+	}
+
+	// 4. Limit truncates returned slice while preserving total
+	if code, list, total := get("/api/v1/companies?limit=2"); code != 200 || total != 8 || len(list) != 2 {
+		t.Fatalf("limit=2 failed: code=%d total=%d len=%d", code, total, len(list))
+	}
+
+	// 5. No matches returns empty slice with total=0
+	if code, list, total := get("/api/v1/companies?q=nonexistent_xyz"); code != 200 || total != 0 || len(list) != 0 {
+		t.Fatalf("no-match failed: code=%d total=%d len=%d", code, total, len(list))
+	}
+
+	// 6. Invalid sector / limit returns 400
+	if code, _, _ := get("/api/v1/companies?sector=abc"); code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid sector, got %d", code)
+	}
+	if code, _, _ := get("/api/v1/companies?limit=0"); code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for limit=0, got %d", code)
 	}
 }
 
