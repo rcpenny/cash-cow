@@ -7,7 +7,6 @@ import { TimelineView } from '@/views/TimelineView';
 import { HqView } from '@/views/HqView';
 import { FactorySheet } from '@/components/FactorySheet';
 import { UnboxModal } from '@/components/UnboxModal';
-import { OnboardingModal } from '@/components/OnboardingModal';
 import wordmarkPng from '@/assets/cash-cow-wordmark.png';
 
 const TABS: Array<{ key: TabKey; label: string }> = [
@@ -87,9 +86,8 @@ export default function IndexPage() {
             {activeTab === 'hq' && <HqView />}
           </View>
 
-          {/* 底部弹窗 Sheet、首次打孔引导与入柜拆盲盒弹层 */}
+          {/* 底部弹窗 Sheet 与入柜拆盲盒弹层 */}
           <FactorySheet />
-          <OnboardingModal />
           <UnboxModal />
 
           {/* 底部 4-Tab 毛玻璃导航栏 */}

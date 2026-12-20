@@ -1,16 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Slider, Input, Textarea } from '@tarojs/components';
+import { View, Text, Input, Textarea } from '@tarojs/components';
 import { apiRequest, ApiError } from '@/platform/request';
 import { ALL_CATALOG_IDS, COMPANIES, SCENE_META } from '@/domain/catalog';
 import {
   computeCompanyWithShares,
   fmtExact,
 } from '@/domain/calculator';
-import {
-  DEMO_REINVEST_PRICE,
-  POSTCARD_CATALOG,
-  TRAVEL_CHARMS,
-} from '@/domain/frogWorld';
+import { DEMO_REINVEST_PRICE } from '@/domain/frogWorld';
 import type { CompanyId, ComputedCompany } from '@/domain/types';
 import {
   MAX_ACTIVE_SLOTS,
@@ -135,9 +131,6 @@ export const FactorySheet: React.FC = () => {
     totalPunchCapacity,
     remainingPunches,
     catalogCapWarning,
-    awayMap,
-    postcards,
-    selectedCharm,
     vaultAvailable,
     signedTotal2026,
     vaultSpent,
@@ -148,12 +141,7 @@ export const FactorySheet: React.FC = () => {
     removeCompany,
     getActivePunchInfo,
     stepShares,
-    setShares,
     sendFeedback,
-    setSelectedCharm,
-    dispatchToyTrip,
-    recallToyWithPostcard,
-    markAllPostcardsRead,
     reinvestDividend,
     payLifeBill,
     addCustomBill,
@@ -173,18 +161,10 @@ export const FactorySheet: React.FC = () => {
   const [vaultFeedback, setVaultFeedback] = useState<string>('');
   const [newBillTitle, setNewBillTitle] = useState<string>('');
   const [newBillAmount, setNewBillAmount] = useState<string>('');
-  const [tripToast, setTripToast] = useState<string>('');
   const [pendingRemoveId, setPendingRemoveId] = useState<CompanyId | null>(null);
   const [pendingAddId, setPendingAddId] = useState<CompanyId | null>(null);
   const [addReason, setAddReason] = useState<string>('');
   const [catalogNotice, setCatalogNotice] = useState<string>('');
-
-  useEffect(() => {
-    if (openSheetId === '__postcard_mailbox__') {
-      const t = setTimeout(() => markAllPostcardsRead(), 900);
-      return () => clearTimeout(t);
-    }
-  }, [openSheetId, markAllPostcardsRead]);
 
   useEffect(() => {
     if (order.length > 0 && !order.includes(reinvestTarget)) {
@@ -195,127 +175,6 @@ export const FactorySheet: React.FC = () => {
   if (!openSheetId) return null;
 
   const renderBody = () => {
-    // 0A. 旅行青蛙式「实业明信片信箱 & 行囊出发台」
-    if (openSheetId === '__postcard_mailbox__') {
-      const awayIds = Object.keys(awayMap) as CompanyId[];
-      const homeIds = order.filter((id) => !awayMap[id]);
-      const uniqueCollected = new Set(postcards.map((p) => p.templateId)).size;
-
-      return (
-        <>
-          <View className='sheet-header'>
-            <View>
-              <View className='replay-kicker'>
-                POSTCARD MAILBOX · 图鉴 {uniqueCollected} / {POSTCARD_CATALOG.length}
-              </View>
-              <View className='sheet-title' style={{ marginTop: '6px' }}>
-                📮 实业明信片信箱
-              </View>
-            </View>
-            <View className='sheet-close-btn' onClick={closeSheet}>
-              ✕
-            </View>
-          </View>
-
-          {/* 行囊轻准备 + 主动派公仔出门 / 迎回 */}
-          <View className='mailbox-dispatch-card'>
-            <View className='mailbox-section-head'>
-              <Text className='shelf-card-title'>🎒 给公仔塞点行囊干粮</Text>
-              <Text className='section-meta'>影响明信片掉落</Text>
-            </View>
-            <View className='charm-row'>
-              {TRAVEL_CHARMS.map((ch) => (
-                <View
-                  key={ch.id}
-                  className={`charm-chip ${selectedCharm === ch.id ? 'active' : ''}`}
-                  onClick={() => setSelectedCharm(ch.id)}
-                >
-                  <Text className='charm-emoji'>{ch.emoji}</Text>
-                  <Text className='charm-name'>{ch.name}</Text>
-                </View>
-              ))}
-            </View>
-            <View className='charm-desc-line'>
-              {TRAVEL_CHARMS.find((c) => c.id === selectedCharm)?.desc}
-            </View>
-
-            <View className='mailbox-action-row'>
-              <View
-                className={`mailbox-btn-primary ${homeIds.length === 0 ? 'disabled' : ''}`}
-                onClick={() => {
-                  const sent = dispatchToyTrip();
-                  if (sent) {
-                    setTripToast(`已派 ${COMPANIES[sent].name} 公仔背上行囊出门打工啦！`);
-                  } else {
-                    setTripToast('所有公仔都在外头打工啦，先迎一位回家吧～');
-                  }
-                }}
-              >
-                🧳 派一只公仔出门打工
-              </View>
-              {awayIds.length > 0 && (
-                <View
-                  className='mailbox-btn-recall'
-                  onClick={() => {
-                    const backId = awayIds[0];
-                    const card = recallToyWithPostcard(backId);
-                    const tpl = POSTCARD_CATALOG.find((t) => t.id === card?.templateId);
-                    setTripToast(
-                      `${COMPANIES[backId].name} 公仔凯旋回家，带回了「${tpl?.title || '新明信片'}」！`
-                    );
-                  }}
-                >
-                  🎁 迎回并收明信片 ({awayIds.length})
-                </View>
-              )}
-            </View>
-            {tripToast && <View className='hq-toast'>{tripToast}</View>}
-          </View>
-
-          {/* 已收到的实业明信片列表 */}
-          <View className='catalog-block-head'>
-            <Text>收到的实业明信片（{postcards.length} 封 · 含跨公司串门 SSR）</Text>
-          </View>
-          <View className='postcard-list'>
-            {postcards.map((pc) => {
-              const tpl = POSTCARD_CATALOG.find((t) => t.id === pc.templateId) || POSTCARD_CATALOG[0];
-              return (
-                <View className='postcard-item' key={pc.uid}>
-                  <View className='postcard-art-band' style={{ background: tpl.bgGradient }}>
-                    <View className='postcard-top-tags'>
-                      <Text className={`postcard-rarity ${tpl.rarity.toLowerCase()}`}>
-                        {tpl.rarity} · {tpl.stampText}
-                      </Text>
-                      {pc.isNew && <Text className='postcard-new-tag'>NEW</Text>}
-                    </View>
-                    <View className='postcard-toys-stage'>
-                      {tpl.companies.map((cid) => (
-                        <View className='postcard-toy-actor' key={cid}>
-                          <ToyFigure id={cid} showFx={false} />
-                        </View>
-                      ))}
-                    </View>
-                    <Text className='postcard-scene-emoji'>{tpl.emojiScene}</Text>
-                  </View>
-                  <View className='postcard-body'>
-                    <View className='postcard-title-row'>
-                      <Text className='postcard-title'>{tpl.title}</Text>
-                      <Text className='postcard-date'>{pc.receivedAt}</Text>
-                    </View>
-                    <View className='postcard-msg'>{tpl.message}</View>
-                    <View className='postcard-foot'>
-                      <Text>📍 {tpl.location}</Text>
-                      {pc.charmUsed && <Text>行囊：{pc.charmUsed}</Text>}
-                    </View>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </>
-      );
-    }
-
     // 0B. 「奥马哈金库」分红复投养新牛 & 实业替我买单沙盘
     if (openSheetId === '__omaha_vault__') {
       const targetCompany = computeCompanyWithShares(
@@ -590,67 +449,6 @@ export const FactorySheet: React.FC = () => {
             </View>
           )}
 
-          {/* 删旧二次确认面板（展示买入理由时间胶囊 + 10 分钟手滑撤销宽限期） */}
-          {pendingRemoveCompany && (
-            <View className='remove-confirm-card'>
-              <View className='remove-confirm-head'>
-                <View className='catalog-mini-toy'>
-                  <ToyFigure id={pendingRemoveCompany.id} showFx={false} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <View className='remove-confirm-title'>
-                    告别「{pendingRemoveCompany.name}」之前，先看一眼打孔卡
-                  </View>
-                  <View className='remove-confirm-sub'>
-                    {pendingRemovePunch
-                      ? `第 ${String(pendingRemovePunch.holeNumber).padStart(2, '0')} 孔 · 录入于 ${pendingRemovePunch.record.date}`
-                      : pendingRemoveCompany.code}
-                  </View>
-                </View>
-              </View>
-
-              {pendingRemovePunch?.record.reason && (
-                <View className='remove-capsule-box'>
-                  <Text className='remove-capsule-kicker'>🕰️ 当初写下的买入理由时间胶囊</Text>
-                  <View className='remove-capsule-text'>
-                    “{pendingRemovePunch.record.reason}”
-                  </View>
-                </View>
-              )}
-
-              <View className='remove-warning-text'>
-                清仓后将移出展柜（持股数置为 0），打孔卡上的
-                <Text className='bold'>
-                  第 {pendingRemovePunch ? String(pendingRemovePunch.holeNumber).padStart(2, '0') : '—'} 孔
-                </Text>
-                席位永久保留，以后买回<Text className='bold'>不再消耗新孔</Text>。确定清仓吗？
-              </View>
-
-              <View className='remove-confirm-actions'>
-                <View
-                  className='remove-cancel-btn'
-                  onClick={() => setPendingRemoveId(null)}
-                >
-                  再拿一拿
-                </View>
-                <View
-                  className={`remove-final-btn ${punchBusy ? 'disabled' : ''}`}
-                  onClick={async () => {
-                    const ok = await removeCompany(pendingRemoveCompany.id);
-                    if (ok) {
-                      setCatalogNotice(
-                        `已清仓「${pendingRemoveCompany.name}」（0 股），打孔席位已永久保留。`
-                      );
-                      setPendingRemoveId(null);
-                    }
-                  }}
-                >
-                  确认清仓
-                </View>
-              </View>
-            </View>
-          )}
-
           <View className='catalog-block-head'>
             <Text>当前展柜中（{list.length} 家 · 加减股数不耗打孔卡）</Text>
           </View>
@@ -661,53 +459,113 @@ export const FactorySheet: React.FC = () => {
               </View>
             ) : (
               list.map((c) => {
+                const isConfirmingRemove = pendingRemoveId === c.id;
                 const punchInfo = getActivePunchInfo(c.id);
                 return (
-                  <View className='catalog-row' key={c.id}>
-                    <View className='catalog-left'>
-                      <View className='catalog-mini-toy'>
-                        <ToyFigure id={c.id} showFx={false} />
-                      </View>
-                      <View>
-                        <View className='catalog-name-line'>
-                          <Text className='catalog-name'>{c.name}</Text>
-                          <Text className='catalog-code'>{c.code}</Text>
+                  <View className='catalog-add-wrap' key={c.id}>
+                    <View className='catalog-row'>
+                      <View className='catalog-left'>
+                        <View className='catalog-mini-toy'>
+                          <ToyFigure id={c.id} showFx={false} />
                         </View>
-                        <View className='catalog-desc'>
-                          {c.sector} · 年落袋 {fmtExact(c.dividend)}
+                        <View>
+                          <View className='catalog-name-line'>
+                            <Text className='catalog-name'>{c.name}</Text>
+                            <Text className='catalog-code'>{c.code}</Text>
+                          </View>
+                          <View className='catalog-desc'>
+                            {c.sector} · 年落袋 {fmtExact(c.dividend)}
+                          </View>
+                        </View>
+                      </View>
+                      <View className='catalog-controls'>
+                        <View className='catalog-stepper'>
+                          <View className='catalog-step-btn' onClick={() => stepShares(c.id, -1)}>
+                            −
+                          </View>
+                          <Text className='catalog-step-val'>{c.shares.toLocaleString()}</Text>
+                          <View className='catalog-step-btn' onClick={() => stepShares(c.id, 1)}>
+                            ＋
+                          </View>
+                        </View>
+                        <View
+                          className='catalog-btn-remove'
+                          onClick={() => {
+                            setPendingAddId(null);
+                            setCatalogNotice('');
+                            setPendingRemoveId(isConfirmingRemove ? null : c.id);
+                          }}
+                        >
+                          {isConfirmingRemove ? '取消' : '清仓'}
                         </View>
                       </View>
                     </View>
-                    <View className='catalog-controls'>
-                      <View className='catalog-stepper'>
-                        <View className='catalog-step-btn' onClick={() => stepShares(c.id, -1)}>
-                          −
+
+                    {isConfirmingRemove && (
+                      <View className='remove-confirm-card' style={{ marginTop: '8px', marginBottom: 0 }}>
+                        <View className='remove-confirm-sub' style={{ marginBottom: '6px' }}>
+                          {punchInfo
+                            ? `第 ${String(punchInfo.holeNumber).padStart(2, '0')} 孔 · 录入于 ${punchInfo.record.date}`
+                            : c.code}
                         </View>
-                        <Text className='catalog-step-val'>{c.shares.toLocaleString()}</Text>
-                        <View className='catalog-step-btn' onClick={() => stepShares(c.id, 1)}>
-                          ＋
+                        {punchInfo?.record.reason && (
+                          <View className='remove-capsule-box'>
+                            <Text className='remove-capsule-kicker'>🕰️ 当初写下的买入理由时间胶囊</Text>
+                            <View className='remove-capsule-text'>“{punchInfo.record.reason}”</View>
+                          </View>
+                        )}
+                        <View className='remove-warning-text'>
+                          清仓后将移出展柜（持股数置为 0），打孔卡上的
+                          <Text className='bold'>
+                            第 {punchInfo ? String(punchInfo.holeNumber).padStart(2, '0') : '—'} 孔
+                          </Text>
+                          席位永久保留，以后买回<Text className='bold'>不再消耗新孔</Text>。确定清仓吗？
+                        </View>
+                        <View className='remove-confirm-actions'>
+                          <View
+                            className='remove-cancel-btn'
+                            onClick={() => setPendingRemoveId(null)}
+                          >
+                            再拿一拿
+                          </View>
+                          <View
+                            className={`remove-final-btn ${punchBusy ? 'disabled' : ''}`}
+                            onClick={async () => {
+                              const ok = await removeCompany(c.id);
+                              if (ok) {
+                                setCatalogNotice(
+                                  `已清仓「${c.name}」（0 股），打孔席位已永久保留`
+                                );
+                                setPendingRemoveId(null);
+                              }
+                            }}
+                          >
+                            确认清仓
+                          </View>
                         </View>
                       </View>
-                      <View
-                        className='catalog-btn-remove'
-                        onClick={() => {
-                          setPendingAddId(null);
-                          setCatalogNotice('');
-                          setPendingRemoveId(c.id);
-                        }}
-                      >
-                        清仓
-                      </View>
-                    </View>
+                    )}
                   </View>
                 );
               })
             )}
           </View>
 
-          <View className='catalog-block-head'>
-            <Text>现金牛严选名录（还有 {availableIds.length} 家可打孔加入）</Text>
-          </View>
+          {(() => {
+            const buybackCount = availableIds.filter((id) =>
+              punchHistory.some((p) => p.companyId === id)
+            ).length;
+            const newPunchCount = availableIds.length - buybackCount;
+            return (
+              <View className='catalog-block-head'>
+                <Text>
+                  {buybackCount > 0
+                    ? `现金牛严选名录（${newPunchCount} 家可打孔 · ${buybackCount} 家免耗孔买回）`
+                    : `现金牛严选名录（还有 ${newPunchCount} 家可打孔加入）`}
+                </Text>
+              </View>
+            );
+          })()}
           <View className='catalog-list'>
             {availableIds.length === 0 ? (
               <View className='callout-box' style={{ marginTop: 0 }}>
@@ -1011,10 +869,6 @@ export const FactorySheet: React.FC = () => {
     // 3. 公司巡视实景 Sheet
     const c = computeCompanyWithShares(openSheetId, holdings[openSheetId] || 0);
     const maxBar = Math.max(c.revenue, c.netProfit, c.dividend, 1);
-    const maxSlider = Math.max(
-      (c.defaultShares || c.demoAddShares || c.stepShares * 5) * 3,
-      c.shares + c.stepShares * 5
-    );
 
     return (
       <>
@@ -1098,28 +952,6 @@ export const FactorySheet: React.FC = () => {
             </Text>
           </View>
           <InventoryRack c={c} />
-        </View>
-
-        {/* 实时调仓滑块 */}
-        <View className='slider-card'>
-          <View className='slider-head'>
-            <Text className='shelf-card-title'>假如再多买一点这家公司</Text>
-            <Text className='shelf-card-count'>
-              持有 {c.shares.toLocaleString()} 股 · 年落袋 {fmtExact(c.dividend)}
-            </Text>
-          </View>
-          <Slider
-            className='taro-share-slider'
-            min={c.stepShares}
-            max={maxSlider}
-            step={c.stepShares}
-            value={c.shares}
-            activeColor='#1B4B84'
-            backgroundColor='#E5E5EA'
-            blockSize={22}
-            onChanging={(e) => setShares(c.id, Number(e.detail.value))}
-            onChange={(e) => setShares(c.id, Number(e.detail.value))}
-          />
         </View>
 
         {/* 极简老板账本 */}

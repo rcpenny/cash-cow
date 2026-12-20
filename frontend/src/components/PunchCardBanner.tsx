@@ -91,7 +91,12 @@ export const PunchCardBanner: React.FC = () => {
                 }
                 if (idx < totalPunchCapacity) {
                   return (
-                    <View className='punch-cell available' key={idx}>
+                    <View
+                      className='punch-cell available'
+                      key={idx}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => openSheet('__company_catalog__')}
+                    >
                       <View className='punch-hole'>
                         <Text className='punch-num'>{numLabel}</Text>
                       </View>
@@ -129,7 +134,7 @@ export const PunchCardBanner: React.FC = () => {
             className='punch-fund-link'
             onClick={() => openSheet('__about_fund__')}
           >
-            支持资金将透明汇入 CASH COW 运营基金 ›
+            这笔支持会用来养活小奶牛 ›
           </View>
         </View>
       )}

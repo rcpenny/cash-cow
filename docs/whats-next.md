@@ -9,16 +9,14 @@
 - [ ] **MySQL 持久化**：补 `MySQLStore`，部署云托管并打通 `callContainer`。
 - [ ] **每日 Cron Jobs**：`sync_company_ttm` + `sync_fx_rates` + `scrape_company_events`（公司事件搜刮器）。
 - [ ] **小程序真机**：替换内联 SVG，在开发者工具完成真机验收。
-- [ ] **接口对齐**：前端仍调用已移除的 `/api/v1/punch-card/buy-pack`，需随打孔卡回归一并处理。
 - [x] 用户反馈表（#10）。
+- [x] 20 孔打孔卡全栈解耦与纯 GET/POST 重构（#12–#15）。
 
-## 二、打孔卡回归服务端
+## 二、商业化支付接入
 
 规则与接口设计见 [twenty-hole-punch-card.md](./twenty-hole-punch-card.md)。
 
-- [ ] 新增 `punch_history` 表与 `POST /api/v1/holdings/punch`。
-- [ ] 卡槽买断：`POST /api/v1/orders/punch-pack` + 微信支付 v3 回调（幂等）。
-- [ ] `PUT /state` 只保留展柜顺序等非关键状态。
+- [ ] 新增 `punch_orders` 支付流水表，接入微信支付 v3 统一下单与 `wx_tx_id` 幂等回调。
 
 ## 三、旅行奶牛引擎
 

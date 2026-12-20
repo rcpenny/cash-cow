@@ -136,7 +136,6 @@ export type SheetTarget =
   | null
   | CompanyId
   | '__company_catalog__'
-  | '__postcard_mailbox__'
   | '__omaha_vault__'
   | '__about_fund__'
   | '__about_compliance__'
@@ -161,8 +160,6 @@ export interface PersistedGroupData {
   punchCapacity?: number;
   purchasedBatches?: number;
   punchHistory?: PunchRecord[];
-  awayMap?: Partial<Record<CompanyId, { companyId: CompanyId; note: string; departedAt: string; charm?: string }>>;
-  postcards?: Array<{ uid: string; templateId: string; receivedAt: string; isNew: boolean; charmUsed?: string }>;
   vaultSpent?: number;
   lifeBills?: Array<{ id: string; title: string; emoji: string; annualAmount: number; paidAmount: number; paidByCompany?: CompanyId }>;
   createdAt?: string;
