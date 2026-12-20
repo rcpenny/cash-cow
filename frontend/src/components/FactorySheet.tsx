@@ -437,9 +437,11 @@ export const FactorySheet: React.FC = () => {
           {catalogCapWarning && (
             <View className='catalog-cap-alert'>
               <Text>{catalogCapWarning}</Text>
-              <View className='catalog-cap-btn' onClick={() => buyPunchPack()}>
-                ¥{PACK_PRICE_CNY} 购买 {PACK_PUNCH_SIZE} 个卡槽（演示）
-              </View>
+              {remainingPunches <= 0 && totalPunchCapacity < MAX_ACTIVE_SLOTS && (
+                <View className='catalog-cap-btn' onClick={() => buyPunchPack()}>
+                  ¥{PACK_PRICE_CNY} 购买 {PACK_PUNCH_SIZE} 个卡槽（演示）
+                </View>
+              )}
             </View>
           )}
 
