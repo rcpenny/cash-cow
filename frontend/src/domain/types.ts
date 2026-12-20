@@ -184,6 +184,49 @@ export interface BackendSectorBreakdownItem {
   companyCount: number;
 }
 
+export interface BackendPhysicalJSON {
+  unitName?: string;
+  shortUnit?: string;
+  totalOutput?: number;
+  depositsTotal?: number;
+}
+
+export interface BackendCompany {
+  id: CompanyId;
+  code: string;
+  name: string;
+  alias: string;
+  sector: number;
+  sectorName: string;
+  subSector: number;
+  subSectorName: string;
+  totalShares: number;
+  reportCurrency: string;
+  ttmRevenue: string;
+  ttmGrossMargin?: string | null;
+  ttmNetProfit: string;
+  ttmFreeCashFlow?: string | null;
+  ttmOwnerEarnings: string;
+  dividendCurrency: string;
+  ttmDividend: string;
+  ttmUpdatedQuarter: string;
+  employeeCnt?: number | null;
+  physicalJson?: BackendPhysicalJSON;
+  admissionNote: string;
+  isCashCow: boolean;
+}
+
+export interface BackendFXRate {
+  currency: string;
+  rateToCny: string;
+  updatedAt?: string;
+}
+
+export interface CompaniesCatalogResponse {
+  companies: BackendCompany[];
+  fxRates: BackendFXRate[];
+}
+
 export interface BackendHoldingSummaryItem {
   companyId: CompanyId;
   code: string;
@@ -212,6 +255,7 @@ export interface BackendHoldingSummaryItem {
   dividendCny: string;
   exclusiveSeconds: string;
   physicalVal: string | null;
+  physicalJson?: BackendPhysicalJSON;
 }
 
 export interface HoldingGroupSummaryResponse {

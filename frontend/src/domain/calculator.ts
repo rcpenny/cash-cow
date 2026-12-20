@@ -1,5 +1,11 @@
 import { COMPANIES, SECONDS_PER_YEAR } from './catalog';
-import type { CompanyId, ComputedCompany, TimelineItem } from './types';
+import type {
+  BackendCompany,
+  BackendHoldingSummaryItem,
+  CompanyId,
+  ComputedCompany,
+  TimelineItem,
+} from './types';
 
 export const fmtExact = (v: number): string =>
   `¥${Math.round(v).toLocaleString('zh-CN')}`;
@@ -46,6 +52,102 @@ export function computeCompanyWithShares(id: CompanyId, shares: number): Compute
     exclusiveSeconds: SECONDS_PER_YEAR * ratio,
     physicalVal: c.physical.totalOutput * ratio,
   };
+}
+
+/**
+ * 优先使用后端 API（GET /api/v1/holdings/summary 与 GET /api/v1/companies）构建单公司视图模型，
+ * 确保藏品页列表、巡视弹窗与总部页 100% 同口径；视觉配置（配色、公仔、台词）仍取自本地 catalog.ts。
+ */
+export function buildComputedCompanyFromApi(
+  id: CompanyId,
+  shares: number,
+  holding?: BackendHoldingSummaryItem,
+  company?: BackendCompany,
+  fxRates?: Record<string, number>
+): ComputedCompany {
+  const visual = COMPANIES[id];
+  if (holding && holding.shares === shares) {
+    const pj = holding.physicalJson;
+    const totalOutput = pj?.totalOutput ?? visual.physical.totalOutput;
+    const ratio = holding.totalShares > 0 ? holding.shares / holding.totalShares : 0;
+    const revCny = Number(holding.revenueCny) || 0;
+    const grossMargin = holding.grossMarginPct !== null ? Number(holding.grossMarginPct) / 100 : 0;
+    return {
+      ...visual,
+      code: holding.code || visual.code,
+      name: holding.name || visual.name,
+      alias: holding.alias || visual.alias,
+      sector: holding.subSectorName || holding.sectorName || visual.sector,
+      totalShares: holding.totalShares || visual.totalShares,
+      grossMargin,
+      physical: {
+        ...visual.physical,
+        unitName: pj?.unitName || visual.physical.unitName,
+        shortUnit: pj?.shortUnit || visual.physical.shortUnit,
+        totalOutput,
+        depositsTotal: pj?.depositsTotal ?? visual.physical.depositsTotal,
+      },
+      shares: holding.shares,
+      ratio,
+      per100M: Number(holding.per100M) || 0,
+      revenue: revCny,
+      grossProfit: holding.grossProfit !== null ? Number(holding.grossProfit) : revCny * grossMargin,
+      netProfit: Number(holding.netProfitCny) || 0,
+      freeCashFlow: Number(holding.ownerEarningsCny) || 0,
+      dividend: Number(holding.dividendCny) || 0,
+      exclusiveSeconds: Number(holding.exclusiveSeconds) || 0,
+      physicalVal: holding.physicalVal !== null ? Number(holding.physicalVal) : totalOutput * ratio,
+    };
+  }
+
+  if (company) {
+    const pj = company.physicalJson;
+    const totalShares = company.totalShares || visual.totalShares;
+    const ratio = totalShares > 0 ? shares / totalShares : 0;
+    const reportFx =
+      company.reportCurrency && company.reportCurrency !== 'CNY'
+        ? fxRates?.[company.reportCurrency] ?? 1
+        : 1;
+    const divFx =
+      company.dividendCurrency && company.dividendCurrency !== 'CNY'
+        ? fxRates?.[company.dividendCurrency] ?? 1
+        : 1;
+    const rev = (Number(company.ttmRevenue) || 0) * reportFx * ratio;
+    const grossMargin =
+      company.ttmGrossMargin !== undefined && company.ttmGrossMargin !== null
+        ? Number(company.ttmGrossMargin)
+        : 0;
+    const totalOutput = pj?.totalOutput ?? visual.physical.totalOutput;
+    return {
+      ...visual,
+      code: company.code || visual.code,
+      name: company.name || visual.name,
+      alias: company.alias || visual.alias,
+      sector: company.subSectorName || company.sectorName || visual.sector,
+      totalShares,
+      grossMargin,
+      admission: company.admissionNote || visual.admission,
+      physical: {
+        ...visual.physical,
+        unitName: pj?.unitName || visual.physical.unitName,
+        shortUnit: pj?.shortUnit || visual.physical.shortUnit,
+        totalOutput,
+        depositsTotal: pj?.depositsTotal ?? visual.physical.depositsTotal,
+      },
+      shares,
+      ratio,
+      per100M: ratio * 1e8,
+      revenue: rev,
+      grossProfit: rev * grossMargin,
+      netProfit: (Number(company.ttmNetProfit) || 0) * reportFx * ratio,
+      freeCashFlow: (Number(company.ttmOwnerEarnings) || 0) * reportFx * ratio,
+      dividend: (Number(company.ttmDividend) || 0) * divFx * ratio,
+      exclusiveSeconds: SECONDS_PER_YEAR * ratio,
+      physicalVal: totalOutput * ratio,
+    };
+  }
+
+  return computeCompanyWithShares(id, shares);
 }
 
 export interface GroupFinancialSummary {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text } from '@tarojs/components';
-import { computeCompanyWithShares, fmtExact } from '@/domain/calculator';
+import { fmtExact } from '@/domain/calculator';
 import { UNBOX_REGRET_MS, useGroupStore } from '@/store/GroupContext';
 import { ToyFigure } from './ToyFigure';
 
@@ -10,6 +10,7 @@ export const UnboxModal: React.FC = () => {
     unboxPhase,
     pendingPunch,
     holdings,
+    getComputedCompany,
     punchBusy,
     revealUnboxNow,
     cancelPendingPunch,
@@ -39,7 +40,7 @@ export const UnboxModal: React.FC = () => {
     unboxPhase === 'shaking' && pendingPunch?.id === unboxId
       ? pendingPunch.shares
       : holdings[unboxId] || 0;
-  const c = computeCompanyWithShares(unboxId, displayShares);
+  const c = getComputedCompany(unboxId, displayShares);
   const pct = Math.max(0, Math.min(100, (remainMs / UNBOX_REGRET_MS) * 100));
   const secLabel = `${(remainMs / 1000).toFixed(1)}s`;
 
