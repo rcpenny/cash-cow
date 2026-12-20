@@ -301,16 +301,3 @@ func DefaultUserState(openID, now string) *UserState {
 		UpdatedAt:     now,
 	}
 }
-
-func EmptyUserState(openID, now string) *UserState {
-	return &UserState{
-		UserID:        1,
-		OpenID:        openID,
-		PunchCapacity: FreePunchSlots,
-		Order:         []string{},
-		Holdings:      map[string]uint64{},
-		PunchHistory:  []PunchRecord{},
-		CreatedAt:     now,
-		UpdatedAt:     now,
-	}
-}

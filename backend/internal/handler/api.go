@@ -15,8 +15,6 @@ import (
 	"cashcow-backend/internal/store"
 )
 
-const MaxActiveHoldings = 20
-
 type API struct {
 	mu    sync.Mutex
 	store store.Store
@@ -97,84 +95,105 @@ func computeGroupDays(createdAt string) (string, int) {
 	return t.Format("2006-01-02"), days
 }
 
-// PUT /api/v1/state — 全量同步用户持仓
-func (a *API) SyncState(w http.ResponseWriter, r *http.Request) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	openID := middleware.OpenIDFromContext(r.Context())
-	var req struct {
-		Holdings map[string]uint64 `json:"holdings"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
-		return
-	}
-
-	cleaned := make(map[string]uint64)
-	for companyID, shares := range req.Holdings {
-		if shares == 0 {
-			continue
+func hasPunched(st *model.UserState, companyID string) bool {
+	for _, rec := range st.PunchHistory {
+		if rec.CompanyID == companyID {
+			return true
 		}
-		if !model.ValidCompanyIDs[companyID] {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown companyId: " + companyID})
-			return
-		}
-		cleaned[companyID] = shares
 	}
-	if len(cleaned) > MaxActiveHoldings {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "持仓数量不能超过 20 家公司"})
-		return
-	}
-
-	st, err := a.store.GetOrInit(openID)
-	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-		return
-	}
-	st.Holdings = cleaned
-	if err := a.store.Save(openID, st); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-		return
-	}
-	writeJSON(w, http.StatusOK, st)
+	return false
 }
 
-// POST /api/v1/holdings — 新增或更新一条持仓（shares > 0）
-func (a *API) AddHolding(w http.ResponseWriter, r *http.Request) {
+// POST /api/v1/punches — 打孔（纯席位动作，永久解锁该公司，最多 20 家）
+func (a *API) PunchCompany(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
 	openID := middleware.OpenIDFromContext(r.Context())
 	var req struct {
 		CompanyID string `json:"companyId"`
-		Shares    uint64 `json:"shares"`
+		Reason    string `json:"reason"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.CompanyID == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing companyId"})
+		return
+	}
+	company, ok := model.CompanyByID[req.CompanyID]
+	if !ok {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown companyId"})
+		return
+	}
+	reason := strings.TrimSpace(req.Reason)
+	if utf8.RuneCountInString(reason) > model.MaxBuyReasonRunes {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "买入理由不能超过 140 字"})
+		return
+	}
+
+	st, err := a.store.GetOrInit(openID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	if hasPunched(st, req.CompanyID) {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "该公司已在你的打孔卡席位中，无需重复打孔"})
+		return
+	}
+	if uint32(len(st.PunchHistory)) >= model.MaxPunchSlots {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "20 孔打孔卡已全部用满"})
+		return
+	}
+	if uint32(len(st.PunchHistory)) >= st.PunchCapacity {
+		writeJSON(w, http.StatusPaymentRequired, map[string]string{"error": "当前打孔额度已用完，请先扩容卡槽"})
+		return
+	}
+
+	now := time.Now()
+	st.PunchHistory = append(st.PunchHistory, model.PunchRecord{
+		CompanyID: req.CompanyID,
+		Code:      company.Code,
+		Name:      company.Name,
+		Date:      now.Format("2006-01-02"),
+		PunchedAt: now.Format(time.RFC3339),
+		Reason:    reason,
+		Active:    st.Holdings[req.CompanyID] > 0,
+	})
+	if err := a.store.Save(openID, st); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
+}
+
+// POST /api/v1/holdings/shares — 调整已打孔公司的持股数（shares >= 0；0 表示清仓空仓保留记录，不耗孔）
+func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	openID := middleware.OpenIDFromContext(r.Context())
+	var req struct {
+		CompanyID string  `json:"companyId"`
+		Shares    *uint64 `json:"shares"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.CompanyID == "" || req.Shares == nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing companyId or shares"})
 		return
 	}
 	if !model.ValidCompanyIDs[req.CompanyID] {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown companyId"})
 		return
 	}
-	if req.Shares == 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "持股数必须大于 0"})
-		return
-	}
 
 	st, err := a.store.GetOrInit(openID)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
-
-	if _, exists := st.Holdings[req.CompanyID]; !exists && len(st.Holdings) >= MaxActiveHoldings {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "持仓已达 20 家公司上限"})
+	if !hasPunched(st, req.CompanyID) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "请先为该公司打孔，再记录持股数"})
 		return
 	}
 
-	st.Holdings[req.CompanyID] = req.Shares
+	st.Holdings[req.CompanyID] = *req.Shares
 	if err := a.store.Save(openID, st); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -182,23 +201,17 @@ func (a *API) AddHolding(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, st)
 }
 
-// PATCH /api/v1/holdings/{companyId}/shares — 更新持股数（shares > 0）
-func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
+// POST /api/v1/holdings/order — 保存展柜拖拽顺序（仅允许重排当前 shares > 0 的在持公司）
+func (a *API) ReorderHoldings(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
 	openID := middleware.OpenIDFromContext(r.Context())
-	companyID := r.PathValue("companyId")
-	if !model.ValidCompanyIDs[companyID] {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown companyId"})
-		return
-	}
-
 	var req struct {
-		Shares uint64 `json:"shares"`
+		Order []string `json:"order"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Shares == 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "持股数必须大于 0"})
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
 		return
 	}
 
@@ -207,12 +220,27 @@ func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
-	if _, exists := st.Holdings[companyID]; !exists && len(st.Holdings) >= MaxActiveHoldings {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "持仓已达 20 家公司上限"})
+
+	activeSet := make(map[string]bool)
+	for id, shares := range st.Holdings {
+		if shares > 0 {
+			activeSet[id] = true
+		}
+	}
+	if len(req.Order) != len(activeSet) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "order must match active holdings"})
 		return
 	}
+	seen := make(map[string]bool, len(req.Order))
+	for _, id := range req.Order {
+		if !activeSet[id] || seen[id] {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid company in order: " + id})
+			return
+		}
+		seen[id] = true
+	}
 
-	st.Holdings[companyID] = req.Shares
+	st.Order = req.Order
 	if err := a.store.Save(openID, st); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -220,15 +248,25 @@ func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, st)
 }
 
-// DELETE /api/v1/holdings/{companyId} — 移出持仓
-func (a *API) RemoveHolding(w http.ResponseWriter, r *http.Request) {
+// POST /api/v1/orders/punch-pack — 扩容买断（每批 +4 孔，上限 20 孔；本地演示支持 mockPay）
+func (a *API) BuyPunchPack(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
 	openID := middleware.OpenIDFromContext(r.Context())
-	companyID := r.PathValue("companyId")
-	if !model.ValidCompanyIDs[companyID] {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown companyId"})
+	var req struct {
+		Batches uint32 `json:"batches"`
+		MockPay bool   `json:"mockPay"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
+		return
+	}
+	if req.Batches == 0 {
+		req.Batches = 1
+	}
+	if !req.MockPay {
+		writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "微信支付 v3 尚未接入，本地演示请传 mockPay: true"})
 		return
 	}
 
@@ -237,8 +275,16 @@ func (a *API) RemoveHolding(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
+	if st.PunchCapacity >= model.MaxPunchSlots {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "打孔卡已达 20 孔上限"})
+		return
+	}
 
-	delete(st.Holdings, companyID)
+	nextCap := st.PunchCapacity + req.Batches*model.PackPunchSize
+	if nextCap > model.MaxPunchSlots {
+		nextCap = model.MaxPunchSlots
+	}
+	st.PunchCapacity = nextCap
 	if err := a.store.Save(openID, st); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -299,32 +345,4 @@ func (a *API) CreateFeedback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, fb)
-}
-
-// POST /api/v1/dev/reset — 重置本地演示数据（回到 4 家示范公司）
-func (a *API) ResetDemo(w http.ResponseWriter, r *http.Request) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	openID := middleware.OpenIDFromContext(r.Context())
-	st, err := a.store.Reset(openID)
-	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-		return
-	}
-	writeJSON(w, http.StatusOK, st)
-}
-
-// POST /api/v1/dev/onboarding-empty — 重置为 0 持仓空白状态
-func (a *API) ResetOnboardingEmpty(w http.ResponseWriter, r *http.Request) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	openID := middleware.OpenIDFromContext(r.Context())
-	st := model.EmptyUserState(openID, time.Now().Format(time.RFC3339))
-	if err := a.store.Save(openID, st); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-		return
-	}
-	writeJSON(w, http.StatusOK, st)
 }
