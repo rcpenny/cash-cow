@@ -96,6 +96,7 @@ export const HqView: React.FC = () => {
     ? Number(groupSummary.summary.monthlyDividendCny)
     : totalDiv2026 / 12;
   const [activeTip, setActiveTip] = useState<string | null>(null);
+  const [quoteIdx, setQuoteIdx] = useState<number>(() => new Date().getDate() % MR_MARKET_LINES.length);
 
   const metricValues: Record<string, { text: string; tone?: string }> = groupSummary
     ? {
@@ -167,8 +168,49 @@ export const HqView: React.FC = () => {
           <View className='hq-summary-title'>控股集团概览</View>
 
           {!noiseFiltered && (
-            <View className='noise-toast hq-noise-toast'>
-              {MR_MARKET_LINES[new Date().getDate() % MR_MARKET_LINES.length]}
+            <View
+              className='retro-crt-bezel'
+              onClick={() => setQuoteIdx((i) => (i + 1) % MR_MARKET_LINES.length)}
+            >
+              <View className='retro-crt-recess'>
+                <View className='retro-crt-screen'>
+                  <View className='retro-crt-scanlines' />
+                  <View className='retro-crt-head'>
+                    <Text className='retro-crt-kicker'>CASH COW // MR. MARKET</Text>
+                    <Text className='retro-crt-tag'>
+                      NOTE // 0{(quoteIdx % MR_MARKET_LINES.length) + 1}
+                    </Text>
+                  </View>
+                  <View className='retro-crt-rule' />
+                  <View className='retro-crt-body'>
+                    <Text className='retro-crt-quote'>
+                      {MR_MARKET_LINES[quoteIdx % MR_MARKET_LINES.length]}
+                    </Text>
+                  </View>
+                  <View className='retro-crt-foot'>
+                    <Text>NOISE FILTER · OFF</Text>
+                    <Text>轻点换一句 ›</Text>
+                  </View>
+                </View>
+              </View>
+              <View className='retro-crt-chin'>
+                <View className='retro-crt-badge-wrap'>
+                  <View className='retro-crt-badge' />
+                </View>
+                <View className='retro-crt-drives'>
+                  <View className='retro-crt-slot'>
+                    <View className='retro-crt-slit'>
+                      <View className='retro-crt-notch' />
+                    </View>
+                  </View>
+                  <View className='retro-crt-eject' />
+                </View>
+              </View>
+              <View className='retro-crt-vents'>
+                {Array.from({ length: 22 }).map((_, i) => (
+                  <View className='retro-crt-vent' key={i} />
+                ))}
+              </View>
             </View>
           )}
 
