@@ -56,9 +56,9 @@ export default function IndexPage() {
       <View className='preview-toolbar'>
         <View className='preview-brand'>
           <View className='dot-live' />
-          <Text>CASH COW · Taro + React + TypeScript 双端工程</Text>
+          <Text>CASH COW // PERSONAL HOLDING WORKSTATION</Text>
         </View>
-        <Text className='preview-hint'>轻戳公仔听它汇报 · 拖动展格排序 · 支持本地持久化</Text>
+        <Text className='preview-hint'>SYS 1984 · 拖动展格排序 · 轻戳公仔汇报</Text>
       </View>
 
       <View className='device-stage'>

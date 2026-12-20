@@ -66,8 +66,10 @@ const MACRO_SECTOR_MAP: Record<string, string> = {
 
 const MR_MARKET_LINES = [
   '门外市场先生又在吆喝报价，你的实业照常运转',
-  '任凭门外市场先生喊价，好生意照常为你创造现金流',
+  '任凭门外市场先生喊价，好生意照常创造现金流',
   '市场先生情绪多变，你的实业分红稳稳在路上',
+  '股价天天起伏，好公司的现金流一年比一年厚',
+  '买股票就是买公司，把门外的喧嚣留给市场先生',
 ];
 
 function computeHoldingDays(earliestDate?: string): number {
@@ -81,10 +83,8 @@ function computeHoldingDays(earliestDate?: string): number {
 export const HqView: React.FC = () => {
   const {
     list,
-    noiseFiltered,
     punchHistory,
     groupSummary,
-    toggleNoiseFilter,
     openSheet,
   } = useGroupStore();
 
@@ -96,7 +96,7 @@ export const HqView: React.FC = () => {
     ? Number(groupSummary.summary.monthlyDividendCny)
     : totalDiv2026 / 12;
   const [activeTip, setActiveTip] = useState<string | null>(null);
-  const [quoteIdx, setQuoteIdx] = useState<number>(() => new Date().getDate() % MR_MARKET_LINES.length);
+  const [quoteIdx] = useState<number>(() => Math.floor(Math.random() * MR_MARKET_LINES.length));
 
   const metricValues: Record<string, { text: string; tone?: string }> = groupSummary
     ? {
@@ -152,118 +152,98 @@ export const HqView: React.FC = () => {
   return (
     <View className='view active'>
       <View className='hq-stack'>
-        {/* 1. 控股集团概览（个人控股集团经营总览） */}
+        {/* 1. 控股集团概览（全量财务总账一体化融入 Snow White CRT 显示屏） */}
         <View className='hero-card hq-summary-card' style={{ marginBottom: 0 }}>
-          <View className='hq-kicker-row'>
-            <View className='hq-kicker'>HOLDING GROUP SUMMARY</View>
-            <View
-              className={`noise-pill ${noiseFiltered ? 'active' : ''}`}
-              style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-              onClick={toggleNoiseFilter}
-            >
-              <View className='noise-dot' />
-              <Text>{noiseFiltered ? '已屏蔽市场先生' : '市场先生报价中'}</Text>
-            </View>
-          </View>
-          <View className='hq-summary-title'>控股集团概览</View>
-
-          {!noiseFiltered && (
-            <View
-              className='retro-crt-bezel'
-              onClick={() => setQuoteIdx((i) => (i + 1) % MR_MARKET_LINES.length)}
-            >
-              <View className='retro-crt-recess'>
-                <View className='retro-crt-screen'>
-                  <View className='retro-crt-scanlines' />
-                  <View className='retro-crt-head'>
-                    <Text className='retro-crt-kicker'>CASH COW // MR. MARKET</Text>
-                    <Text className='retro-crt-tag'>
-                      NOTE // 0{(quoteIdx % MR_MARKET_LINES.length) + 1}
+          {/* 唯一一台 Snow White Apple CRT 总账终端（含今年落袋 + 6 项 TTM 指标 + 固定随机市场先生语录） */}
+          <View className='mac-crt-shell' style={{ marginTop: '4px', marginBottom: '20px' }}>
+            <View className='mac-crt-recess'>
+              <View className='mac-crt-glass is-ledger'>
+                <View className='mac-crt-scanlines' />
+                <View className='mac-crt-head'>
+                  <Text className='mac-crt-kicker'>CASH COW · 控股集团概览</Text>
+                  <Text className='mac-crt-pill'>
+                    {`DAY // ${String(holdingDays).padStart(3, '0')}`}
+                  </Text>
+                </View>
+                <View className='mac-double-rule' />
+                <View className='hq-crt-metrics'>
+                  <View>
+                    <Text className='hq-crt-label'>今年预计落袋</Text>
+                    <View className='hq-crt-amount'>{fmtExact(totalDiv2026)}</View>
+                    <View className='hq-crt-sub'>月均入账 {fmtExact(monthlyDiv)}</View>
+                  </View>
+                  <View className='hq-crt-right'>
+                    <Text className='hq-crt-days'>第 {holdingDays} 天</Text>
+                    <Text className='hq-crt-slogan'>
+                      {groupStartedAt ? `启于 ${groupStartedAt}` : '时间站在你这边'}
                     </Text>
                   </View>
-                  <View className='retro-crt-rule' />
-                  <View className='retro-crt-body'>
-                    <Text className='retro-crt-quote'>
-                      {MR_MARKET_LINES[quoteIdx % MR_MARKET_LINES.length]}
-                    </Text>
-                  </View>
-                  <View className='retro-crt-foot'>
-                    <Text>NOISE FILTER · OFF</Text>
-                    <Text>轻点换一句 ›</Text>
-                  </View>
                 </View>
-              </View>
-              <View className='retro-crt-chin'>
-                <View className='retro-crt-badge-wrap'>
-                  <View className='retro-crt-badge' />
-                </View>
-                <View className='retro-crt-drives'>
-                  <View className='retro-crt-slot'>
-                    <View className='retro-crt-slit'>
-                      <View className='retro-crt-notch' />
-                    </View>
-                  </View>
-                  <View className='retro-crt-eject' />
-                </View>
-              </View>
-              <View className='retro-crt-vents'>
-                {Array.from({ length: 22 }).map((_, i) => (
-                  <View className='retro-crt-vent' key={i} />
-                ))}
-              </View>
-            </View>
-          )}
 
-          {/* 均衡双栏主指标带：左今年落袋 · 右控股陪伴天数 */}
-          <View className='hq-hero-band'>
-            <View className='hq-hero-band-left'>
-              <Text className='hq-band-label'>今年落袋</Text>
-              <View className='hq-band-amount'>{fmtExact(totalDiv2026)}</View>
-              <View className='hq-band-sub'>月均入账 {fmtExact(monthlyDiv)}</View>
-            </View>
-            <View className='hq-hero-band-right'>
-              <View className='hq-days-badge'>
-                <Text>🌳</Text>
-                <Text>
-                  第 <Text className='hq-days-num'>{holdingDays}</Text> 天
-                </Text>
-              </View>
-              <Text className='hq-days-slogan'>
-                {groupStartedAt ? `集团启动于 ${groupStartedAt}` : '时间站在你这边'}
-              </Text>
-            </View>
-          </View>
-
-          {/* 集团合并财务指标（TTM 最近 4 个季度口径，悬停/点击 ? 查看计算方式） */}
-          <View className='group-fin-ledger'>
-            {GROUP_METRIC_TIPS.map((m) => {
-              const val = metricValues[m.key];
-              const isOpen = activeTip === m.key;
-              return (
-                <View
-                  className='group-fin-cell'
-                  key={m.key}
-                  // @ts-ignore H5 hover tooltip
-                  onMouseLeave={() => setActiveTip((curr) => (curr === m.key ? null : curr))}
-                >
-                  <View
-                    className='group-fin-k-row'
-                    // @ts-ignore H5 hover tooltip
-                    onMouseEnter={() => setActiveTip(m.key)}
-                    onClick={() => setActiveTip((curr) => (curr === m.key ? null : m.key))}
-                  >
-                    <Text className='group-fin-k'>{m.label}</Text>
-                  </View>
-                  <Text className={`group-fin-v ${val.tone || ''}`}>{val.text}</Text>
-                  {isOpen && (
-                    <View className={`group-fin-tooltip align-${m.align}`}>
-                      <Text className='group-fin-tooltip-title'>{m.label} · TTM</Text>
-                      <Text className='group-fin-tooltip-desc'>{m.formula}</Text>
-                    </View>
-                  )}
+                {/* 集团合并财务指标（TTM 口径，直接融入 CRT 屏幕） */}
+                <View className='group-fin-ledger is-in-crt'>
+                  {GROUP_METRIC_TIPS.map((m) => {
+                    const val = metricValues[m.key];
+                    const isOpen = activeTip === m.key;
+                    return (
+                      <View
+                        className='group-fin-cell'
+                        key={m.key}
+                        // @ts-ignore H5 hover tooltip
+                        onMouseLeave={() => setActiveTip((curr) => (curr === m.key ? null : curr))}
+                      >
+                        <View
+                          className='group-fin-k-row'
+                          // @ts-ignore H5 hover tooltip
+                          onMouseEnter={() => setActiveTip(m.key)}
+                          onClick={() => setActiveTip((curr) => (curr === m.key ? null : m.key))}
+                        >
+                          <Text className='group-fin-k'>{m.label}</Text>
+                        </View>
+                        <Text className={`group-fin-v ${val.tone || ''}`}>{val.text}</Text>
+                        {isOpen && (
+                          <View className={`group-fin-tooltip align-${m.align}`}>
+                            <Text className='group-fin-tooltip-title'>{m.label} · TTM</Text>
+                            <Text className='group-fin-tooltip-desc'>{m.formula}</Text>
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })}
                 </View>
-              );
-            })}
+
+                <View className='hq-crt-market-strip'>
+                  <View className='hq-crt-market-quote'>
+                    「{MR_MARKET_LINES[quoteIdx]}」
+                    <View className='mac-cursor' />
+                  </View>
+                  <View className='hq-crt-market-meta'>
+                    <Text>MR. MARKET // NOTE 0{quoteIdx + 1}</Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+            <View className='mac-crt-chin'>
+              <View className='mac-badge-frame'>
+                <View className='mac-badge-well'>
+                  <View className='mac-brand-stripes' />
+                </View>
+                <View className='mac-led-dot' />
+              </View>
+              <View className='mac-drives'>
+                <View className='mac-floppy-slot'>
+                  <View className='mac-floppy-slit'>
+                    <View className='mac-floppy-notch' />
+                  </View>
+                </View>
+                <View className='mac-eject-key' />
+              </View>
+            </View>
+            <View className='mac-vents'>
+              {Array.from({ length: 22 }).map((_, i) => (
+                <View className='mac-vent' key={i} />
+              ))}
+            </View>
           </View>
 
           {/* 旗下实业动态行业分布（按真实行业精准归类） */}

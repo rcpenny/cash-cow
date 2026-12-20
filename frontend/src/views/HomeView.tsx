@@ -20,15 +20,15 @@ export const HomeView: React.FC = () => {
       className='view active'
       onClick={(e) => {
         const target = e.target as HTMLElement | null;
-        if (!target?.closest?.('.shelf-cabinet')) clearPoke();
+        if (!target?.closest?.('.gallery-stage')) clearPoke();
       }}
     >
       {/* 20 孔投资打孔卡（默认收起，点开展开完整打孔卡） */}
       <PunchCardBanner />
 
-      {/* 我的公司展柜 / 列表切换 */}
+      {/* 我的藏品 / 展柜与列表切换 */}
       <View className='section-bar'>
-        <Text className='section-h2'>我的公司展柜</Text>
+        <Text className='section-h2'>我的藏品</Text>
         <View className='view-switch'>
           <View
             className={`switch-btn ${homeMode === 'map' ? 'active' : ''}`}

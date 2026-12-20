@@ -1,0 +1,1173 @@
+/* ==========================================================================
+   CASH COW · Jony Ive × 1984 Snow White Industrial Design System
+   原则：彻底去黑框，用材质明度差、极淡发丝线（≤8%）与柔和环境光阴影塑形；
+        深色内凹槽与机械细节仅保留给真正的 CRT 屏幕主角。
+   ========================================================================== */
+
+:root {
+  /* 桌面与画布材质 */
+  --outer-bg: #e7e3d9;
+  --canvas: #f5f2ea;
+  --surface-elevated: #fdfcf8;
+  --surface-recessed: #ece7db;
+  --card: #fdfcf8;
+
+  /* 墨色层级 */
+  --ink: #1a1c1e;
+  --ink-secondary: #5c5f62;
+  --ink-tertiary: #8d8f90;
+  --hairline: rgba(26, 28, 30, 0.07);
+  --hairline-mid: rgba(26, 28, 30, 0.11);
+
+  /* 真实环境光阴影（拒绝卡通硬黑投影） */
+  --shadow-soft: 0 2px 10px rgba(26, 28, 30, 0.045), 0 1px 2px rgba(26, 28, 30, 0.03);
+  --shadow-card: 0 4px 18px rgba(26, 28, 30, 0.055), 0 1px 3px rgba(26, 28, 30, 0.035);
+  --shadow-card-hover: 0 8px 26px rgba(26, 28, 30, 0.08), 0 2px 6px rgba(26, 28, 30, 0.04);
+
+  /* Snow White 硬件塑料与 CRT 灰绿屏 */
+  --mac-plastic-top: #f2efe7;
+  --mac-plastic-mid: #e8e3d7;
+  --mac-plastic-bot: #ded8ca;
+  --crt-light: #dce2e4;
+  --crt-mid: #c6cfd2;
+  --crt-dark: #a6b1b5;
+  --crt-ink: #1d2123;
+
+  /* 克制低饱和品牌点缀 */
+  --brand-red: #d4382c;
+  --brand-navy: #224c80;
+  --blue: #224c80;
+  --green: #328546;
+  --green-soft: rgba(50, 133, 70, 0.11);
+  --red: #d4382c;
+
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-mono: "IBM Plex Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+body,
+.app-shell {
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1, "cv05" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --------------------------------------------------------------------------
+   1. 静谧桌面与隐形设备 Chrome
+   -------------------------------------------------------------------------- */
+body {
+  background: radial-gradient(circle at 50% 0%, #f1eee6 0%, var(--outer-bg) 82%);
+  color: var(--ink);
+}
+
+.preview-toolbar {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--ink-tertiary);
+}
+
+.phone-frame {
+  background: var(--canvas);
+  border: 1px solid rgba(26, 28, 30, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 28px 70px rgba(26, 28, 30, 0.12),
+    0 4px 14px rgba(26, 28, 30, 0.05);
+}
+
+/* 顶部隐形菜单栏：无黑框、极淡发丝线 */
+.wx-navbar {
+  background: rgba(245, 242, 234, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(26, 28, 30, 0.06);
+  box-shadow: none;
+}
+
+.wx-capsule {
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(26, 28, 30, 0.08);
+  box-shadow: none;
+}
+
+/* 底部隐形导航栏：彻底去方框、去投影，选中只靠深墨黑图标文字反差 */
+.tabbar {
+  background: rgba(245, 242, 234, 0.92);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-top: 1px solid rgba(26, 28, 30, 0.06);
+  box-shadow: none;
+  padding: 8px 16px 14px;
+  gap: 0;
+}
+
+.tab-item {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0;
+  padding: 4px 0;
+  color: var(--ink-tertiary);
+  transition: color 0.16s ease, transform 0.12s ease;
+}
+
+.tab-item svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.7;
+}
+
+.tab-item.active {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.tab-item.active svg {
+  color: var(--ink);
+  stroke-width: 2.1;
+}
+
+/* --------------------------------------------------------------------------
+   2. 主角对象：1984 Snow White Apple CRT 终端（忠实还原参考图：外圈零黑边）
+   -------------------------------------------------------------------------- */
+.mac-crt-shell {
+  padding: 12px 12px 10px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--mac-plastic-top) 0%, var(--mac-plastic-mid) 56%, var(--mac-plastic-bot) 100%);
+  /* 零黑边！全靠倒角高光、微弱材质边界与柔和环境投影塑形 */
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 6px rgba(130, 122, 106, 0.22),
+    0 10px 26px rgba(26, 28, 30, 0.09),
+    0 2px 5px rgba(26, 28, 30, 0.05);
+}
+
+.mac-crt-recess {
+  background: linear-gradient(180deg, #1b1d1f 0%, #2b2f32 100%);
+  padding: 4px;
+  border-radius: 13px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.mac-crt-glass {
+  position: relative;
+  border-radius: 9.5px;
+  padding: 13px 15px 12px;
+  background: radial-gradient(ellipse at 50% 42%, var(--crt-light) 0%, var(--crt-mid) 72%, var(--crt-dark) 100%);
+  box-shadow:
+    inset 0 0 26px rgba(18, 24, 26, 0.36),
+    inset 0 2px 5px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  color: var(--crt-ink);
+}
+
+.mac-crt-scanlines {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(16, 22, 24, 0.055) 0px,
+    rgba(16, 22, 24, 0.055) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.mac-crt-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+
+.mac-crt-kicker {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #202427;
+}
+
+.mac-crt-pill {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 2.5px 7px;
+  border-radius: 2px;
+  background: #1f2325;
+  color: #e4eaec;
+  white-space: nowrap;
+}
+
+.mac-double-rule {
+  position: relative;
+  z-index: 2;
+  height: 4px;
+  border-top: 1.8px solid #252a2d;
+  border-bottom: 0.8px solid #252a2d;
+}
+
+.mac-crt-chin {
+  margin-top: 9px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mac-badge-frame {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mac-badge-well {
+  padding: 3px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #f6f4ed 0%, #eae5d8 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.1),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* CASH COW 专属复古 5 彩微标 */
+.mac-brand-stripes {
+  width: 15px;
+  height: 15px;
+  border-radius: 2.5px;
+  background: linear-gradient(
+    180deg,
+    #d4382c 0% 22%,
+    #e0a124 22% 44%,
+    #3b9448 44% 66%,
+    #224c80 66% 86%,
+    #26292c 86% 100%
+  );
+}
+
+.mac-led-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(50, 133, 70, 0.72);
+  box-shadow: 0 0 4px rgba(50, 133, 70, 0.45);
+}
+
+.mac-drives {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  max-width: 172px;
+}
+
+.mac-floppy-slot {
+  flex: 1;
+  height: 11px;
+  border-radius: 3.5px;
+  background: linear-gradient(180deg, #cfc9ba 0%, #e1dcd0 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.2),
+    0 1px 0 rgba(255, 255, 255, 0.8);
+  display: flex;
+  align-items: center;
+  padding: 0 5px;
+}
+
+.mac-floppy-slit {
+  width: 100%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: #232628;
+  position: relative;
+}
+
+.mac-floppy-notch {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 18px;
+  height: 6px;
+  border-radius: 1.5px;
+  background: #1d2022;
+}
+
+.mac-eject-key {
+  width: 10px;
+  height: 10px;
+  border-radius: 2.5px;
+  background: linear-gradient(180deg, #f7f4ec 0%, #dfd9cb 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(0, 0, 0, 0.14);
+  flex-shrink: 0;
+}
+
+.mac-vents {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 0 4px;
+}
+
+.mac-vent {
+  flex: 1;
+  max-width: 3px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: rgba(54, 51, 46, 0.72);
+  box-shadow:
+    inset 0 1px 1px rgba(0, 0, 0, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.mac-cursor {
+  display: inline-block;
+  width: 6.5px;
+  height: 12px;
+  background: #1d2123;
+  vertical-align: -2px;
+  margin-left: 4px;
+  animation: macBlink 1.15s steps(1) infinite;
+}
+
+@keyframes macBlink {
+  0%, 55% { opacity: 1; }
+  56%, 100% { opacity: 0; }
+}
+
+/* --------------------------------------------------------------------------
+   3. 20 孔打孔卡：去黑框，变成温润棉纸卡
+   -------------------------------------------------------------------------- */
+.punch-banner-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+  margin-bottom: 18px;
+}
+
+.punch-banner-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.punch-banner-pill,
+.punch-banner-pill.has-left {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-recessed);
+  color: var(--ink-secondary);
+  border: none;
+}
+
+.punch-banner-toggle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 4px 2px;
+}
+
+.punch-mini-pip {
+  border-radius: 2px;
+}
+
+.punch-mini-pip.punched {
+  background: var(--ink);
+}
+
+.punch-mini-pip.retired {
+  background: rgba(26, 28, 30, 0.28);
+}
+
+.punch-mini-pip.avail {
+  background: transparent;
+  border: 1px solid rgba(34, 76, 128, 0.55);
+}
+
+.punch-mini-pip.locked {
+  background: rgba(26, 28, 30, 0.08);
+}
+
+.punch-card-paper {
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.punch-card-paper-head {
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.punch-paper-serial {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
+.punch-paper-left {
+  font-family: var(--font-mono);
+  background: transparent;
+  color: var(--brand-navy);
+  padding: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.punch-cell.punched .punch-hole {
+  border: 1px solid rgba(26, 28, 30, 0.12);
+  background: var(--surface-elevated);
+  box-shadow: 0 2px 6px rgba(26, 28, 30, 0.05);
+}
+
+.punch-cell.available .punch-hole {
+  border: 1px dashed rgba(34, 76, 128, 0.45);
+  background: rgba(34, 76, 128, 0.04);
+}
+
+.punch-cell.locked .punch-hole {
+  border: 1px dashed rgba(26, 28, 30, 0.12);
+  background: rgba(26, 28, 30, 0.02);
+}
+
+.hq-value-note {
+  background: var(--canvas);
+  border: none;
+  border-radius: 12px;
+  color: var(--ink-secondary);
+}
+
+/* 克制、温润的苹果工业风主按钮（零黑框） */
+.hq-cta-btn {
+  background: linear-gradient(180deg, #df4539 0%, var(--brand-red) 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 4px 12px rgba(212, 56, 44, 0.24);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+}
+
+.hq-cta-btn:active {
+  transform: scale(0.985);
+  box-shadow: 0 2px 6px rgba(212, 56, 44, 0.2);
+}
+
+.punch-fund-link {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   4. 藏品 Section 栏 & 苹果原生 Segmented Control
+   -------------------------------------------------------------------------- */
+.section-bar {
+  margin-bottom: 12px;
+}
+
+.section-h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.view-switch {
+  background: var(--surface-recessed);
+  border: none;
+  border-radius: 10px;
+  padding: 3px;
+  box-shadow: inset 0 1px 2px rgba(26, 28, 30, 0.06);
+}
+
+.switch-btn {
+  border-radius: 7.5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  padding: 4px 13px;
+}
+
+.switch-btn.active {
+  background: var(--surface-elevated);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(26, 28, 30, 0.09);
+}
+
+/* --------------------------------------------------------------------------
+   5. 藏品展台：Apple Store / Dieter Rams 暖白浮雕搁板（零大外框、公仔成主角）
+   -------------------------------------------------------------------------- */
+.cabinet-card {
+  background: transparent;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+
+.gallery-stage {
+  padding: 6px 2px 4px;
+}
+
+.gallery-tier {
+  position: relative;
+  margin-bottom: 24px;
+}
+
+.gallery-tier:last-child {
+  margin-bottom: 6px;
+}
+
+.gallery-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  padding: 0 6px;
+  align-items: end;
+  position: relative;
+  z-index: 3;
+}
+
+/* 暖白立体浮雕搁板：仅靠顶部高光 + 极浅暖灰厚度 + 轻柔环境落影 */
+.gallery-ledge {
+  position: relative;
+  z-index: 2;
+  margin-top: -8px;
+}
+
+.gallery-ledge-top {
+  height: 11px;
+  margin: 0 4px;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #faf8f2 0%, #ede8dc 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.gallery-ledge-edge {
+  height: 9px;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(180deg, #e5dfd2 0%, #dbd4c5 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 8px 16px -4px rgba(26, 28, 30, 0.09),
+    0 2px 4px rgba(26, 28, 30, 0.04);
+}
+
+/* 搁板正下方极简等宽代码标签（无铆钉、无黑框） */
+.gallery-labels {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  padding: 8px 6px 0;
+}
+
+.gallery-label-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+  padding: 2px 0;
+  transition: opacity 0.14s ease;
+}
+
+.gallery-label-btn:active {
+  opacity: 0.6;
+}
+
+.gallery-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+}
+
+.gallery-code.is-muted {
+  color: var(--ink-tertiary);
+  font-weight: 500;
+}
+
+.gallery-name {
+  font-size: 11px;
+  color: var(--ink-tertiary);
+}
+
+/* 空槽极轻凹槽 */
+.mystery-box {
+  background: rgba(253, 252, 248, 0.72);
+  border: 1px dashed rgba(26, 28, 30, 0.16);
+  border-radius: 16px;
+  color: var(--ink-tertiary);
+  box-shadow: inset 0 1px 3px rgba(26, 28, 30, 0.04);
+}
+
+.stand-ring {
+  border-color: rgba(26, 28, 30, 0.1);
+}
+
+/* 轻戳气泡：纯白磨砂浮窗 + 柔和阴影（无粗黑框） */
+.poke-bubble {
+  background: rgba(253, 252, 248, 0.98);
+  border: 1px solid rgba(26, 28, 30, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(26, 28, 30, 0.12), 0 1px 3px rgba(26, 28, 30, 0.05);
+  color: var(--ink);
+}
+
+.poke-bubble::after {
+  background: rgba(253, 252, 248, 0.98);
+  border-right: 1px solid rgba(26, 28, 30, 0.08);
+  border-bottom: 1px solid rgba(26, 28, 30, 0.08);
+}
+
+.poke-inspect-link {
+  color: var(--brand-navy);
+  font-family: var(--font-sans);
+}
+
+.map-caption {
+  font-size: 11px;
+  color: var(--ink-tertiary);
+  margin-top: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   6. 列表视图：轻盈无黑框卡片
+   -------------------------------------------------------------------------- */
+.sub-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+}
+
+.sub-card:active {
+  transform: scale(0.99);
+}
+
+.sub-thumb {
+  background: var(--canvas);
+  border: none;
+  border-radius: 12px;
+}
+
+.sub-div {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--brand-navy);
+}
+
+.sub-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.equity-chip {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 2px 7px;
+  background: var(--surface-recessed);
+  border: none;
+  color: var(--ink-secondary);
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sub-meta-row > :last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   7. 总部页：拆掉外层大框，让 CRT 主角直接呼吸在画布上
+   -------------------------------------------------------------------------- */
+.hq-summary-card {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 4px 2px 0 !important;
+}
+
+.hq-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-tertiary);
+  letter-spacing: 0.08em;
+}
+
+.hq-summary-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.025em;
+}
+
+.mac-crt-glass.is-ledger {
+  overflow: visible;
+}
+
+/* 总部 CRT 主屏幕指标区（瑞士极简数字排印：Inter tabular-nums + IBM Plex Mono 辅助） */
+.hq-crt-metrics {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 2px 10px;
+}
+
+.hq-crt-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: #3a4144;
+  letter-spacing: 0.01em;
+}
+
+.hq-crt-amount {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #161a1c;
+  line-height: 1.12;
+  margin-top: 3px;
+  text-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.35);
+}
+
+.hq-crt-sub {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #3d4548;
+  margin-top: 5px;
+}
+
+.hq-crt-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.hq-crt-days {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 700;
+  color: #161a1c;
+  letter-spacing: -0.01em;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-block;
+  text-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.35);
+}
+
+.hq-crt-slogan {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: #424a4d;
+  margin-top: 4px;
+}
+
+/* 同一台 CRT 屏幕底部的固定随机市场先生语录条 */
+.hq-crt-market-strip {
+  position: relative;
+  z-index: 2;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(26, 30, 32, 0.24);
+}
+
+.hq-crt-market-quote {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: #1b2022;
+  margin-left: -0.45em;
+}
+
+.hq-crt-market-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: #424a4d;
+}
+
+.group-fin-ledger.is-in-crt {
+  position: relative;
+  z-index: 3;
+  margin-top: 12px;
+  padding: 12px 2px 6px;
+  border-top: 1px solid rgba(26, 30, 32, 0.18);
+  row-gap: 12px;
+}
+
+.group-fin-ledger.is-in-crt .group-fin-k {
+  color: #3a4245;
+  border-bottom-color: rgba(26, 30, 32, 0.3);
+}
+
+.group-fin-ledger.is-in-crt .group-fin-v {
+  color: #161a1c;
+  font-size: 16px;
+  text-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.3);
+}
+
+.group-fin-ledger.is-in-crt .group-fin-v.navy {
+  color: #163d6e;
+}
+
+.group-fin-ledger.is-in-crt .group-fin-v.green {
+  color: #1c6a30;
+}
+
+.group-fin-v {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.group-fin-tooltip {
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline-mid);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+}
+
+.group-fin-tooltip-title {
+  color: var(--brand-navy);
+  font-family: var(--font-mono);
+}
+
+.group-fin-tooltip-desc {
+  color: var(--ink-secondary);
+}
+
+.group-sectors-box {
+  margin-top: 0;
+  border-top: none;
+  padding-top: 2px;
+}
+
+.group-sector-chip {
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-family: var(--font-sans);
+  box-shadow: 0 1px 2px rgba(26, 28, 30, 0.03);
+}
+
+/* 页脚 ABOUT CASH COW：去黑框、充裕呼吸内边距 */
+.hq-meta-footer {
+  margin-top: 6px;
+}
+
+.hq-meta-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-tertiary);
+  letter-spacing: 0.1em;
+  padding-left: 4px;
+}
+
+.hq-meta-list {
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+  padding: 4px 16px;
+}
+
+.hq-meta-row {
+  padding: 13px 0;
+}
+
+.hq-meta-row + .hq-meta-row {
+  border-top: 1px solid var(--hairline);
+}
+
+/* --------------------------------------------------------------------------
+   8. 底部半屏 Sheet：温润实底 + 极淡吸顶分隔 + 无黑框
+   -------------------------------------------------------------------------- */
+.sheet-backdrop {
+  background: rgba(26, 28, 30, 0.32);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  z-index: 40;
+  animation: none;
+}
+
+.sheet-panel {
+  position: relative;
+  z-index: 2;
+  background: #f5f2ea !important;
+  opacity: 1 !important;
+  isolation: isolate;
+  border: none;
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -16px 48px rgba(26, 28, 30, 0.16);
+  animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sheet-grabber {
+  width: 38px;
+  height: 4px;
+  background: rgba(26, 28, 30, 0.16);
+}
+
+.sheet-header {
+  background: #f5f2ea;
+  border-bottom: 1px solid var(--hairline);
+  padding: 6px 0 12px;
+  margin-bottom: 14px;
+}
+
+.replay-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-tertiary);
+  letter-spacing: 0.08em;
+}
+
+.sheet-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.sheet-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--surface-recessed);
+  border: none;
+  box-shadow: none;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sheet-close-btn:active {
+  transform: scale(0.94);
+}
+
+/* 名录卡片与控件：全部去黑框 */
+.catalog-row {
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  box-shadow: var(--shadow-soft);
+}
+
+.catalog-stepper {
+  background: var(--surface-recessed);
+  border: none;
+  border-radius: 9px;
+}
+
+.catalog-step-btn {
+  background: var(--surface-elevated);
+  color: var(--ink);
+  border-radius: 7px;
+  box-shadow: 0 1px 2px rgba(26, 28, 30, 0.06);
+}
+
+.catalog-btn-add {
+  background: var(--brand-navy);
+  color: #ffffff;
+  border: none;
+  border-radius: 9px;
+  box-shadow: 0 2px 6px rgba(34, 76, 128, 0.22);
+}
+
+.catalog-btn-remove {
+  background: rgba(212, 56, 44, 0.08);
+  color: var(--brand-red);
+  border: none;
+  border-radius: 9px;
+}
+
+.remove-confirm-card {
+  background: var(--surface-elevated);
+  border: 1px solid rgba(212, 56, 44, 0.25);
+  border-radius: 14px;
+  box-shadow: var(--shadow-soft);
+}
+
+/* 清仓时间胶囊 → 迷你内凹 CRT 玻璃屏 */
+.remove-capsule-box {
+  background: radial-gradient(ellipse at 50% 44%, var(--crt-light) 0%, var(--crt-mid) 80%);
+  border: 3px solid #222628;
+  border-radius: 10px;
+  box-shadow: inset 0 0 14px rgba(18, 24, 26, 0.28);
+}
+
+.remove-capsule-kicker {
+  font-family: var(--font-mono);
+  color: #2c3235;
+}
+
+.remove-capsule-text {
+  color: #161a1c;
+}
+
+.stage-card,
+.shelf-card,
+.eq-pill-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+}
+
+.stage-card {
+  background: var(--surface-elevated);
+  padding: 0;
+}
+
+/* 反馈表单：温润分段 + 纸笺 + 零黑框红键 */
+.hq-feedback-chips {
+  background: var(--surface-recessed);
+  border: none;
+  border-radius: 12px;
+  padding: 3px;
+}
+
+.hq-feedback-chip {
+  border-radius: 9px;
+}
+
+.hq-feedback-chip.is-active {
+  background: var(--surface-elevated);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(26, 28, 30, 0.08);
+}
+
+.hq-feedback-box {
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline-mid);
+  border-radius: 14px;
+  box-shadow: var(--shadow-soft);
+}
+
+.hq-feedback-slip-head {
+  border-bottom: 1px dashed var(--hairline-mid);
+}
+
+.hq-feedback-submit {
+  border: none;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 4px 12px rgba(212, 56, 44, 0.22);
+}
+
+.hq-feedback-submit:active {
+  transform: scale(0.985);
+}
+
+.hq-feedback-btn,
+.hq-sheet-tint {
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  box-shadow: var(--shadow-soft);
+}
+
+/* --------------------------------------------------------------------------
+   9. 10 秒盲盒冷静期弹窗：温润工业材质 + 柔和投影（零黑框）
+   -------------------------------------------------------------------------- */
+.unbox-card {
+  background: linear-gradient(180deg, #faf8f2 0%, #f1ece1 100%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    0 24px 60px rgba(26, 28, 30, 0.26);
+}
+
+.unbox-kicker,
+.unbox-badge {
+  font-family: var(--font-mono);
+  background: var(--surface-recessed);
+  color: var(--ink-secondary);
+  border-radius: 999px;
+  padding: 4px 10px;
+  display: inline-block;
+}
+
+.unbox-regret-track {
+  background: var(--surface-recessed);
+  border: none;
+  border-radius: 999px;
+  height: 8px;
+}
+
+.unbox-regret-fill {
+  background: var(--brand-navy);
+  border-radius: 999px;
+}
+
+.unbox-regret-undo {
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline-mid);
+  border-radius: 11px;
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+}
+
+.unbox-regret-skip {
+  color: var(--brand-navy);
+}
