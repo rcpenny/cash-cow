@@ -8,11 +8,12 @@ export const UnboxModal: React.FC = () => {
   const {
     unboxId,
     unboxPhase,
+    pendingPunch,
     holdings,
     punchBusy,
     revealUnboxNow,
+    cancelPendingPunch,
     finishUnbox,
-    removeCompany,
   } = useGroupStore();
 
   const [remainMs, setRemainMs] = useState<number>(UNBOX_REGRET_MS);
@@ -34,7 +35,11 @@ export const UnboxModal: React.FC = () => {
 
   if (!unboxId || unboxPhase === 'idle') return null;
 
-  const c = computeCompanyWithShares(unboxId, holdings[unboxId] || 0);
+  const displayShares =
+    unboxPhase === 'shaking' && pendingPunch?.id === unboxId
+      ? pendingPunch.shares
+      : holdings[unboxId] || 0;
+  const c = computeCompanyWithShares(unboxId, displayShares);
   const pct = Math.max(0, Math.min(100, (remainMs / UNBOX_REGRET_MS) * 100));
   const secLabel = `${(remainMs / 1000).toFixed(1)}s`;
 
@@ -61,7 +66,7 @@ export const UnboxModal: React.FC = () => {
             </View>
             <View className='unbox-title'>{c.name} · 盲盒封存中</View>
             <View className='unbox-sub'>
-              落印倒计时 {secLabel} · 倒计时结束自动揭晓公仔
+              落印倒计时 {secLabel} · 倒计时结束自动落孔并揭晓公仔
             </View>
             <View className='unbox-regret-track'>
               <View className='unbox-regret-fill' style={{ width: `${pct}%` }} />
@@ -70,12 +75,17 @@ export const UnboxModal: React.FC = () => {
               <View
                 className={`unbox-regret-undo ${punchBusy ? 'disabled' : ''}`}
                 onClick={() => {
-                  if (!punchBusy) void removeCompany(unboxId, { undo: true });
+                  if (!punchBusy) cancelPendingPunch();
                 }}
               >
-                {punchBusy ? '撤回中…' : `↩️ 反悔撤回 (${secLabel})`}
+                {punchBusy ? '落孔中…' : `↩️ 反悔撤回 (${secLabel})`}
               </View>
-              <View className='unbox-regret-skip' onClick={revealUnboxNow}>
+              <View
+                className={`unbox-regret-skip ${punchBusy ? 'disabled' : ''}`}
+                onClick={() => {
+                  if (!punchBusy) revealUnboxNow();
+                }}
+              >
                 立刻拆箱 ›
               </View>
             </View>

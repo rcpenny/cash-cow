@@ -619,31 +619,12 @@ export const FactorySheet: React.FC = () => {
               )}
 
               <View className='remove-warning-text'>
-                移出后展柜会腾出空位，但打孔卡上的
+                清仓后将移出展柜（持股数置为 0），打孔卡上的
                 <Text className='bold'>
                   第 {pendingRemovePunch ? String(pendingRemovePunch.holeNumber).padStart(2, '0') : '—'} 孔
                 </Text>
-                会永久留下「已移出」印记（<Text className='bold'>不返还打孔次数</Text>）。确定要告别这家实业吗？
+                席位永久保留，以后买回<Text className='bold'>不再消耗新孔</Text>。确定清仓吗？
               </View>
-
-              {pendingRemovePunch?.canUndo && (
-                <View
-                  className={`remove-undo-btn ${punchBusy ? 'disabled' : ''}`}
-                  onClick={async () => {
-                    const ok = await removeCompany(pendingRemoveCompany.id, { undo: true });
-                    if (ok) {
-                      setCatalogNotice(
-                        `已撤销「${pendingRemoveCompany.name}」的手滑录入，第 ${String(
-                          pendingRemovePunch.holeNumber
-                        ).padStart(2, '0')} 孔已退还！`
-                      );
-                      setPendingRemoveId(null);
-                    }
-                  }}
-                >
-                  ↩️ 10 分钟内误触撤销（退还该孔 · 剩 {pendingRemovePunch.undoMinutesLeft} 分钟）
-                </View>
-              )}
 
               <View className='remove-confirm-actions'>
                 <View
@@ -655,16 +636,16 @@ export const FactorySheet: React.FC = () => {
                 <View
                   className={`remove-final-btn ${punchBusy ? 'disabled' : ''}`}
                   onClick={async () => {
-                    const ok = await removeCompany(pendingRemoveCompany.id, { undo: false });
+                    const ok = await removeCompany(pendingRemoveCompany.id);
                     if (ok) {
                       setCatalogNotice(
-                        `已移出「${pendingRemoveCompany.name}」，打孔卡已保留“已移出”印记。`
+                        `已清仓「${pendingRemoveCompany.name}」（0 股），打孔席位已永久保留。`
                       );
                       setPendingRemoveId(null);
                     }
                   }}
                 >
-                  确认正式移出
+                  确认清仓
                 </View>
               </View>
             </View>
@@ -691,9 +672,6 @@ export const FactorySheet: React.FC = () => {
                         <View className='catalog-name-line'>
                           <Text className='catalog-name'>{c.name}</Text>
                           <Text className='catalog-code'>{c.code}</Text>
-                          {punchInfo?.canUndo && (
-                            <Text className='undo-grace-pill'>可撤销</Text>
-                          )}
                         </View>
                         <View className='catalog-desc'>
                           {c.sector} · 年落袋 {fmtExact(c.dividend)}
@@ -718,7 +696,7 @@ export const FactorySheet: React.FC = () => {
                           setPendingRemoveId(c.id);
                         }}
                       >
-                        移除
+                        清仓
                       </View>
                     </View>
                   </View>
@@ -743,6 +721,7 @@ export const FactorySheet: React.FC = () => {
                   c.demoAddShares || c.defaultShares || c.stepShares
                 );
                 const isExpanding = pendingAddId === id;
+                const alreadyPunched = punchHistory.some((p) => p.companyId === id);
                 return (
                   <View className='catalog-add-wrap' key={id}>
                     <View className='catalog-row'>
@@ -756,18 +735,24 @@ export const FactorySheet: React.FC = () => {
                             <Text className='catalog-code'>{c.code}</Text>
                           </View>
                           <View className='catalog-desc'>
-                            {c.sector} · {preview.shares.toLocaleString()}股约{' '}
-                            {Math.round(preview.physicalVal).toLocaleString()}
-                            {c.physical.shortUnit}
+                            {alreadyPunched
+                              ? `${c.sector} · 已打孔席位（免耗孔买回）`
+                              : `${c.sector} · ${preview.shares.toLocaleString()}股约 ${Math.round(
+                                  preview.physicalVal
+                                ).toLocaleString()}${c.physical.shortUnit}`}
                           </View>
                         </View>
                       </View>
                       <View className='catalog-controls'>
                         <View
-                          className='catalog-btn-add'
+                          className={`catalog-btn-add ${punchBusy ? 'disabled' : ''}`}
                           onClick={() => {
                             setPendingRemoveId(null);
                             setCatalogNotice('');
+                            if (alreadyPunched) {
+                              void addCompany(id);
+                              return;
+                            }
                             if (isExpanding) {
                               setPendingAddId(null);
                             } else {
@@ -776,11 +761,11 @@ export const FactorySheet: React.FC = () => {
                             }
                           }}
                         >
-                          {isExpanding ? '收起' : '＋ 打孔'}
+                          {alreadyPunched ? '＋ 买回' : isExpanding ? '收起' : '＋ 打孔'}
                         </View>
                       </View>
                     </View>
-                    {isExpanding && (
+                    {isExpanding && !alreadyPunched && (
                       <View className='catalog-punch-drawer'>
                         <Input
                           className='onboarding-capsule-input'
@@ -790,7 +775,7 @@ export const FactorySheet: React.FC = () => {
                         />
                         <View className='catalog-punch-drawer-foot'>
                           <Text className='catalog-punch-hint'>
-                            将消耗第 {String(punchHistory.length + 1).padStart(2, '0')} 孔 · 10 分钟内可撤
+                            将消耗第 {String(punchHistory.length + 1).padStart(2, '0')} 孔 · 10 秒冷静期内可撤
                           </Text>
                           <View
                             className={`catalog-btn-add ${punchBusy ? 'disabled' : ''}`}

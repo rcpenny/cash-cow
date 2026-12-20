@@ -32,7 +32,7 @@ export class ApiError extends Error {
 
 export interface RequestOptions {
   path: string;
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST';
   data?: unknown;
   timeoutMs?: number;
 }
