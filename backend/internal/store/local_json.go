@@ -174,3 +174,81 @@ func (s *LocalJSONStore) CreateFeedback(openID string, fb *model.UserFeedback) (
 	}
 	return &created, nil
 }
+
+func (s *LocalJSONStore) fxRatesFilePath() string {
+	return filepath.Join(s.dataDir, "fx_rates.json")
+}
+
+func (s *LocalJSONStore) GetFXRates() ([]model.FXRate, error) {
+	s.mu.RLock()
+	p := s.fxRatesFilePath()
+	raw, err := os.ReadFile(p)
+	s.mu.RUnlock()
+
+	if err == nil {
+		var list []model.FXRate
+		if uErr := json.Unmarshal(raw, &list); uErr == nil && len(list) > 0 {
+			return list, nil
+		}
+	}
+	return model.DefaultFXRates(), nil
+}
+
+func (s *LocalJSONStore) SaveFXRates(rates []model.FXRate) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	data, err := json.MarshalIndent(rates, "", "  ")
+	if err != nil {
+		return err
+	}
+	p := s.fxRatesFilePath()
+	tmp := p + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, p)
+}
+
+func (s *LocalJSONStore) companiesFilePath() string {
+	return filepath.Join(s.dataDir, "companies.json")
+}
+
+func (s *LocalJSONStore) GetCompanies() ([]model.Company, error) {
+	s.mu.RLock()
+	p := s.companiesFilePath()
+	raw, err := os.ReadFile(p)
+	s.mu.RUnlock()
+
+	if err == nil {
+		var list []model.Company
+		if uErr := json.Unmarshal(raw, &list); uErr == nil && len(list) > 0 {
+			for i := range list {
+				if list[i].SectorName == "" {
+					list[i].SectorName = list[i].Sector.Name()
+				}
+				if list[i].SubSectorName == "" {
+					list[i].SubSectorName = list[i].SubSector.Name()
+				}
+			}
+			return list, nil
+		}
+	}
+	return model.DefaultCompanies(), nil
+}
+
+func (s *LocalJSONStore) SaveCompanies(companies []model.Company) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	data, err := json.MarshalIndent(companies, "", "  ")
+	if err != nil {
+		return err
+	}
+	p := s.companiesFilePath()
+	tmp := p + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, p)
+}
