@@ -72,10 +72,18 @@ INSERT INTO fx_rates (currency, rate_to_cny) VALUES
   ('HKD', 0.856200)
 ON DUPLICATE KEY UPDATE rate_to_cny = VALUES(rate_to_cny);
 
--- 2. 演示用户与初始 5 家持仓（含港股腾讯，覆盖 CNY + HKD 汇总场景）
-INSERT INTO users (user_id, openid)
-VALUES (1, 'dev-openid-local')
-ON DUPLICATE KEY UPDATE updated_at = CURRENT_TIMESTAMP;
+-- 2. 演示用户与初始 5 家打孔席位 + 持仓（含港股腾讯，覆盖 CNY + HKD 汇总场景）
+INSERT INTO users (user_id, openid, punch_capacity)
+VALUES (1, 'dev-openid-local', 8)
+ON DUPLICATE KEY UPDATE punch_capacity = VALUES(punch_capacity), updated_at = CURRENT_TIMESTAMP;
+
+INSERT INTO user_punches (user_id, company_id, buy_reason) VALUES
+  (1, 'moutai',    '赤水河稀缺产区与顶级现金流，准备拿十年。'),
+  (1, 'wuliangye', '浓香龙头分红稳健，估值合理。'),
+  (1, 'cmb',       '零售之王，高分红率持续回报股东。'),
+  (1, 'midea',     '全球制造效率标杆，分红回购两手抓。'),
+  (1, 'tencent',   '超级国民级数字基建，持续现金分红与大额回购注销。')
+ON DUPLICATE KEY UPDATE buy_reason = VALUES(buy_reason);
 
 INSERT INTO user_holdings (user_id, company_id, shares) VALUES
   (1, 'moutai',    900),

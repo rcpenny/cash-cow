@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   user_id          BIGINT UNSIGNED AUTO_INCREMENT COMMENT '内部用户主键 ID',
   openid           VARCHAR(64)     NULL           COMMENT '微信小程序 OpenID（多端扩展时可为 NULL）',
   unionid          VARCHAR(64)     NULL           COMMENT '微信开放平台 UnionID（可选）',
+  punch_capacity   TINYINT UNSIGNED NOT NULL DEFAULT 4 COMMENT '当前可用打孔上限（免费 4，封顶 20）',
   created_at       DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at       DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
