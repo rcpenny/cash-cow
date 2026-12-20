@@ -78,6 +78,14 @@ export const HomeView: React.FC = () => {
               </View>
             );
           })}
+          <View
+            className='hq-feedback-btn'
+            style={{ marginTop: '4px' }}
+            onClick={() => openSheet('__company_catalog__')}
+          >
+            <Text>＋ 新增 / 管理藏品</Text>
+            <Text>›</Text>
+          </View>
         </View>
       )}
     </View>

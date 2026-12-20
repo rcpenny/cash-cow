@@ -4,11 +4,7 @@ import { computeCompanyWithShares, getSignedDividend2026 } from '@/domain/calcul
 import {
   DEFAULT_LIFE_BILLS,
   DEMO_REINVEST_PRICE,
-  TRIP_NOTES,
-  pickRandomPostcard,
-  type CollectedPostcard,
   type LifeBill,
-  type TripState,
 } from '@/domain/frogWorld';
 import type {
   CompanyId,
@@ -35,29 +31,6 @@ function buildEmptyHoldings(): Record<CompanyId, number> {
     tencent: 0,
     yili: 0,
   };
-}
-
-function buildDefaultAwayMap(): Partial<Record<CompanyId, TripState>> {
-  return {
-    midea: {
-      companyId: 'midea',
-      note: TRIP_NOTES.midea[0],
-      departedAt: '今天 09:30',
-      charm: 'ticket',
-    },
-  };
-}
-
-function buildDefaultPostcards(): CollectedPostcard[] {
-  return [
-    {
-      uid: 'init-pc-1',
-      templateId: 'pc-moutai-chongyang',
-      receivedAt: '2026-12-10',
-      isNew: true,
-      charmUsed: '草根调研本',
-    },
-  ];
 }
 
 export const MAX_ACTIVE_SLOTS = 20;
@@ -102,11 +75,6 @@ interface GroupContextValue {
   unboxPhase: 'idle' | 'shaking' | 'revealed';
   pendingPunch: PendingPunch | null;
   justAddedId: CompanyId | null;
-  // 旅行青蛙式「自主公仔世界」
-  awayMap: Partial<Record<CompanyId, TripState>>;
-  postcards: CollectedPostcard[];
-  unreadPostcardsCount: number;
-  selectedCharm: string;
   // 奥马哈金库（复投养新牛 / 实业替我买单）
   signedTotal2026: number;
   vaultSpent: number;
@@ -114,7 +82,6 @@ interface GroupContextValue {
   lifeBills: LifeBill[];
   backendStatus: 'connecting' | 'online' | 'offline';
   groupSummary: HoldingGroupSummaryResponse | null;
-  showOnboarding: boolean;
   punchBusy: boolean;
 
   setActiveTab: (tab: TabKey) => void;
@@ -139,11 +106,6 @@ interface GroupContextValue {
   revealUnboxNow: () => void;
   cancelPendingPunch: () => void;
   finishUnbox: () => void;
-  dismissOnboarding: () => void;
-  setSelectedCharm: (charmId: string) => void;
-  dispatchToyTrip: (id?: CompanyId) => CompanyId | null;
-  recallToyWithPostcard: (id: CompanyId) => CollectedPostcard | null;
-  markAllPostcardsRead: () => void;
   reinvestDividend: (targetId: CompanyId, amount: number) => number;
   payLifeBill: (billId: string, sponsorId?: CompanyId) => boolean;
   addCustomBill: (title: string, annualAmount: number) => void;
@@ -160,22 +122,12 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [readEvents, setReadEvents] = useState<Set<string>>(() => new Set());
   const [totalPunchCapacity, setTotalPunchCapacity] = useState<number>(FREE_PUNCH_SLOTS);
   const [punchHistory, setPunchHistory] = useState<PunchRecord[]>([]);
-  const [awayMap, setAwayMap] = useState<Partial<Record<CompanyId, TripState>>>(() =>
-    buildDefaultAwayMap()
-  );
-  const [postcards, setPostcards] = useState<CollectedPostcard[]>(() => buildDefaultPostcards());
-  const [selectedCharm, setSelectedCharm] = useState<string>('ticket');
   const [vaultSpent, setVaultSpent] = useState<number>(0);
   const [lifeBills, setLifeBills] = useState<LifeBill[]>(DEFAULT_LIFE_BILLS);
   const [backendStatus, setBackendStatus] = useState<'connecting' | 'online' | 'offline'>('connecting');
-  const [hydrated, setHydrated] = useState(false);
   const [groupSummary, setGroupSummary] = useState<HoldingGroupSummaryResponse | null>(null);
-  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [punchBusy, setPunchBusy] = useState(false);
   const sharesTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const showOnboarding =
-    hydrated && !onboardingDismissed && order.length === 0 && punchHistory.length === 0;
 
   const remainingPunches = Math.max(0, totalPunchCapacity - punchHistory.length);
 
@@ -233,7 +185,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       .then((remote) => {
         if (cancelled) return;
         applyRemoteState(remote);
-        setHydrated(true);
         setBackendStatus('online');
         refreshGroupSummary();
       })
@@ -257,10 +208,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [list, signedChecks]
   );
   const vaultAvailable = Math.max(0, Math.round(signedTotal2026 - vaultSpent));
-  const unreadPostcardsCount = useMemo(
-    () => postcards.filter((p) => p.isNew).length,
-    [postcards]
-  );
 
   const setActiveTab = useCallback((tab: TabKey) => {
     setActiveTabState(tab);
@@ -432,7 +379,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       refreshGroupSummary();
       setPendingPunch(null);
       setCatalogCapWarning(null);
-      setOnboardingDismissed(false);
       setUnboxPhase('revealed');
       triggerHaptic('heavy');
     } catch (err) {
@@ -547,7 +493,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       pendingPunchRef.current = pending;
       setPendingPunch(pending);
       setCatalogCapWarning(null);
-      setOnboardingDismissed(false);
       setOpenSheetId(null);
       setHomeMode('map');
       setActiveTabState('home');
@@ -584,11 +529,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         });
         applyRemoteState(remote);
         refreshGroupSummary();
-        setAwayMap((prev) => {
-          const next = { ...prev };
-          delete next[id];
-          return next;
-        });
         setCatalogCapWarning(null);
         triggerHaptic('medium');
         return true;
@@ -645,58 +585,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const sendFeedback = useCallback(() => {
     setFeedbackSent(true);
-  }, []);
-
-  const dispatchToyTrip = useCallback(
-    (explicitId?: CompanyId): CompanyId | null => {
-      const homeCandidates = order.filter((id) => !awayMap[id]);
-      const targetId =
-        explicitId && order.includes(explicitId) && !awayMap[explicitId]
-          ? explicitId
-          : homeCandidates[Math.floor(Math.random() * homeCandidates.length)];
-      if (!targetId) return null;
-      const notes = TRIP_NOTES[targetId];
-      const note = notes[Math.floor(Math.random() * notes.length)];
-      setAwayMap((prev) => ({
-        ...prev,
-        [targetId]: {
-          companyId: targetId,
-          note,
-          departedAt: '刚刚出发',
-          charm: selectedCharm,
-        },
-      }));
-      triggerHaptic('light');
-      return targetId;
-    },
-    [order, awayMap, selectedCharm]
-  );
-
-  const recallToyWithPostcard = useCallback(
-    (id: CompanyId): CollectedPostcard | null => {
-      const trip = awayMap[id];
-      const tpl = pickRandomPostcard(order, id, trip?.charm || selectedCharm);
-      const newCard: CollectedPostcard = {
-        uid: `pc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        templateId: tpl.id,
-        receivedAt: '2026-12-11',
-        isNew: true,
-        charmUsed: trip?.charm === 'ticket' ? '跨城串门机票' : trip?.charm === 'amulet' ? '十年耐心护身符' : '草根调研本',
-      };
-      setAwayMap((prev) => {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
-      setPostcards((prev) => [newCard, ...prev]);
-      triggerHaptic('heavy');
-      return newCard;
-    },
-    [awayMap, order, selectedCharm]
-  );
-
-  const markAllPostcardsRead = useCallback(() => {
-    setPostcards((prev) => prev.map((p) => (p.isNew ? { ...p, isNew: false } : p)));
   }, []);
 
   const reinvestDividend = useCallback(
@@ -769,10 +657,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [list, signedChecks, toggleSignCheck]);
 
-  const dismissOnboarding = useCallback(() => {
-    setOnboardingDismissed(true);
-  }, []);
-
   const value: GroupContextValue = {
     order,
     holdings,
@@ -797,17 +681,12 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     unboxPhase,
     pendingPunch,
     justAddedId,
-    awayMap,
-    postcards,
-    unreadPostcardsCount,
-    selectedCharm,
     signedTotal2026,
     vaultSpent,
     vaultAvailable,
     lifeBills,
     backendStatus,
     groupSummary,
-    showOnboarding,
     punchBusy,
     setActiveTab,
     setHomeMode,
@@ -831,11 +710,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     revealUnboxNow,
     cancelPendingPunch,
     finishUnbox,
-    dismissOnboarding,
-    setSelectedCharm,
-    dispatchToyTrip,
-    recallToyWithPostcard,
-    markAllPostcardsRead,
     reinvestDividend,
     payLifeBill,
     addCustomBill,

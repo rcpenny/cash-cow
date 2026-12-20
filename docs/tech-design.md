@@ -25,7 +25,7 @@ flowchart LR
 ## 二、架构约定
 
 1. **鉴权中间件独立**：业务只从 `context` 取 OpenID；本地用 `X-Dev-OpenID` 模拟。
-2. **标准 REST JSON**：不绑定云托管 SDK。
+2. **只用 `GET` 和 `POST`**：全站 REST JSON 接口统一仅使用 `GET` 与 `POST`，不用 `PUT` / `PATCH` / `DELETE`，不绑定云托管 SDK。
 3. **环境变量配置**：`PORT`、`DATA_DIR`、DSN 等均由环境变量注入。
 
 ## 三、工程结构
@@ -40,26 +40,26 @@ flowchart LR
 | --- | --- | --- |
 | GET | `/api/v1/health` | 健康检查 |
 | GET | `/api/v1/companies` | 严选名录 + 汇率 |
-| GET | `/api/v1/bootstrap` | 用户与持仓 |
-| GET | `/api/v1/holdings/summary` | 单公司原币穿透 + 集团 CNY 汇总 |
-| PUT | `/api/v1/state` | 全量同步持仓 |
-| POST | `/api/v1/holdings` | 新增 / 更新持仓 |
-| PATCH | `/api/v1/holdings/{companyId}/shares` | 改股数 |
-| DELETE | `/api/v1/holdings/{companyId}` | 移出持仓 |
+| GET | `/api/v1/bootstrap` | 用户状态（打孔容量、持仓、顺序、打孔记录） |
+| GET | `/api/v1/holdings/summary` | 单公司原币穿透 + 集团 CNY 汇总（仅聚合 `shares > 0`） |
+| POST | `/api/v1/punches` | 为新公司打孔（永久席位，不绑定股数，上限 20 家） |
+| POST | `/api/v1/holdings/shares` | 调整已打孔公司持股数（`>= 0`；`0` 清仓保留记录，免耗孔） |
+| POST | `/api/v1/holdings/order` | 保存展柜在持公司拖拽排序 |
+| POST | `/api/v1/orders/punch-pack` | 扩容买断（每批 +4 孔，封顶 20 孔） |
 | POST | `/api/v1/feedbacks` | 许愿与反馈（每人每日 1 条，超限 `429`） |
-| POST | `/api/v1/dev/reset` · `/dev/onboarding-empty` | 开发用：重置演示 / 空持仓 |
 
 ## 五、数据表
 
-DDL 见 `backend/sql/`（`000`–`005` 按序执行，种子 `seeds/dev_seed.sql`）。
+DDL 见 `backend/sql/`（`000`–`006` 按序执行，种子 `seeds/dev_seed.sql`）。
 
 | 表 | 层 | 要点 |
 | --- | --- | --- |
 | `companies` | 公共 | 原币 TTM 缓存，金融业毛利率 / FCF 为 `NULL` |
 | `fx_rates` | 公共 | 外币兑 CNY 最新汇率 |
-| `users` | 用户 | `user_id` 自增，`openid` / `unionid` 唯一 |
-| `user_holdings` | 用户 | `(user_id, company_id)` 主键，`shares > 0` |
+| `users` | 用户 | `user_id` 自增，`openid` / `unionid` 唯一，`punch_capacity`（默认 4，上限 20） |
+| `user_holdings` | 用户 | `(user_id, company_id)` 主键，`shares >= 0`（清仓保留 `0` 股记录） |
 | `user_feedbacks` | 用户 | Append-Only，`(user_id, feedback_date)` 唯一 |
+| `user_punches` | 用户 | 永久打孔席位，Append-Only，`(user_id, company_id)` 唯一 |
 
 - **精度**：金额与汇率用 `DECIMAL`，股数用 `BIGINT UNSIGNED`，禁用浮点。
 - **多币种**：公司按原币存储，集团汇总时按 `fx_rates` 折算 CNY。
