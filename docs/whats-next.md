@@ -1,43 +1,20 @@
 # CASH COW · What's Next
 
-> 路线图与技术待办的唯一出处。现状见 [tech-design.md](./tech-design.md)。
+> 路线图与近期优先级唯一出处。现状见 [tech-design.md](./tech-design.md)。
 
 ---
 
-## 一、上线前
+## 近期优先级
 
-- [ ] **MySQL 持久化**：补 `MySQLStore`，部署云托管并打通 `callContainer`。
-- [ ] **每日 Cron Jobs**：`sync_company_ttm` + `sync_fx_rates` + `scrape_company_events`（公司事件搜刮器）。
-- [ ] **小程序真机**：替换内联 SVG，在开发者工具完成真机验收。
-- [x] 用户反馈表（#10）。
-- [x] 20 孔打孔卡全栈解耦与纯 GET/POST 重构（#12–#15）。
+1. [ ] **全链路验收与打磨**：系统验证现有所有 API、前端交互流程与 UI 细节打磨（verifying all current APIs, frontend interactions and UI polish）。
+2. [ ] **文档与代码清理**：基于最新状态整理所有 `.md` 文档，并清理已废弃的旧 UI 代码（organize all md files based on latest status and delete obsolete UI codes）。
+3. [ ] **「动态」Tab 方案设计**：启动「动态」页设计，明确如何筛选与摘取最有价值的公司信息（财报、分红、回购、关键经营动态）。
+4. [ ] **用户许愿回信**：实现用户反馈/许愿的回复机制，让用户能在 App 内看到自己提交的 feedback 的官方回信。
 
-## 二、商业化支付接入
+---
 
-规则与接口设计见 [twenty-hole-punch-card.md](./twenty-hole-punch-card.md)。
+## 后续规划
 
-- [ ] 新增 `punch_orders` 支付流水表，接入微信支付 v3 统一下单与 `wx_tx_id` 幂等回调。
-
-## 三、旅行奶牛引擎
-
-玩法见 [cash-cow-travel.md](./cash-cow-travel.md)。
-
-```mermaid
-flowchart LR
-    SRC["公开公告"] --> FETCH["Go 定时拉取"]
-    FETCH --> LLM["LLM 人话草稿"]
-    LLM --> REVIEW["人工审核"]
-    REVIEW --> INTEL[("public_intel_events")]
-    OPEN["用户打开 App"] --> EVAL["懒计算结算"]
-    INTEL --> EVAL
-    EVAL --> CARD["出门纸条 / 带回明信片"]
-```
-
-- **懒计算**：云托管缩容到 0，不跑常驻定时器；打开 App 时按 `now - last_trip_at` 当场结算。
-- **掉落优先级**：持仓公司新情报 → 跨公司 SSR 串门 → 节气与日常巡厂。
-- [ ] 新增 `public_intel_events` / `user_trips` / `user_postcards` 三张表。
-- [ ] 写 `cmd/intel-ingest`，先抓 1–2 家公司公告生成明信片草稿。
-
-## 四、视觉
-
-- [ ] 补神华 3D 公仔，试做招财猫耳 × 现金奶牛。
+- [ ] **MySQL 持久化与云托管部署**：补 `MySQLStore`，打通微信云托管 `callContainer`。
+- [ ] **商业化支付接入**：新增 `punch_orders` 支付流水表，接入微信支付 v3 统一下单与 `wx_tx_id` 幂等回调。
+- [ ] **小程序真机验收**：替换内联 SVG，在微信开发者工具完成真机测试。
