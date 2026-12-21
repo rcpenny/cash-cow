@@ -354,37 +354,310 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   3. 20 孔打孔卡：去黑框，变成温润棉纸卡
+   2.5. 1984 Macintosh 基础组件原语（Buttons / Segmented / Stepper / Progress）
+   -------------------------------------------------------------------------- */
+.mac-double-rule-thin {
+  height: 3.5px;
+  border-top: 1.4px solid rgba(26, 28, 30, 0.7);
+  border-bottom: 0.75px solid rgba(26, 28, 30, 0.25);
+}
+
+/* 经典 Macintosh 按钮：6px 克制小圆角、暖白哑光倒角、按下黑底反白 */
+.mac-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fcfaf5 0%, #ede8db 100%);
+  border: 1px solid rgba(26, 28, 30, 0.22);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(26, 28, 30, 0.06),
+    0 1.5px 0 rgba(26, 28, 30, 0.14),
+    0 2px 5px rgba(26, 28, 30, 0.05);
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+  transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.06s ease, color 0.06s ease;
+}
+
+.mac-btn.is-block {
+  display: flex;
+  width: 100%;
+}
+
+.mac-btn.mac-btn-sm {
+  padding: 4px 8px;
+  font-size: 11px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.mac-btn:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #f2ede2 100%);
+}
+
+.mac-btn:active {
+  transform: translateY(1px);
+  background: #1d2123 !important;
+  color: #f5f2ea !important;
+  border-color: #1d2123;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.mac-btn:active .mac-cta-price,
+.mac-btn:active .mac-cta-text,
+.mac-btn:active .mac-cta-arrow {
+  color: #f5f2ea !important;
+}
+
+.mac-btn:active .mac-cta-divider {
+  background: rgba(245, 242, 234, 0.35);
+}
+
+.mac-btn.is-disabled {
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+/* 标志性 1984 Macintosh Default Button 双框外环 */
+.mac-btn-default-ring {
+  display: inline-flex;
+  padding: 2.5px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(26, 28, 30, 0.4);
+  background: rgba(26, 28, 30, 0.03);
+  box-shadow: inset 0 1px 1px rgba(26, 28, 30, 0.06);
+  box-sizing: border-box;
+}
+
+.mac-btn-default-ring.is-block {
+  display: flex;
+  width: 100%;
+}
+
+.mac-btn-default-ring .mac-btn {
+  border-color: rgba(26, 28, 30, 0.32);
+  font-weight: 700;
+}
+
+/* 克制淡钴蓝（新增 / 买回） */
+.mac-btn-cobalt {
+  color: #163d6e;
+  background: linear-gradient(180deg, #f4f7fb 0%, #e1eaf5 100%);
+  border-color: rgba(34, 76, 128, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1.5px 0 rgba(34, 76, 128, 0.22);
+}
+
+.mac-btn-cobalt:hover {
+  background: linear-gradient(180deg, #f8fbff 0%, #e7eff9 100%);
+}
+
+.mac-btn-cobalt:active {
+  background: #224c80 !important;
+  color: #ffffff !important;
+  border-color: #224c80;
+}
+
+/* 克制淡朱红（清仓） */
+.mac-btn-danger {
+  color: #b42b21;
+  background: linear-gradient(180deg, #fdf5f4 0%, #f6e2df 100%);
+  border-color: rgba(212, 56, 44, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1.5px 0 rgba(212, 56, 44, 0.2);
+}
+
+.mac-btn-danger:hover {
+  background: linear-gradient(180deg, #fff8f7 0%, #fae8e5 100%);
+}
+
+.mac-btn-danger:active {
+  background: #c9362b !important;
+  color: #ffffff !important;
+  border-color: #c9362b;
+}
+
+/* Snow White 塑料凹槽分段开关 */
+.mac-seg-groove {
+  display: inline-flex;
+  padding: 2.5px;
+  gap: 2px;
+  border-radius: 7px;
+  background: #e5dfd1;
+  border: 1px solid rgba(26, 28, 30, 0.1);
+  box-shadow:
+    inset 0 1.5px 2.5px rgba(26, 28, 30, 0.12),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.mac-seg-groove.is-block {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mac-seg-btn {
+  padding: 4.5px 13px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.1s ease, color 0.1s ease, box-shadow 0.1s ease;
+}
+
+.mac-seg-groove.is-block .mac-seg-btn {
+  flex: 1;
+  padding: 6px 8px;
+}
+
+.mac-seg-btn.active {
+  color: var(--ink);
+  background: linear-gradient(180deg, #fdfcf8 0%, #f1ece0 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2.5px rgba(26, 28, 30, 0.14);
+}
+
+/* Macintosh 方形键帽 + 内凹白底数值槽步进器 */
+.mac-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.mac-step-key {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4.5px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fcfaf5 0%, #eae4d6 100%);
+  border: 1px solid rgba(26, 28, 30, 0.2);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1.5px 0 rgba(26, 28, 30, 0.14);
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.mac-step-key:active {
+  transform: translateY(1px);
+  background: #1d2123;
+  color: #f5f2ea;
+  box-shadow: none;
+}
+
+.mac-inset-val {
+  min-width: 48px;
+  height: 24px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fdfcf8;
+  border: 1px solid rgba(26, 28, 30, 0.2);
+  border-radius: 4.5px;
+  box-shadow:
+    inset 0 1.5px 2.5px rgba(26, 28, 30, 0.1),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  box-sizing: border-box;
+}
+
+/* 经典 Macintosh 凹槽斜纹进度条 */
+.mac-progress-trough {
+  height: 11px;
+  padding: 1.5px;
+  border-radius: 4px;
+  background: #e3ddd0;
+  border: 1px solid rgba(26, 28, 30, 0.2);
+  box-shadow: inset 0 1.5px 2px rgba(26, 28, 30, 0.15);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+@keyframes macStripeSlide {
+  from { background-position: 0 0; }
+  to { background-position: 16px 0; }
+}
+
+.mac-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #224c80 0px,
+    #224c80 4px,
+    #366399 4px,
+    #366399 8px
+  );
+  background-size: 16px 16px;
+  animation: macStripeSlide 0.85s linear infinite;
+  transition: width 0.15s linear;
+}
+
+/* --------------------------------------------------------------------------
+   3. 20 孔打孔卡：去外层白卡套娃，直铺画布的 1984 Hollerith 切角穿孔票卡
    -------------------------------------------------------------------------- */
 .punch-banner-card {
-  background: var(--surface-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  box-shadow: var(--shadow-soft);
-  margin-bottom: 18px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  margin-bottom: 16px;
+  overflow: visible;
+}
+
+.punch-banner-header {
+  padding: 4px 2px 9px;
+}
+
+.punch-banner-meta {
+  min-width: 0;
+}
+
+.punch-banner-title-row {
+  gap: 7px;
 }
 
 .punch-banner-title {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--ink);
   letter-spacing: -0.01em;
 }
 
-.punch-banner-pill,
-.punch-banner-pill.has-left {
+.punch-banner-count {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--surface-recessed);
   color: var(--ink-secondary);
-  border: none;
 }
 
 .punch-banner-toggle {
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-secondary);
   background: transparent;
@@ -393,45 +666,91 @@ body {
   padding: 4px 2px;
 }
 
+.punch-collapsed-rule {
+  margin: 0 2px;
+}
+
+/* 20 格精密圆形穿孔微刻度 */
+.punch-banner-mini-pips {
+  gap: 3px;
+  margin-top: 5px;
+}
+
 .punch-mini-pip {
-  border-radius: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: none;
 }
 
 .punch-mini-pip.punched {
-  background: var(--ink);
+  background: #1d2123;
+  box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.55);
 }
 
 .punch-mini-pip.retired {
-  background: rgba(26, 28, 30, 0.28);
+  background: rgba(29, 33, 35, 0.3);
 }
 
 .punch-mini-pip.avail {
   background: transparent;
-  border: 1px solid rgba(34, 76, 128, 0.55);
+  border: 1.2px solid #224c80;
 }
 
 .punch-mini-pip.locked {
-  background: rgba(26, 28, 30, 0.08);
+  background: rgba(29, 33, 35, 0.12);
+  border: none;
+  opacity: 1;
+}
+
+.punch-banner-body {
+  border-top: none;
+  padding: 2px 0 4px;
+}
+
+/* 真实 1984 45° 右上角切角 Hollerith 硬卡纸（直铺画布，零白框嵌套） */
+.punch-card-frame {
+  filter: drop-shadow(0 3px 8px rgba(26, 28, 30, 0.08));
+  margin-bottom: 12px;
 }
 
 .punch-card-paper {
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: 12px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  position: relative;
+  background: linear-gradient(180deg, #f3ede0 0%, #eae2d0 100%);
+  border: none;
+  border-radius: 5px;
+  padding: 11px 13px 12px;
+  margin-bottom: 0;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(26, 28, 30, 0.14);
+}
+
+.punch-card-paper::before,
+.punch-card-paper::after {
+  display: none;
 }
 
 .punch-card-paper-head {
-  border-bottom: 1px solid var(--hairline);
-  padding-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: none;
+  padding: 0 14px 6px 0;
+  margin-bottom: 0;
+}
+
+.punch-card-double-rule {
   margin-bottom: 10px;
 }
 
 .punch-paper-serial {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--ink-secondary);
+  font-size: 9.5px;
+  color: #2b2f32;
   font-weight: 600;
+  letter-spacing: 0.05em;
 }
 
 .punch-paper-left {
@@ -439,55 +758,224 @@ body {
   background: transparent;
   color: var(--brand-navy);
   padding: 0;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
 }
 
-.punch-cell.punched .punch-hole {
-  border: 1px solid rgba(26, 28, 30, 0.12);
-  background: var(--surface-elevated);
-  box-shadow: 0 2px 6px rgba(26, 28, 30, 0.05);
+/* 已解锁槽位：精密切槽矩形票格 + 真实暗凹穿孔圆洞 */
+.punch-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
 }
 
-.punch-cell.available .punch-hole {
+.punch-slot-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px 7px;
+  border-radius: 4px;
+  min-height: 44px;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: background 0.08s ease;
+}
+
+.punch-slot-cell.is-punched {
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(26, 28, 30, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.punch-slot-cell.is-punched:active {
+  background: #1d2123;
+  color: #f5f2ea;
+}
+
+.punch-slot-cell.is-punched:active .punch-slot-num,
+.punch-slot-cell.is-punched:active .punch-slot-name {
+  color: #f5f2ea;
+}
+
+.punch-slot-cell.is-retired {
+  background: rgba(255, 255, 255, 0.32);
+  border: 1px dashed rgba(26, 28, 30, 0.22);
+}
+
+.punch-slot-cell.is-avail {
+  background: rgba(34, 76, 128, 0.045);
   border: 1px dashed rgba(34, 76, 128, 0.45);
-  background: rgba(34, 76, 128, 0.04);
 }
 
-.punch-cell.locked .punch-hole {
-  border: 1px dashed rgba(26, 28, 30, 0.12);
-  background: rgba(26, 28, 30, 0.02);
+.punch-slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
-.hq-value-note {
-  background: var(--canvas);
-  border: none;
-  border-radius: 12px;
+.punch-slot-num {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #76787a;
+}
+
+.punch-slot-cell.is-avail .punch-slot-num,
+.punch-slot-plus {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.punch-real-hole {
+  width: 7.5px;
+  height: 7.5px;
+  border-radius: 50%;
+  background: #202427;
+  box-shadow:
+    inset 0 1.5px 2px rgba(0, 0, 0, 0.72),
+    0 0.5px 0 rgba(255, 255, 255, 0.9);
+  flex-shrink: 0;
+}
+
+.punch-real-hole.is-retired {
+  background: transparent;
+  border: 1.2px solid rgba(26, 28, 30, 0.35);
+  box-shadow: none;
+}
+
+.punch-slot-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 4px;
+}
+
+.punch-slot-cell.is-retired .punch-slot-name {
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.punch-slot-cell.is-avail .punch-slot-name {
+  color: var(--brand-navy);
+  font-weight: 600;
+}
+
+/* 未解锁 09-20：极安静 6 列预印编号条（告别 12 遍待解锁） */
+.punch-locked-strip {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(26, 28, 30, 0.09);
+}
+
+.punch-locked-num-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5px 0;
+  border-radius: 3px;
+  background: rgba(26, 28, 30, 0.032);
+  border: 1px solid rgba(26, 28, 30, 0.06);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  color: rgba(26, 28, 30, 0.34);
+}
+
+/* 打孔卡主 CTA（使用 Macintosh Default Double-Ring Button） */
+.mac-punch-cta {
+  justify-content: space-between;
+  padding: 9px 12px;
+}
+
+.mac-punch-cta-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mac-cta-price {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 1px 6px;
+  border-radius: 3.5px;
+  background: rgba(26, 28, 30, 0.065);
+}
+
+.mac-cta-divider {
+  width: 1px;
+  height: 12px;
+  background: rgba(26, 28, 30, 0.16);
+  flex-shrink: 0;
+}
+
+.mac-cta-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.mac-cta-arrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
   color: var(--ink-secondary);
 }
 
-/* 克制、温润的苹果工业风主按钮（零黑框） */
-.hq-cta-btn {
-  background: linear-gradient(180deg, #df4539 0%, var(--brand-red) 100%);
-  color: #ffffff;
-  border: none;
-  border-radius: 12px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 4px 12px rgba(212, 56, 44, 0.24);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+.punch-foot-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  padding: 0 2px;
 }
 
-.hq-cta-btn:active {
-  transform: scale(0.985);
-  box-shadow: 0 2px 6px rgba(212, 56, 44, 0.2);
+.punch-foot-note {
+  font-size: 11px;
+  color: var(--ink-tertiary);
 }
 
 .punch-fund-link {
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--ink-secondary);
+  margin-top: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 保留兼容兜底 .hq-cta-btn（若他处引用，也走 Snow White Macintosh 风格） */
+.hq-cta-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(180deg, #fcfaf5 0%, #ede8db 100%);
+  color: var(--ink);
+  border: 1px solid rgba(26, 28, 30, 0.28);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1.5px 0 rgba(26, 28, 30, 0.16);
+}
+
+.hq-cta-btn:active {
+  transform: translateY(1px);
+  background: #1d2123;
+  color: #f5f2ea;
 }
 
 /* --------------------------------------------------------------------------
@@ -664,23 +1152,71 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   6. 列表视图：轻盈无黑框卡片
+   6. 列表视图：1984 Finder 纸面清单（去大圆角白卡片，按压经典反白）
    -------------------------------------------------------------------------- */
-.sub-card {
-  background: var(--surface-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  box-shadow: var(--shadow-soft);
+.mac-finder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
 
-.sub-card:active {
-  transform: scale(0.99);
+.mac-finder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-tertiary);
+}
+
+.mac-finder-rule {
+  margin-bottom: 2px;
+}
+
+.sub-card.mac-finder-row {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(26, 28, 30, 0.08);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 11px 6px;
+  margin-bottom: 0;
+  transition: background 0.07s ease, color 0.07s ease;
+}
+
+.sub-card.mac-finder-row:hover {
+  background: rgba(26, 28, 30, 0.035);
+}
+
+.sub-card.mac-finder-row:active {
+  transform: none;
+  background: #1d2123;
+  color: #f5f2ea;
+}
+
+.sub-card.mac-finder-row:active .sub-alias,
+.sub-card.mac-finder-row:active .sub-div,
+.sub-card.mac-finder-row:active .sub-output-line,
+.sub-card.mac-finder-row:active .sub-meta-row {
+  color: #f5f2ea;
+}
+
+.sub-card.mac-finder-row:active .equity-chip {
+  background: rgba(245, 242, 234, 0.16);
+  color: #f5f2ea;
+}
+
+.mac-list-manage-btn {
+  justify-content: space-between;
 }
 
 .sub-thumb {
-  background: var(--canvas);
-  border: none;
-  border-radius: 12px;
+  background: rgba(26, 28, 30, 0.04);
+  border: 1px solid rgba(26, 28, 30, 0.08);
+  border-radius: 6px;
 }
 
 .sub-div {
@@ -744,6 +1280,7 @@ body {
 
 .mac-crt-glass.is-ledger {
   overflow: visible;
+  padding: 15px 16px 16px;
 }
 
 /* 总部 CRT 主屏幕指标区（瑞士极简数字排印：Inter tabular-nums + IBM Plex Mono 辅助） */
@@ -754,7 +1291,7 @@ body {
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 2px 10px;
+  padding: 20px 2px 18px;
 }
 
 .hq-crt-label {
@@ -818,8 +1355,8 @@ body {
 .hq-crt-market-strip {
   position: relative;
   z-index: 2;
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 0;
+  padding: 16px 2px 4px;
   border-top: 1px dashed rgba(26, 30, 32, 0.24);
 }
 
@@ -845,10 +1382,10 @@ body {
 .group-fin-ledger.is-in-crt {
   position: relative;
   z-index: 3;
-  margin-top: 12px;
-  padding: 12px 2px 6px;
+  margin-top: 0;
+  padding: 18px 2px 18px;
   border-top: 1px solid rgba(26, 30, 32, 0.18);
-  row-gap: 12px;
+  row-gap: 16px;
 }
 
 .group-fin-ledger.is-in-crt .group-fin-k {
@@ -893,48 +1430,239 @@ body {
   color: var(--ink-secondary);
 }
 
-.group-sectors-box {
+/* 旗下实业构成：1984 Macintosh 1-bit 单色网纹/斜纹比例条（原生融入 CRT 屏内） */
+.hq-crt-sectors {
+  position: relative;
+  z-index: 2;
   margin-top: 0;
-  border-top: none;
-  padding-top: 2px;
+  padding: 18px 2px 18px;
+  border-top: 1px solid rgba(26, 30, 32, 0.16);
 }
 
-.group-sector-chip {
-  background: var(--surface-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  padding: 5px 11px;
+.hq-crt-sectors-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+.hq-crt-sectors-title {
   font-family: var(--font-sans);
-  box-shadow: 0 1px 2px rgba(26, 28, 30, 0.03);
+  font-size: 11px;
+  font-weight: 600;
+  color: #2c3336;
 }
 
-/* 页脚 ABOUT CASH COW：去黑框、充裕呼吸内边距 */
+.hq-crt-sectors-count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: #3f484b;
+}
+
+.hq-crt-sectors-empty {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #464f52;
+}
+
+.crt-pattern-track {
+  display: flex;
+  gap: 1.5px;
+  height: 9px;
+  padding: 1.5px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(26, 30, 32, 0.55);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+  box-sizing: border-box;
+}
+
+.crt-pattern-seg {
+  height: 100%;
+  min-width: 8px;
+  border-radius: 0.5px;
+}
+
+.crt-pattern-swatch {
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgba(26, 30, 32, 0.62);
+  border-radius: 1px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+/* 1984 MacPaint 经典 1-bit 单色填充纹理（纯墨黑 / 45°斜纹 / 网点抖动 / 竖栅 / 浅底） */
+.pat-solid {
+  background: #1f2528;
+}
+
+.pat-hatch {
+  background: repeating-linear-gradient(
+    -45deg,
+    #1f2528 0px,
+    #1f2528 1.6px,
+    transparent 1.6px,
+    transparent 3.4px
+  );
+}
+
+.pat-dots {
+  background-image: radial-gradient(#1f2528 0.95px, transparent 0.95px);
+  background-size: 3px 3px;
+}
+
+.pat-stripe {
+  background: repeating-linear-gradient(
+    90deg,
+    #1f2528 0px,
+    #1f2528 1.5px,
+    transparent 1.5px,
+    transparent 3.5px
+  );
+}
+
+.pat-tint {
+  background: rgba(31, 37, 40, 0.24);
+}
+
+.hq-crt-sectors-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.hq-crt-sector-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hq-crt-sector-name {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: #232a2d;
+}
+
+.hq-crt-sector-num {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #161a1c;
+}
+
+/* 页脚 ABOUT CASH COW：1984 Apple 说明书双线目录（去纯白圆角卡片，按压经典反白） */
 .hq-meta-footer {
-  margin-top: 6px;
+  margin-top: 8px;
+  padding: 0 2px;
+}
+
+.hq-meta-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 5px;
 }
 
 .hq-meta-kicker {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--ink-tertiary);
+  font-size: 10px;
+  font-weight: 600;
+  color: #26292c;
   letter-spacing: 0.1em;
-  padding-left: 4px;
+  margin: 0;
+  padding: 0;
+}
+
+.hq-meta-index-tag {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
+  letter-spacing: 0.06em;
+}
+
+.hq-meta-double-rule {
+  height: 3.5px;
+  border-top: 1.5px solid rgba(26, 28, 30, 0.72);
+  border-bottom: 0.75px solid rgba(26, 28, 30, 0.28);
 }
 
 .hq-meta-list {
-  background: var(--surface-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  box-shadow: var(--shadow-soft);
-  padding: 4px 16px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
 }
 
 .hq-meta-row {
-  padding: 13px 0;
+  padding: 12px 6px;
+  border-bottom: 1px solid rgba(26, 28, 30, 0.08);
+  transition: background-color 0.08s ease, color 0.08s ease;
 }
 
 .hq-meta-row + .hq-meta-row {
-  border-top: 1px solid var(--hairline);
+  border-top: none;
+}
+
+.hq-meta-row:last-child {
+  border-bottom: 1px solid rgba(26, 28, 30, 0.16);
+}
+
+.hq-meta-row:hover {
+  background: rgba(26, 28, 30, 0.04);
+}
+
+.hq-meta-row:active {
+  background: #1d2123;
+  color: #f5f2ea;
+}
+
+.hq-meta-row:active .hq-meta-label {
+  color: #f5f2ea;
+}
+
+.hq-meta-row:active .hq-meta-idx {
+  color: rgba(245, 242, 234, 0.55);
+}
+
+.hq-meta-row:active .hq-meta-sub,
+.hq-meta-row:active .hq-meta-arrow {
+  color: rgba(245, 242, 234, 0.75);
+}
+
+.hq-meta-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hq-meta-idx {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
+}
+
+.hq-meta-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hq-meta-sub {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.hq-meta-arrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-tertiary);
 }
 
 /* --------------------------------------------------------------------------
@@ -960,10 +1688,52 @@ body {
   animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Classic Mac 1984 Pinstripe 弹窗顶栏（6% 极淡平行细线 + 居中拉手） */
+.sheet-grabber-wrap {
+  position: relative;
+  margin: 10px 20px 4px;
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sheet-grabber-wrap::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 11px;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(26, 28, 30, 0.11) 0px,
+    rgba(26, 28, 30, 0.11) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
+}
+
 .sheet-grabber {
-  width: 38px;
-  height: 4px;
-  background: rgba(26, 28, 30, 0.16);
+  position: relative;
+  z-index: 2;
+  width: 56px;
+  height: 14px;
+  border-radius: 0;
+  background: #f5f2ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sheet-grabber::after {
+  content: '';
+  width: 32px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(26, 28, 30, 0.22);
 }
 
 .sheet-header {
@@ -988,69 +1758,107 @@ body {
 }
 
 .sheet-close-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  background: var(--surface-recessed);
-  border: none;
-  box-shadow: none;
-  color: var(--ink-secondary);
-  font-size: 13px;
-  font-weight: 600;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #fcfaf5 0%, #eae4d6 100%);
+  border: 1px solid rgba(26, 28, 30, 0.22);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1.5px 0 rgba(26, 28, 30, 0.14);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform 0.06s ease, background 0.06s ease, color 0.06s ease;
 }
 
 .sheet-close-btn:active {
-  transform: scale(0.94);
+  transform: translateY(1px);
+  background: #1d2123;
+  color: #f5f2ea;
+  border-color: #1d2123;
+  box-shadow: none;
 }
 
-/* 名录卡片与控件：全部去黑框 */
+/* 名录行与控件：Finder 清单化 + Macintosh 方形步进器与按钮 */
+.catalog-list {
+  gap: 0;
+  border-top: 1.4px solid rgba(26, 28, 30, 0.68);
+  border-bottom: 1px solid rgba(26, 28, 30, 0.12);
+  margin-bottom: 14px;
+}
+
+.catalog-add-wrap {
+  border-bottom: 1px solid rgba(26, 28, 30, 0.08);
+  padding: 10px 2px;
+}
+
+.catalog-add-wrap:last-child {
+  border-bottom: none;
+}
+
 .catalog-row {
-  background: var(--surface-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: 14px;
-  box-shadow: var(--shadow-soft);
-}
-
-.catalog-stepper {
-  background: var(--surface-recessed);
+  background: transparent;
   border: none;
-  border-radius: 9px;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
 }
 
-.catalog-step-btn {
-  background: var(--surface-elevated);
-  color: var(--ink);
-  border-radius: 7px;
-  box-shadow: 0 1px 2px rgba(26, 28, 30, 0.06);
+.catalog-mini-toy {
+  background: rgba(26, 28, 30, 0.04);
+  border: 1px solid rgba(26, 28, 30, 0.08);
+  border-radius: 6px;
 }
 
-.catalog-btn-add {
-  background: var(--brand-navy);
-  color: #ffffff;
+.catalog-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.catalog-desc {
+  white-space: nowrap;
+}
+
+.catalog-punch-drawer {
+  margin-top: 8px;
+  padding: 10px;
+  background: #fdfcf8;
+  border: 1px solid rgba(26, 28, 30, 0.16);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 2px rgba(26, 28, 30, 0.06);
+}
+
+.onboarding-capsule-input,
+.onboarding-capsule-input .weui-input {
+  background: transparent;
   border: none;
-  border-radius: 9px;
-  box-shadow: 0 2px 6px rgba(34, 76, 128, 0.22);
-}
-
-.catalog-btn-remove {
-  background: rgba(212, 56, 44, 0.08);
-  color: var(--brand-red);
-  border: none;
-  border-radius: 9px;
+  border-bottom: 1px solid rgba(26, 28, 30, 0.12);
+  border-radius: 0;
+  padding: 4px 2px 8px;
+  font-size: 12.5px;
 }
 
 .remove-confirm-card {
-  background: var(--surface-elevated);
-  border: 1px solid rgba(212, 56, 44, 0.25);
-  border-radius: 14px;
-  box-shadow: var(--shadow-soft);
+  background: #fdfcf8;
+  border: 1px solid rgba(212, 56, 44, 0.3);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 2px rgba(26, 28, 30, 0.05);
+}
+
+.remove-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 /* 清仓时间胶囊 → 迷你内凹 CRT 玻璃屏 */
 .remove-capsule-box {
   background: radial-gradient(ellipse at 50% 44%, var(--crt-light) 0%, var(--crt-mid) 80%);
   border: 3px solid #222628;
-  border-radius: 10px;
+  border-radius: 8px;
   box-shadow: inset 0 0 14px rgba(18, 24, 26, 0.28);
 }
 
@@ -1067,9 +1875,91 @@ body {
 .shelf-card,
 .eq-pill-card {
   background: var(--surface-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  box-shadow: var(--shadow-soft);
+  border: 1px solid rgba(26, 28, 30, 0.1);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(26, 28, 30, 0.04);
+}
+
+/* 公司详情页：MacTerminal 经营账本内排印 */
+.company-crt-kpis {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px 0 10px;
+}
+
+.company-crt-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+}
+
+.company-crt-kpi-k {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #3a4245;
+}
+
+.company-crt-kpi-v {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 700;
+  color: #161a1c;
+  text-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.35);
+}
+
+.company-crt-kpi-v.is-navy {
+  color: #163d6e;
+}
+
+.company-crt-funnel {
+  position: relative;
+  z-index: 2;
+  padding-top: 10px;
+  border-top: 1px solid rgba(26, 30, 32, 0.18);
+}
+
+.company-crt-funnel .funnel-meta {
+  font-size: 11.5px;
+  color: #2b3235;
+}
+
+.company-crt-funnel .funnel-meta .bold {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: #161a1c;
+}
+
+.company-crt-funnel .funnel-meta .bold.is-navy {
+  color: #163d6e;
+}
+
+.company-crt-funnel .funnel-track {
+  background: rgba(26, 30, 32, 0.12);
+  height: 7px;
+  border-radius: 2px;
+}
+
+.company-crt-funnel .funnel-fill {
+  border-radius: 2px;
+}
+
+.company-crt-note {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(26, 30, 32, 0.24);
+  font-size: 11px;
+  line-height: 1.5;
+  color: #262e31;
+}
+
+.company-crt-note.warn {
+  color: #9f261d;
 }
 
 .stage-card {
@@ -1077,97 +1967,103 @@ body {
   padding: 0;
 }
 
-/* 反馈表单：温润分段 + 纸笺 + 零黑框红键 */
-.hq-feedback-chips {
-  background: var(--surface-recessed);
-  border: none;
-  border-radius: 12px;
-  padding: 3px;
-}
-
-.hq-feedback-chip {
-  border-radius: 9px;
-}
-
-.hq-feedback-chip.is-active {
-  background: var(--surface-elevated);
-  color: var(--ink);
-  box-shadow: 0 1px 4px rgba(26, 28, 30, 0.08);
+/* 反馈表单：Snow White 分段开关 + 内凹 WISH_SLIP.TXT 文档输入笺 */
+.hq-feedback-seg {
+  margin-bottom: 14px;
 }
 
 .hq-feedback-box {
-  background: var(--surface-elevated);
-  border: 1px solid var(--hairline-mid);
-  border-radius: 14px;
-  box-shadow: var(--shadow-soft);
+  background: #fdfcf8;
+  border: 1px solid rgba(26, 28, 30, 0.22);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1.5px 3px rgba(26, 28, 30, 0.09),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+  padding: 0;
+  margin-bottom: 16px;
 }
 
 .hq-feedback-slip-head {
-  border-bottom: 1px dashed var(--hairline-mid);
+  padding: 7px 11px;
+  margin-bottom: 0;
+  background: #efeae0;
+  border-bottom: 1px solid rgba(26, 28, 30, 0.12);
 }
 
-.hq-feedback-submit {
-  border: none;
-  border-radius: 12px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 4px 12px rgba(212, 56, 44, 0.22);
+.hq-feedback-slip-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #3f4346;
+  letter-spacing: 0.04em;
 }
 
-.hq-feedback-submit:active {
-  transform: scale(0.985);
+.hq-feedback-textarea,
+.hq-feedback-textarea .taro-textarea {
+  padding: 10px 11px;
 }
 
-.hq-feedback-btn,
 .hq-sheet-tint {
-  background: var(--surface-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: 14px;
-  box-shadow: var(--shadow-soft);
+  background: rgba(26, 28, 30, 0.03);
+  border: 1px solid rgba(26, 28, 30, 0.1);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 2px rgba(26, 28, 30, 0.04);
 }
 
 /* --------------------------------------------------------------------------
-   9. 10 秒盲盒冷静期弹窗：温润工业材质 + 柔和投影（零黑框）
+   9. 10 秒盲盒冷静期弹窗：1984 Macintosh 双框警示盒 + 斜纹进度条
    -------------------------------------------------------------------------- */
-.unbox-card {
-  background: linear-gradient(180deg, #faf8f2 0%, #f1ece1 100%);
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: 22px;
+.unbox-card.mac-alert-frame {
+  padding: 5px;
+  background: linear-gradient(180deg, #faf8f2 0%, #ede8db 100%);
+  border: 1.5px solid rgba(26, 28, 30, 0.26);
+  border-radius: 10px;
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
-    0 24px 60px rgba(26, 28, 30, 0.26);
+    inset 0 1px 0 #ffffff,
+    0 20px 52px rgba(26, 28, 30, 0.26);
 }
 
-.unbox-kicker,
-.unbox-badge {
+.mac-alert-inner {
+  padding: 14px 16px 16px;
+  border: 1px solid rgba(26, 28, 30, 0.14);
+  border-radius: 6px;
+  background: #f7f4ec;
+}
+
+.mac-alert-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+}
+
+.mac-alert-kicker {
   font-family: var(--font-mono);
-  background: var(--surface-recessed);
-  color: var(--ink-secondary);
-  border-radius: 999px;
-  padding: 4px 10px;
-  display: inline-block;
-}
-
-.unbox-regret-track {
-  background: var(--surface-recessed);
-  border: none;
-  border-radius: 999px;
-  height: 8px;
-}
-
-.unbox-regret-fill {
-  background: var(--brand-navy);
-  border-radius: 999px;
-}
-
-.unbox-regret-undo {
-  background: var(--surface-elevated);
-  border: 1px solid var(--hairline-mid);
-  border-radius: 11px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   color: var(--ink);
-  box-shadow: var(--shadow-soft);
 }
 
-.unbox-regret-skip {
+.mac-alert-timer {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
   color: var(--brand-navy);
+}
+
+.mac-alert-rule {
+  margin-bottom: 12px;
+}
+
+.unbox-mac-progress {
+  margin: 12px 0 14px;
+}
+
+.unbox-regret-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }

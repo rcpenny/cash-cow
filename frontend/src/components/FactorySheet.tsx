@@ -16,6 +16,13 @@ import {
 } from '@/store/GroupContext';
 import { renderScenicDioramaSVG } from '@/art/scenicDioramas';
 import { ToyFigure } from './ToyFigure';
+import { MacButton, MacSegmented, MacStepper, MacTerminal } from './MacPrimitives';
+
+const FEEDBACK_CATEGORY_OPTIONS = [
+  { value: 'wishlist', label: '许愿公司' },
+  { value: 'suggestion', label: '功能建议' },
+  { value: 'bug', label: '问题反馈' },
+] as const;
 
 const InventoryRack: React.FC<{ c: ComputedCompany }> = ({ c }) => {
   const count = Math.max(1, Math.round(c.physicalVal));
@@ -438,8 +445,10 @@ export const FactorySheet: React.FC = () => {
             <View className='catalog-cap-alert'>
               <Text>{catalogCapWarning}</Text>
               {remainingPunches <= 0 && totalPunchCapacity < MAX_ACTIVE_SLOTS && (
-                <View className='catalog-cap-btn' onClick={() => buyPunchPack()}>
-                  ¥{PACK_PRICE_CNY} 购买 {PACK_PUNCH_SIZE} 个卡槽（演示）
+                <View style={{ marginTop: '8px' }}>
+                  <MacButton variant='default' onClick={() => buyPunchPack()}>
+                    <Text>¥{PACK_PRICE_CNY} 解锁 {PACK_PUNCH_SIZE} 个卡槽（演示） ▸</Text>
+                  </MacButton>
                 </View>
               )}
             </View>
@@ -476,30 +485,27 @@ export const FactorySheet: React.FC = () => {
                             <Text className='catalog-code'>{c.code}</Text>
                           </View>
                           <View className='catalog-desc'>
-                            {c.sector} · 年落袋 {fmtExact(c.dividend)}
+                            {c.sector} · 落袋 {fmtExact(c.dividend)}
                           </View>
                         </View>
                       </View>
                       <View className='catalog-controls'>
-                        <View className='catalog-stepper'>
-                          <View className='catalog-step-btn' onClick={() => stepShares(c.id, -1)}>
-                            −
-                          </View>
-                          <Text className='catalog-step-val'>{c.shares.toLocaleString()}</Text>
-                          <View className='catalog-step-btn' onClick={() => stepShares(c.id, 1)}>
-                            ＋
-                          </View>
-                        </View>
-                        <View
-                          className='catalog-btn-remove'
+                        <MacStepper
+                          value={c.shares.toLocaleString()}
+                          onMinus={() => stepShares(c.id, -1)}
+                          onPlus={() => stepShares(c.id, 1)}
+                        />
+                        <MacButton
+                          variant={isConfirmingRemove ? 'secondary' : 'danger'}
+                          className='mac-btn-sm'
                           onClick={() => {
                             setPendingAddId(null);
                             setCatalogNotice('');
                             setPendingRemoveId(isConfirmingRemove ? null : c.id);
                           }}
                         >
-                          {isConfirmingRemove ? '取消' : '清仓'}
-                        </View>
+                          <Text>{isConfirmingRemove ? '取消' : '清仓'}</Text>
+                        </MacButton>
                       </View>
                     </View>
 
@@ -524,14 +530,17 @@ export const FactorySheet: React.FC = () => {
                           席位永久保留，以后买回<Text className='bold'>不再消耗新孔</Text>。确定清仓吗？
                         </View>
                         <View className='remove-confirm-actions'>
-                          <View
-                            className='remove-cancel-btn'
+                          <MacButton
+                            variant='secondary'
+                            block
                             onClick={() => setPendingRemoveId(null)}
                           >
-                            再拿一拿
-                          </View>
-                          <View
-                            className={`remove-final-btn ${punchBusy ? 'disabled' : ''}`}
+                            <Text>再拿一拿</Text>
+                          </MacButton>
+                          <MacButton
+                            variant='danger'
+                            block
+                            disabled={punchBusy}
                             onClick={async () => {
                               const ok = await removeCompany(c.id);
                               if (ok) {
@@ -542,8 +551,8 @@ export const FactorySheet: React.FC = () => {
                               }
                             }}
                           >
-                            确认清仓
-                          </View>
+                            <Text>确认清仓</Text>
+                          </MacButton>
                         </View>
                       </View>
                     )}
@@ -604,8 +613,10 @@ export const FactorySheet: React.FC = () => {
                         </View>
                       </View>
                       <View className='catalog-controls'>
-                        <View
-                          className={`catalog-btn-add ${punchBusy ? 'disabled' : ''}`}
+                        <MacButton
+                          variant={isExpanding ? 'secondary' : 'cobalt'}
+                          className='mac-btn-sm'
+                          disabled={punchBusy}
                           onClick={() => {
                             setPendingRemoveId(null);
                             setCatalogNotice('');
@@ -621,8 +632,8 @@ export const FactorySheet: React.FC = () => {
                             }
                           }}
                         >
-                          {alreadyPunched ? '＋ 买回' : isExpanding ? '收起' : '＋ 打孔'}
-                        </View>
+                          <Text>{alreadyPunched ? '＋ 买回' : isExpanding ? '收起' : '＋ 打孔'}</Text>
+                        </MacButton>
                       </View>
                     </View>
                     {isExpanding && !alreadyPunched && (
@@ -637,8 +648,10 @@ export const FactorySheet: React.FC = () => {
                           <Text className='catalog-punch-hint'>
                             将消耗第 {String(punchHistory.length + 1).padStart(2, '0')} 孔 · 10 秒冷静期内可撤
                           </Text>
-                          <View
-                            className={`catalog-btn-add ${punchBusy ? 'disabled' : ''}`}
+                          <MacButton
+                            variant='default'
+                            className='mac-btn-sm'
+                            disabled={punchBusy}
                             onClick={async () => {
                               const ok = await addCompany(id, { reason: addReason });
                               if (ok) {
@@ -647,8 +660,8 @@ export const FactorySheet: React.FC = () => {
                               }
                             }}
                           >
-                            🔘 确认打孔入柜
-                          </View>
+                            <Text>确认打孔入柜 ▸</Text>
+                          </MacButton>
                         </View>
                       </View>
                     )}
@@ -760,35 +773,25 @@ export const FactorySheet: React.FC = () => {
               想收录哪家现金牛，或者有什么好玩点子？尽管扔过来，每人每天可提交 1 条。
             </View>
 
-            <View className='hq-feedback-chips'>
-              {(
-                [
-                  { id: 'wishlist', label: '许愿公司' },
-                  { id: 'suggestion', label: '功能建议' },
-                  { id: 'bug', label: '问题反馈' },
-                ] as const
-              ).map((item) => (
-                <View
-                  key={item.id}
-                  className={`hq-feedback-chip${fbCategory === item.id ? ' is-active' : ''}`}
-                  onClick={() => {
-                    setFbCategory(item.id);
-                    setFbError(null);
-                  }}
-                >
-                  {item.label}
-                </View>
-              ))}
-            </View>
+            <MacSegmented
+              value={fbCategory}
+              options={FEEDBACK_CATEGORY_OPTIONS}
+              block
+              className='hq-feedback-seg'
+              onChange={(cat) => {
+                setFbCategory(cat);
+                setFbError(null);
+              }}
+            />
 
             <View className='hq-feedback-box'>
               <View className='hq-feedback-slip-head'>
                 <Text className='hq-feedback-slip-tag'>
                   {fbCategory === 'wishlist'
-                    ? 'WISH SLIP · 许愿签'
+                    ? 'WISH_SLIP.TXT · 许愿签'
                     : fbCategory === 'suggestion'
-                      ? 'IDEA NOTE · 建议笺'
-                      : 'ISSUE LOG · 故障单'}
+                      ? 'IDEA_NOTE.TXT · 建议笺'
+                      : 'ISSUE_LOG.TXT · 故障单'}
                 </Text>
                 <Text className='hq-feedback-count'>{fbContent.length} / 500</Text>
               </View>
@@ -810,8 +813,10 @@ export const FactorySheet: React.FC = () => {
               />
             </View>
 
-            <View
-              className={`hq-feedback-submit${fbSubmitting ? ' is-disabled' : ''}`}
+            <MacButton
+              variant='default'
+              block
+              disabled={fbSubmitting}
               onClick={async () => {
                 if (fbSubmitting) return;
                 const trimmed = fbContent.trim();
@@ -849,12 +854,12 @@ export const FactorySheet: React.FC = () => {
                 {fbSubmitting
                   ? '投递中...'
                   : fbCategory === 'wishlist'
-                    ? '投递许愿签'
+                    ? '投递许愿签 ▸'
                     : fbCategory === 'suggestion'
-                      ? '投递至总部信箱'
-                      : '提交问题反馈'}
+                      ? '投递至总部信箱 ▸'
+                      : '提交问题反馈 ▸'}
               </Text>
-            </View>
+            </MacButton>
             {fbError && (
               <View className='hq-toast hq-toast-error'>{fbError}</View>
             )}
@@ -929,21 +934,63 @@ export const FactorySheet: React.FC = () => {
           </View>
         </View>
 
-        {/* 老板视角三联胶囊 */}
-        <View className='equity-pills-grid'>
-          <View className='eq-pill-card'>
-            <Text className='eq-pill-small'>每赚 1 亿归你</Text>
-            <Text className='eq-pill-strong'>¥{c.per100M.toFixed(1)}</Text>
+        {/* 经营汇总终端（统一复用 1984 Snow White MacTerminal） */}
+        <MacTerminal
+          title={`${c.name} · 经营账本`}
+          badge={c.code}
+          ventsCount={20}
+          className='company-ledger-terminal'
+          style={{ marginBottom: '14px' }}
+        >
+          <View className='company-crt-kpis'>
+            <View className='company-crt-kpi'>
+              <Text className='company-crt-kpi-k'>每赚 1 亿归你</Text>
+              <Text className='company-crt-kpi-v'>¥{c.per100M.toFixed(1)}</Text>
+            </View>
+            <View className='company-crt-kpi'>
+              <Text className='company-crt-kpi-k'>为你全力开工</Text>
+              <Text className='company-crt-kpi-v'>{c.exclusiveSeconds.toFixed(1)} 秒/年</Text>
+            </View>
+            <View className='company-crt-kpi'>
+              <Text className='company-crt-kpi-k'>今年上缴现金</Text>
+              <Text className='company-crt-kpi-v is-navy'>{fmtExact(c.dividend)}</Text>
+            </View>
           </View>
-          <View className='eq-pill-card'>
-            <Text className='eq-pill-small'>为你全力开工</Text>
-            <Text className='eq-pill-strong'>{c.exclusiveSeconds.toFixed(1)} 秒/年</Text>
+
+          <View className='company-crt-funnel'>
+            <View className='funnel-row'>
+              <View className='funnel-meta'>
+                <Text>今年帮咱卖出</Text>
+                <Text className='bold'>{fmtExact(c.revenue)}</Text>
+              </View>
+              <View className='funnel-track'>
+                <View className='funnel-fill fill-rev' style={{ width: `${(c.revenue / maxBar) * 100}%` }} />
+              </View>
+            </View>
+            <View className='funnel-row'>
+              <View className='funnel-meta'>
+                <Text>扣完开销净赚</Text>
+                <Text className='bold'>{fmtExact(c.netProfit)}</Text>
+              </View>
+              <View className='funnel-track'>
+                <View className='funnel-fill fill-prof' style={{ width: `${(c.netProfit / maxBar) * 100}%` }} />
+              </View>
+            </View>
+            <View className='funnel-row'>
+              <View className='funnel-meta'>
+                <Text>直接打进你口袋</Text>
+                <Text className='bold is-navy'>{fmtExact(c.dividend)}</Text>
+              </View>
+              <View className='funnel-track'>
+                <View className='funnel-fill fill-div' style={{ width: `${(c.dividend / maxBar) * 100}%` }} />
+              </View>
+            </View>
+            <View className={`company-crt-note ${c.dividendWarning ? 'warn' : ''}`}>
+              {c.dividendWarning ? '! ' : '✓ '}
+              {c.dividendNote}
+            </View>
           </View>
-          <View className='eq-pill-card'>
-            <Text className='eq-pill-small'>今年上缴现金</Text>
-            <Text className='eq-pill-strong'>{fmtExact(c.dividend)}</Text>
-          </View>
-        </View>
+        </MacTerminal>
 
         {/* 实体库存陈列架 */}
         <View className='shelf-card'>
@@ -954,47 +1001,6 @@ export const FactorySheet: React.FC = () => {
             </Text>
           </View>
           <InventoryRack c={c} />
-        </View>
-
-        {/* 极简老板账本 */}
-        <View className='shelf-card'>
-          <View className='shelf-card-head'>
-            <Text className='shelf-card-title'>这门生意今年干得咋样</Text>
-            <Text className='section-meta'>经营账本</Text>
-          </View>
-          <View className='funnel-row'>
-            <View className='funnel-meta'>
-              <Text>今年帮咱卖出</Text>
-              <Text className='bold'>{fmtExact(c.revenue)}</Text>
-            </View>
-            <View className='funnel-track'>
-              <View className='funnel-fill fill-rev' style={{ width: `${(c.revenue / maxBar) * 100}%` }} />
-            </View>
-          </View>
-          <View className='funnel-row'>
-            <View className='funnel-meta'>
-              <Text>扣完开销净赚</Text>
-              <Text className='bold'>{fmtExact(c.netProfit)}</Text>
-            </View>
-            <View className='funnel-track'>
-              <View className='funnel-fill fill-prof' style={{ width: `${(c.netProfit / maxBar) * 100}%` }} />
-            </View>
-          </View>
-          <View className='funnel-row'>
-            <View className='funnel-meta'>
-              <Text>直接打进你口袋</Text>
-              <Text className='bold' style={{ color: '#1B4B84' }}>
-                {fmtExact(c.dividend)}
-              </Text>
-            </View>
-            <View className='funnel-track'>
-              <View className='funnel-fill fill-div' style={{ width: `${(c.dividend / maxBar) * 100}%` }} />
-            </View>
-          </View>
-          <View className={`callout-box ${c.dividendWarning ? 'warn' : ''}`}>
-            {c.dividendWarning ? '⚠️ ' : '✓ '}
-            {c.dividendNote}
-          </View>
         </View>
 
         <View className='disclaimer-text' style={{ textAlign: 'center', marginTop: '4px' }}>
