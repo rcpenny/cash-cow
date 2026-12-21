@@ -58,7 +58,6 @@ interface GroupContextValue {
   order: CompanyId[];
   holdings: Record<CompanyId, number>;
   list: ComputedCompany[];
-  noiseFiltered: boolean;
   activeTab: TabKey;
   homeMode: HomeMode;
   openSheetId: SheetTarget;
@@ -91,7 +90,6 @@ interface GroupContextValue {
 
   setActiveTab: (tab: TabKey) => void;
   setHomeMode: (mode: HomeMode) => void;
-  toggleNoiseFilter: () => void;
   openSheet: (target: SheetTarget) => void;
   closeSheet: () => void;
   reorderCompanies: (fromId: CompanyId, toId: CompanyId) => void;
@@ -138,7 +136,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const remainingPunches = Math.max(0, totalPunchCapacity - punchHistory.length);
 
-  const [noiseFiltered, setNoiseFiltered] = useState(true);
   const [activeTab, setActiveTabState] = useState<TabKey>('home');
   const [homeMode, setHomeMode] = useState<HomeMode>('map');
   const [openSheetId, setOpenSheetId] = useState<SheetTarget>(null);
@@ -266,10 +263,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setActiveTab = useCallback((tab: TabKey) => {
     setActiveTabState(tab);
     setPokedId(null);
-  }, []);
-
-  const toggleNoiseFilter = useCallback(() => {
-    setNoiseFiltered((v) => !v);
   }, []);
 
   const openSheet = useCallback((target: SheetTarget) => {
@@ -715,7 +708,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     order,
     holdings,
     list,
-    noiseFiltered,
     activeTab,
     homeMode,
     openSheetId,
@@ -746,7 +738,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     getComputedCompany,
     setActiveTab,
     setHomeMode,
-    toggleNoiseFilter,
     openSheet,
     closeSheet,
     reorderCompanies,

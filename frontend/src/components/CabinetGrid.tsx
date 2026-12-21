@@ -212,16 +212,10 @@ export const CabinetGrid: React.FC = () => {
 
   return (
     <View className='cabinet-card'>
-      <View className='cabinet-top-bar'>
-        <Text className='cabinet-plate'>
-          {`PUNCH CARD · ${punchHistory.length}/${MAX_ACTIVE_SLOTS} 孔 · 可打 ${remainingPunches}`}
-        </Text>
-      </View>
-
-      <View className='shelf-cabinet'>
+      <View className='gallery-stage'>
         {tiers.map(([a, b], idx) => (
-          <View className='shelf-tier' key={`${a.id}-${idx}`}>
-            <View className='shelf-row'>
+          <View className='gallery-tier' key={`${a.id}-${idx}`}>
+            <View className='gallery-row'>
               {renderSpot(a)}
               {b ? (
                 renderSpot(b)
@@ -236,33 +230,35 @@ export const CabinetGrid: React.FC = () => {
                 </View>
               )}
             </View>
-            <View className='shelf-plank'>
-              <View className='shelf-plank-top' />
-              <View className='shelf-plank-front'>
-                <View className='shelf-plaque' onClick={() => openSheet(a.id)}>
-                  <Text className='plaque-code'>{a.code}</Text>
-                </View>
-                {b ? (
-                  <View className='shelf-plaque' onClick={() => openSheet(b.id)}>
-                    <Text className='plaque-code'>{b.code}</Text>
-                  </View>
-                ) : (
-                  <View
-                    className='shelf-plaque dashed'
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => openSheet('__company_catalog__')}
-                  >
-                    <Text className='plaque-code muted'>EMPTY</Text>
-                  </View>
-                )}
+            <View className='gallery-ledge'>
+              <View className='gallery-ledge-top' />
+              <View className='gallery-ledge-edge' />
+            </View>
+            <View className='gallery-labels'>
+              <View className='gallery-label-btn' onClick={() => openSheet(a.id)}>
+                <Text className='gallery-code'>{a.code}</Text>
+                <Text className='gallery-name'>{a.name}</Text>
               </View>
+              {b ? (
+                <View className='gallery-label-btn' onClick={() => openSheet(b.id)}>
+                  <Text className='gallery-code'>{b.code}</Text>
+                  <Text className='gallery-name'>{b.name}</Text>
+                </View>
+              ) : (
+                <View
+                  className='gallery-label-btn'
+                  onClick={() => openSheet('__company_catalog__')}
+                >
+                  <Text className='gallery-code is-muted'>＋ 新增藏品</Text>
+                </View>
+              )}
             </View>
           </View>
         ))}
 
-        {/* 底部空置 & 待扩容展格 */}
-        <View className='shelf-tier'>
-          <View className='shelf-row'>
+        {/* 底部空位展台 */}
+        <View className='gallery-tier'>
+          <View className='gallery-row'>
             <View
               className='shelf-empty-prop'
               style={{ cursor: 'pointer' }}
@@ -291,39 +287,28 @@ export const CabinetGrid: React.FC = () => {
               </View>
             )}
           </View>
-          <View className='shelf-plank'>
-            <View className='shelf-plank-top' />
-            <View className='shelf-plank-front'>
-              <View
-                className='shelf-plaque dashed'
-                style={{ cursor: 'pointer' }}
-                onClick={() => openSheet('__company_catalog__')}
-              >
-                <Text className='plaque-code muted'>EMPTY</Text>
-              </View>
-              {canAddMore ? (
-                <View
-                  className='shelf-plaque dashed'
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => openSheet('__company_catalog__')}
-                >
-                  <Text className='plaque-code muted'>EMPTY</Text>
-                </View>
-              ) : (
-                <View
-                  className='shelf-plaque dashed'
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => setActiveTab('hq')}
-                >
-                  <Text className='plaque-code muted'>LOCKED</Text>
-                </View>
-              )}
+          <View className='gallery-ledge'>
+            <View className='gallery-ledge-top' />
+            <View className='gallery-ledge-edge' />
+          </View>
+          <View className='gallery-labels'>
+            <View
+              className='gallery-label-btn'
+              onClick={() => openSheet('__company_catalog__')}
+            >
+              <Text className='gallery-code is-muted'>可打孔</Text>
+            </View>
+            <View
+              className='gallery-label-btn'
+              onClick={() => (canAddMore ? openSheet('__company_catalog__') : setActiveTab('hq'))}
+            >
+              <Text className='gallery-code is-muted'>{canAddMore ? '可打孔' : '待解锁'}</Text>
             </View>
           </View>
         </View>
       </View>
 
-      <View className='map-caption'>拖动展格排序 · 轻戳公仔听它汇报 · 再点或点铭牌巡视</View>
+      <View className='map-caption'>拖动公仔排序 · 轻戳听它汇报 · 点代码巡视</View>
     </View>
   );
 };

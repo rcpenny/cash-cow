@@ -6,6 +6,7 @@ import {
   fmtExact,
 } from '@/domain/calculator';
 import { useGroupStore } from '@/store/GroupContext';
+import { MacTerminal } from '@/components/MacPrimitives';
 
 interface MetricTipItem {
   key: string;
@@ -64,10 +65,20 @@ const MACRO_SECTOR_MAP: Record<string, string> = {
   数字科技: '科技',
 };
 
+const CRT_PATTERN_CLASSES = [
+  'pat-solid',
+  'pat-hatch',
+  'pat-dots',
+  'pat-stripe',
+  'pat-tint',
+];
+
 const MR_MARKET_LINES = [
   '门外市场先生又在吆喝报价，你的实业照常运转',
-  '任凭门外市场先生喊价，好生意照常为你创造现金流',
+  '任凭门外市场先生喊价，好生意照常创造现金流',
   '市场先生情绪多变，你的实业分红稳稳在路上',
+  '股价天天起伏，好公司的现金流一年比一年厚',
+  '买股票就是买公司，把门外的喧嚣留给市场先生',
 ];
 
 function computeHoldingDays(earliestDate?: string): number {
@@ -81,10 +92,8 @@ function computeHoldingDays(earliestDate?: string): number {
 export const HqView: React.FC = () => {
   const {
     list,
-    noiseFiltered,
     punchHistory,
     groupSummary,
-    toggleNoiseFilter,
     openSheet,
   } = useGroupStore();
 
@@ -96,7 +105,7 @@ export const HqView: React.FC = () => {
     ? Number(groupSummary.summary.monthlyDividendCny)
     : totalDiv2026 / 12;
   const [activeTip, setActiveTip] = useState<string | null>(null);
-  const [quoteIdx, setQuoteIdx] = useState<number>(() => new Date().getDate() % MR_MARKET_LINES.length);
+  const [quoteIdx] = useState<number>(() => Math.floor(Math.random() * MR_MARKET_LINES.length));
 
   const metricValues: Record<string, { text: string; tone?: string }> = groupSummary
     ? {
@@ -152,167 +161,147 @@ export const HqView: React.FC = () => {
   return (
     <View className='view active'>
       <View className='hq-stack'>
-        {/* 1. 控股集团概览（个人控股集团经营总览） */}
+        {/* 1. 控股集团概览（全量财务总账一体化融入 Snow White CRT 显示屏） */}
         <View className='hero-card hq-summary-card' style={{ marginBottom: 0 }}>
-          <View className='hq-kicker-row'>
-            <View className='hq-kicker'>HOLDING GROUP SUMMARY</View>
-            <View
-              className={`noise-pill ${noiseFiltered ? 'active' : ''}`}
-              style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-              onClick={toggleNoiseFilter}
-            >
-              <View className='noise-dot' />
-              <Text>{noiseFiltered ? '已屏蔽市场先生' : '市场先生报价中'}</Text>
-            </View>
-          </View>
-          <View className='hq-summary-title'>控股集团概览</View>
-
-          {!noiseFiltered && (
-            <View
-              className='retro-crt-bezel'
-              onClick={() => setQuoteIdx((i) => (i + 1) % MR_MARKET_LINES.length)}
-            >
-              <View className='retro-crt-recess'>
-                <View className='retro-crt-screen'>
-                  <View className='retro-crt-scanlines' />
-                  <View className='retro-crt-head'>
-                    <Text className='retro-crt-kicker'>CASH COW // MR. MARKET</Text>
-                    <Text className='retro-crt-tag'>
-                      NOTE // 0{(quoteIdx % MR_MARKET_LINES.length) + 1}
-                    </Text>
-                  </View>
-                  <View className='retro-crt-rule' />
-                  <View className='retro-crt-body'>
-                    <Text className='retro-crt-quote'>
-                      {MR_MARKET_LINES[quoteIdx % MR_MARKET_LINES.length]}
-                    </Text>
-                  </View>
-                  <View className='retro-crt-foot'>
-                    <Text>NOISE FILTER · OFF</Text>
-                    <Text>轻点换一句 ›</Text>
-                  </View>
-                </View>
+          {/* 唯一一台 Snow White Apple CRT 总账终端（复用 MacTerminal 组件） */}
+          <MacTerminal
+            title='CASH COW · 控股集团概览'
+            badge={`DAY // ${String(holdingDays).padStart(3, '0')}`}
+            isLedger
+            style={{ marginTop: '4px', marginBottom: '20px' }}
+          >
+            <View className='hq-crt-metrics'>
+              <View>
+                <Text className='hq-crt-label'>今年预计落袋</Text>
+                <View className='hq-crt-amount'>{fmtExact(totalDiv2026)}</View>
+                <View className='hq-crt-sub'>月均入账 {fmtExact(monthlyDiv)}</View>
               </View>
-              <View className='retro-crt-chin'>
-                <View className='retro-crt-badge-wrap'>
-                  <View className='retro-crt-badge' />
-                </View>
-                <View className='retro-crt-drives'>
-                  <View className='retro-crt-slot'>
-                    <View className='retro-crt-slit'>
-                      <View className='retro-crt-notch' />
-                    </View>
-                  </View>
-                  <View className='retro-crt-eject' />
-                </View>
-              </View>
-              <View className='retro-crt-vents'>
-                {Array.from({ length: 22 }).map((_, i) => (
-                  <View className='retro-crt-vent' key={i} />
-                ))}
-              </View>
-            </View>
-          )}
-
-          {/* 均衡双栏主指标带：左今年落袋 · 右控股陪伴天数 */}
-          <View className='hq-hero-band'>
-            <View className='hq-hero-band-left'>
-              <Text className='hq-band-label'>今年落袋</Text>
-              <View className='hq-band-amount'>{fmtExact(totalDiv2026)}</View>
-              <View className='hq-band-sub'>月均入账 {fmtExact(monthlyDiv)}</View>
-            </View>
-            <View className='hq-hero-band-right'>
-              <View className='hq-days-badge'>
-                <Text>🌳</Text>
-                <Text>
-                  第 <Text className='hq-days-num'>{holdingDays}</Text> 天
+              <View className='hq-crt-right'>
+                <Text className='hq-crt-days'>第 {holdingDays} 天</Text>
+                <Text className='hq-crt-slogan'>
+                  {groupStartedAt ? `启于 ${groupStartedAt}` : '时间站在你这边'}
                 </Text>
               </View>
-              <Text className='hq-days-slogan'>
-                {groupStartedAt ? `集团启动于 ${groupStartedAt}` : '时间站在你这边'}
-              </Text>
             </View>
-          </View>
 
-          {/* 集团合并财务指标（TTM 最近 4 个季度口径，悬停/点击 ? 查看计算方式） */}
-          <View className='group-fin-ledger'>
-            {GROUP_METRIC_TIPS.map((m) => {
-              const val = metricValues[m.key];
-              const isOpen = activeTip === m.key;
-              return (
-                <View
-                  className='group-fin-cell'
-                  key={m.key}
-                  // @ts-ignore H5 hover tooltip
-                  onMouseLeave={() => setActiveTip((curr) => (curr === m.key ? null : curr))}
-                >
+            {/* 集团合并财务指标（TTM 口径，直接融入 CRT 屏幕） */}
+            <View className='group-fin-ledger is-in-crt'>
+              {GROUP_METRIC_TIPS.map((m) => {
+                const val = metricValues[m.key];
+                const isOpen = activeTip === m.key;
+                return (
                   <View
-                    className='group-fin-k-row'
+                    className='group-fin-cell'
+                    key={m.key}
                     // @ts-ignore H5 hover tooltip
-                    onMouseEnter={() => setActiveTip(m.key)}
-                    onClick={() => setActiveTip((curr) => (curr === m.key ? null : m.key))}
+                    onMouseLeave={() => setActiveTip((curr) => (curr === m.key ? null : curr))}
                   >
-                    <Text className='group-fin-k'>{m.label}</Text>
-                  </View>
-                  <Text className={`group-fin-v ${val.tone || ''}`}>{val.text}</Text>
-                  {isOpen && (
-                    <View className={`group-fin-tooltip align-${m.align}`}>
-                      <Text className='group-fin-tooltip-title'>{m.label} · TTM</Text>
-                      <Text className='group-fin-tooltip-desc'>{m.formula}</Text>
+                    <View
+                      className='group-fin-k-row'
+                      // @ts-ignore H5 hover tooltip
+                      onMouseEnter={() => setActiveTip(m.key)}
+                      onClick={() => setActiveTip((curr) => (curr === m.key ? null : m.key))}
+                    >
+                      <Text className='group-fin-k'>{m.label}</Text>
                     </View>
-                  )}
-                </View>
-              );
-            })}
-          </View>
-
-          {/* 旗下实业动态行业分布（按真实行业精准归类） */}
-          <View className='group-sectors-box'>
-            <View className='group-sectors-head'>
-              <Text className='group-sectors-title'>旗下实业构成</Text>
-              <Text className='group-sectors-count'>
-                共 {companyCount} 家 · {sectorEntries.length} 个行业
-              </Text>
-            </View>
-            {sectorEntries.length === 0 ? (
-              <Text className='group-sectors-empty'>暂未收录实业公司</Text>
-            ) : (
-              <View className='group-sectors-list'>
-                {sectorEntries.map(([sector, count]) => (
-                  <View className='group-sector-chip' key={sector}>
-                    <Text className='group-sector-name'>{sector}</Text>
-                    <Text className='group-sector-dot'>·</Text>
-                    <Text className='group-sector-num'>{count}</Text>
+                    <Text className={`group-fin-v ${val.tone || ''}`}>{val.text}</Text>
+                    {isOpen && (
+                      <View className={`group-fin-tooltip align-${m.align}`}>
+                        <Text className='group-fin-tooltip-title'>{m.label} · TTM</Text>
+                        <Text className='group-fin-tooltip-desc'>{m.formula}</Text>
+                      </View>
+                    )}
                   </View>
-                ))}
+                );
+              })}
+            </View>
+
+            {/* 旗下实业构成（1984 Macintosh 1-bit 单色网格/斜纹比例条，原生融入 CRT 屏） */}
+            <View className='hq-crt-sectors'>
+              <View className='hq-crt-sectors-head'>
+                <Text className='hq-crt-sectors-title'>旗下实业构成</Text>
+                <Text className='hq-crt-sectors-count'>
+                  共 {companyCount} 家 · {sectorEntries.length} 行业
+                </Text>
               </View>
-            )}
-          </View>
+              {sectorEntries.length === 0 ? (
+                <Text className='hq-crt-sectors-empty'>NO HOLDINGS RECORDED</Text>
+              ) : (
+                <>
+                  <View className='crt-pattern-track'>
+                    {sectorEntries.map(([sector, count], idx) => (
+                      <View
+                        className={`crt-pattern-seg ${CRT_PATTERN_CLASSES[idx % CRT_PATTERN_CLASSES.length]}`}
+                        key={sector}
+                        style={{ flexGrow: count }}
+                      />
+                    ))}
+                  </View>
+                  <View className='hq-crt-sectors-list'>
+                    {sectorEntries.map(([sector, count], idx) => (
+                      <View className='hq-crt-sector-item' key={sector}>
+                        <View
+                          className={`crt-pattern-swatch ${CRT_PATTERN_CLASSES[idx % CRT_PATTERN_CLASSES.length]}`}
+                        />
+                        <Text className='hq-crt-sector-name'>{sector}</Text>
+                        <Text className='hq-crt-sector-num'>
+                          {String(count).padStart(2, '0')}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </>
+              )}
+            </View>
+
+            <View className='hq-crt-market-strip'>
+              <View className='hq-crt-market-quote'>
+                「{MR_MARKET_LINES[quoteIdx]}」
+                <View className='mac-cursor' />
+              </View>
+              <View className='hq-crt-market-meta'>
+                <Text>MR. MARKET // NOTE 0{quoteIdx + 1}</Text>
+              </View>
+            </View>
+          </MacTerminal>
         </View>
 
-        {/* 2. BRK 官网风极简页脚（App 元信息轻量收口，不打扰总部主视觉） */}
+        {/* 2. 1984 Apple 说明书双线目录（无大圆角白卡片，按压反白） */}
         <View className='hq-meta-footer'>
-          <View className='hq-meta-kicker'>ABOUT CASH COW</View>
+          <View className='hq-meta-head'>
+            <Text className='hq-meta-kicker'>ABOUT CASH COW</Text>
+            <Text className='hq-meta-index-tag'>INDEX // 03</Text>
+          </View>
+          <View className='hq-meta-double-rule' />
           <View className='hq-meta-list'>
             <View className='hq-meta-row' onClick={() => openSheet('__about_fund__')}>
-              <Text className='hq-meta-label'>初心与思路</Text>
+              <View className='hq-meta-left'>
+                <Text className='hq-meta-idx'>01</Text>
+                <Text className='hq-meta-label'>初心与思路</Text>
+              </View>
               <View className='hq-meta-right'>
                 <Text className='hq-meta-sub'>用分红养活小奶牛</Text>
-                <Text className='hq-meta-arrow'>›</Text>
+                <Text className='hq-meta-arrow'>▸</Text>
               </View>
             </View>
             <View className='hq-meta-row' onClick={() => openSheet('__about_compliance__')}>
-              <Text className='hq-meta-label'>口径与底线</Text>
+              <View className='hq-meta-left'>
+                <Text className='hq-meta-idx'>02</Text>
+                <Text className='hq-meta-label'>口径与底线</Text>
+              </View>
               <View className='hq-meta-right'>
                 <Text className='hq-meta-sub'>公开财报 · 不荐股</Text>
-                <Text className='hq-meta-arrow'>›</Text>
+                <Text className='hq-meta-arrow'>▸</Text>
               </View>
             </View>
             <View className='hq-meta-row' onClick={() => openSheet('__about_feedback__')}>
-              <Text className='hq-meta-label'>许愿与反馈</Text>
+              <View className='hq-meta-left'>
+                <Text className='hq-meta-idx'>03</Text>
+                <Text className='hq-meta-label'>许愿与反馈</Text>
+              </View>
               <View className='hq-meta-right'>
                 <Text className='hq-meta-sub'>想收哪家 · 告诉我</Text>
-                <Text className='hq-meta-arrow'>›</Text>
+                <Text className='hq-meta-arrow'>▸</Text>
               </View>
             </View>
           </View>

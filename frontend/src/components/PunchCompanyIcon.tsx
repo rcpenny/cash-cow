@@ -8,24 +8,24 @@ interface PunchCompanyIconProps {
   retired?: boolean;
 }
 
-const WEAPP_FALLBACK_EMOJI: Record<CompanyId, string> = {
-  moutai: '🍶',
-  wuliangye: '🍾',
-  cmb: '🏛️',
-  midea: '❄️',
-  cypc: '⚡',
-  shenhua: '🚂',
-  tencent: '☁️',
-  yili: '🥛',
+const WEAPP_FALLBACK_LABEL: Record<CompanyId, string> = {
+  moutai: '茅',
+  wuliangye: '五',
+  cmb: '招',
+  midea: '美',
+  cypc: '电',
+  shenhua: '华',
+  tencent: '腾',
+  yili: '伊',
 };
 
 /**
- * 与 PuncherIcon 同款复古波普手绘描边风格（#18181B 粗黑描边 + CASH COW 五色体系）
- * 用于 20 孔打孔卡已打孔位的公司专属微缩印记（去商标化原创插画）
+ * 1984 Classic Mac / Braun 精密单色墨黑蚀刻线稿印记（1.5px 等粗几何线条）
+ * 彻底去卡通粗黑描边与杂乱填色，像钢印一样压印在 20 孔打孔卡孔位中
  */
 export const PunchCompanyIcon: React.FC<PunchCompanyIconProps> = ({
   id,
-  size = 34,
+  size = 24,
   retired = false,
 }) => {
   if (process.env.TARO_ENV === 'weapp') {
@@ -34,328 +34,186 @@ export const PunchCompanyIcon: React.FC<PunchCompanyIconProps> = ({
         className={`punch-company-icon-weapp ${retired ? 'is-retired' : ''}`}
         style={{ width: `${size}px`, height: `${size}px` }}
       >
-        <Text>{WEAPP_FALLBACK_EMOJI[id] || '●'}</Text>
+        <Text>{WEAPP_FALLBACK_LABEL[id] || '●'}</Text>
       </View>
     );
   }
 
+  const ink = '#1D2123';
+  const tint = 'rgba(29, 33, 35, 0.08)';
+
   const renderArtwork = () => {
     switch (id) {
-      // 1. 飞天茅台酒：经典乳白瓷瓶 + 波普红帽 + 红斜飘带 + 复古红金酒标
+      // 1. 贵州茅台：极简乳白瓷瓶轮廓 + 经典斜标刻线
       case 'moutai':
         return (
           <>
-            {/* 红色瓶帽 */}
-            <rect
-              x='19'
-              y='5'
-              width='10'
-              height='5.5'
-              rx='2'
-              fill='#DC2E24'
-              stroke='#18181B'
-              strokeWidth='2'
-            />
-            {/* 飘逸红丝带 */}
+            <rect x='13' y='4.5' width='6' height='3' rx='1' fill={ink} />
+            <path d='M14 7.5V10.5M18 7.5V10.5' stroke={ink} strokeWidth='1.5' />
             <path
-              d='M28 8.5C32.5 8 35 10.2 35.5 13.5C33 13 31 12.2 28.5 11.2'
-              fill='#DC2E24'
-              stroke='#18181B'
-              strokeWidth='1.7'
+              d='M11 14C11 11.8 12.4 10.5 14 10.5H18C19.6 10.5 21 11.8 21 14V25.5C21 26.6 20.1 27.5 19 27.5H13C11.9 27.5 11 26.6 11 25.5V14Z'
+              fill={tint}
+              stroke={ink}
+              strokeWidth='1.5'
               strokeLinejoin='round'
             />
-            {/* 瓶颈 */}
-            <rect
-              x='20.5'
-              y='10.5'
-              width='7'
-              height='4.5'
-              fill='#FFFDF7'
-              stroke='#18181B'
-              strokeWidth='1.9'
-            />
-            {/* 经典乳白瓷瓶身 */}
+            <path d='M11.3 18.2L20.7 15.2' stroke={ink} strokeWidth='1.4' />
+            <path d='M11.3 21.6L20.7 18.6' stroke={ink} strokeWidth='1.4' />
+          </>
+        );
+
+      // 2. 五粮液：极简多棱水晶瓶轮廓 + 菱形微标
+      case 'wuliangye':
+        return (
+          <>
+            <rect x='13.2' y='4.5' width='5.6' height='3' rx='1' fill={ink} />
             <path
-              d='M15 21C15 17 17.8 14.5 20.5 14.5H27.5C30.2 14.5 33 17 33 21V39C33 41.2 31.2 43 29 43H19C16.8 43 15 41.2 15 39V21Z'
-              fill='#FFFDF7'
-              stroke='#18181B'
-              strokeWidth='2'
-              strokeLinejoin='round'
-            />
-            {/* 经典红金斜标带 */}
-            <path
-              d='M15.8 25.5L32.2 20.5V27L15.8 32V25.5Z'
-              fill='#DC2E24'
-              stroke='#18181B'
+              d='M13.5 9.5H18.5L22 14.5C22.4 15.1 22.5 15.8 22.3 16.5L19.8 26C19.5 26.9 18.7 27.5 17.8 27.5H14.2C13.3 27.5 12.5 26.9 12.2 26L9.7 16.5C9.5 15.8 9.6 15.1 10 14.5L13.5 9.5Z'
+              fill={tint}
+              stroke={ink}
               strokeWidth='1.5'
               strokeLinejoin='round'
             />
             <path
-              d='M15.8 32L32.2 27V30.5L15.8 35.5V32Z'
-              fill='#E09F1F'
-              stroke='#18181B'
-              strokeWidth='1.3'
+              d='M16 14.5L18.5 18L16 21.5L13.5 18L16 14.5Z'
+              stroke={ink}
+              strokeWidth='1.35'
               strokeLinejoin='round'
-            />
-            {/* 瓷瓶高光 */}
-            <line
-              x1='18.5'
-              y1='19'
-              x2='18.5'
-              y2='23'
-              stroke='#1B4B84'
-              strokeOpacity='0.28'
-              strokeWidth='1.8'
-              strokeLinecap='round'
             />
           </>
         );
 
-      // 2. 五粮液普五：透明水晶多棱鼓腹萝卜瓶 + 波普红金盖 + 金红标
-      case 'wuliangye':
-        return (
-          <>
-            {/* 红金宝塔瓶盖 */}
-            <rect
-              x='19.5'
-              y='5'
-              width='9'
-              height='5.5'
-              rx='2'
-              fill='#DC2E24'
-              stroke='#18181B'
-              strokeWidth='2'
-            />
-            <rect
-              x='18.5'
-              y='10'
-              width='11'
-              height='3.5'
-              rx='1.2'
-              fill='#E09F1F'
-              stroke='#18181B'
-              strokeWidth='1.7'
-            />
-            {/* 标志性鼓腹多棱水晶瓶身（上宽下收） */}
-            <path
-              d='M20 13.5H28L34.5 21.5C35.2 22.4 35.4 23.6 35 24.7L30.5 40.5C30.1 42 28.8 43 27.2 43H20.8C19.2 43 17.9 42 17.5 40.5L13 24.7C12.6 23.6 12.8 22.4 13.5 21.5L20 13.5Z'
-              fill='#EAF4FC'
-              stroke='#18181B'
-              strokeWidth='2'
-              strokeLinejoin='round'
-            />
-            {/* 水晶瓶肩折光棱线 */}
-            <path
-              d='M17.5 22.5L20 40.5M30.5 22.5L28 40.5'
-              stroke='#1B4B84'
-              strokeOpacity='0.3'
-              strokeWidth='1.4'
-              strokeLinecap='round'
-            />
-            {/* 居中波普红金酒标 */}
-            <rect
-              x='17.5'
-              y='22.5'
-              width='13'
-              height='11'
-              rx='2.5'
-              fill='#DC2E24'
-              stroke='#18181B'
-              strokeWidth='1.6'
-            />
-            <circle cx='24' cy='28' r='3.1' fill='#E09F1F' stroke='#18181B' strokeWidth='1.3' />
-          </>
-        );
-
-      // 3. 招商银行风格的银行：波普红屋檐古典银行金库 + 暖白廊柱 + 红色拱门/金徽
+      // 3. 招商银行：极简古典银行廊柱建筑符号
       case 'cmb':
         return (
           <>
-            {/* 银行三角山花屋顶（招行标志性暖红屋顶） */}
             <path
-              d='M6.5 18.5L24 7.5L41.5 18.5H6.5Z'
-              fill='#DC2E24'
-              stroke='#18181B'
-              strokeWidth='2'
+              d='M6 12.5L16 6.5L26 12.5H6Z'
+              fill={tint}
+              stroke={ink}
+              strokeWidth='1.5'
               strokeLinejoin='round'
             />
-            {/* 屋顶金色圆徽（去商标化金日/铜钱意象） */}
-            <circle cx='24' cy='14.2' r='2.6' fill='#E09F1F' stroke='#18181B' strokeWidth='1.4' />
-            {/* 屋檐横梁 */}
-            <rect
-              x='8.5'
-              y='18.5'
-              width='31'
-              height='4'
-              rx='1.2'
-              fill='#FFFDF7'
-              stroke='#18181B'
-              strokeWidth='1.8'
-            />
-            {/* 银行主体背景 */}
-            <rect
-              x='10.5'
-              y='22.5'
-              width='27'
-              height='14.5'
-              fill='#F5E7C6'
-              stroke='#18181B'
-              strokeWidth='1.8'
-            />
-            {/* 四根经典罗马廊柱 */}
-            <rect x='12.5' y='22.5' width='3.8' height='14.5' fill='#FFFDF7' stroke='#18181B' strokeWidth='1.5' />
-            <rect x='19' y='22.5' width='3.8' height='14.5' fill='#FFFDF7' stroke='#18181B' strokeWidth='1.5' />
-            <rect x='25.2' y='22.5' width='3.8' height='14.5' fill='#FFFDF7' stroke='#18181B' strokeWidth='1.5' />
-            <rect x='31.7' y='22.5' width='3.8' height='14.5' fill='#FFFDF7' stroke='#18181B' strokeWidth='1.5' />
-            {/* 钴蓝大理石底座台阶 */}
-            <rect
-              x='7'
-              y='37'
-              width='34'
-              height='5'
-              rx='2'
-              fill='#1B4B84'
-              stroke='#18181B'
-              strokeWidth='1.9'
-            />
+            <line x1='9.5' y1='12.5' x2='9.5' y2='22.5' stroke={ink} strokeWidth='1.5' strokeLinecap='round' />
+            <line x1='13.8' y1='12.5' x2='13.8' y2='22.5' stroke={ink} strokeWidth='1.5' strokeLinecap='round' />
+            <line x1='18.2' y1='12.5' x2='18.2' y2='22.5' stroke={ink} strokeWidth='1.5' strokeLinecap='round' />
+            <line x1='22.5' y1='12.5' x2='22.5' y2='22.5' stroke={ink} strokeWidth='1.5' strokeLinecap='round' />
+            <line x1='6' y1='22.5' x2='26' y2='22.5' stroke={ink} strokeWidth='1.5' strokeLinecap='round' />
+            <line x1='5' y1='25.5' x2='27' y2='25.5' stroke={ink} strokeWidth='1.6' strokeLinecap='round' />
           </>
         );
 
-      // 4. 美的空调外机：圆润白灰机箱 + 左侧钴蓝大风扇叶 + 右侧散热格栅 + 底部支架与铜管
+      // 4. 美的集团：Dieter Rams / Braun 风格极简风扇机箱
       case 'midea':
         return (
           <>
-            {/* 外机底部两个钴蓝安装脚架 */}
-            <rect x='10' y='37.5' width='6.5' height='4' rx='1.2' fill='#1B4B84' stroke='#18181B' strokeWidth='1.7' />
-            <rect x='31.5' y='37.5' width='6.5' height='4' rx='1.2' fill='#1B4B84' stroke='#18181B' strokeWidth='1.7' />
-            {/* 右侧铜管接口 */}
-            <path
-              d='M41 29H44V34.5H41'
-              fill='#E09F1F'
-              stroke='#18181B'
-              strokeWidth='1.7'
-              strokeLinejoin='round'
-            />
-            {/* 空调外机主箱体 */}
             <rect
-              x='6'
-              y='11'
-              width='35'
-              height='27'
-              rx='4.5'
-              fill='#FFFDF7'
-              stroke='#18181B'
-              strokeWidth='2'
+              x='5'
+              y='8.5'
+              width='22'
+              height='15.5'
+              rx='2.5'
+              fill={tint}
+              stroke={ink}
+              strokeWidth='1.5'
             />
-            {/* 顶部钴蓝装饰条 */}
+            <circle cx='12.5' cy='16.2' r='4.8' stroke={ink} strokeWidth='1.4' />
+            <circle cx='12.5' cy='16.2' r='1.3' fill={ink} />
             <path
-              d='M6.8 15.5H40.2'
-              stroke='#1B4B84'
-              strokeOpacity='0.25'
-              strokeWidth='1.6'
+              d='M12.5 11.8V14.6M16.2 18.2L13.8 16.9M8.8 18.2L11.2 16.9'
+              stroke={ink}
+              strokeWidth='1.3'
+              strokeLinecap='round'
             />
-            {/* 左侧圆形大风口网罩 */}
-            <circle cx='18.5' cy='25' r='9.5' fill='#EAF4FC' stroke='#18181B' strokeWidth='1.9' />
-            {/* 风扇三叶（美的蓝） */}
-            <path
-              d='M18.5 25C16.5 20.5 19.5 17.5 22 19.5C23.5 20.8 21.2 23.8 18.5 25Z'
-              fill='#1B4B84'
-              stroke='#18181B'
-              strokeWidth='1.2'
-            />
-            <path
-              d='M18.5 25C23 25.2 24.5 28.8 21.8 30.2C20.2 31 18.8 28.2 18.5 25Z'
-              fill='#1B4B84'
-              stroke='#18181B'
-              strokeWidth='1.2'
-            />
-            <path
-              d='M18.5 25C14.8 27.8 11.5 25.5 13 22.6C13.8 21.1 16.5 23 18.5 25Z'
-              fill='#1B4B84'
-              stroke='#18181B'
-              strokeWidth='1.2'
-            />
-            {/* 风扇中心红点 */}
-            <circle cx='18.5' cy='25' r='2.2' fill='#DC2E24' stroke='#18181B' strokeWidth='1.4' />
-            {/* 右侧散热百叶格栅 + 品牌小红标点 */}
-            <rect x='31.5' y='17.5' width='6' height='2.2' rx='1' fill='#DC2E24' />
-            <line x1='31.5' y1='23' x2='37.5' y2='23' stroke='#18181B' strokeWidth='1.8' strokeLinecap='round' />
-            <line x1='31.5' y1='27' x2='37.5' y2='27' stroke='#18181B' strokeWidth='1.8' strokeLinecap='round' />
-            <line x1='31.5' y1='31' x2='37.5' y2='31' stroke='#18181B' strokeWidth='1.8' strokeLinecap='round' />
+            <line x1='20.2' y1='13' x2='23.8' y2='13' stroke={ink} strokeWidth='1.4' strokeLinecap='round' />
+            <line x1='20.2' y1='16.2' x2='23.8' y2='16.2' stroke={ink} strokeWidth='1.4' strokeLinecap='round' />
+            <line x1='20.2' y1='19.4' x2='23.8' y2='19.4' stroke={ink} strokeWidth='1.4' strokeLinecap='round' />
+            <line x1='8.5' y1='24' x2='8.5' y2='26' stroke={ink} strokeWidth='1.6' strokeLinecap='round' />
+            <line x1='23.5' y1='24' x2='23.5' y2='26' stroke={ink} strokeWidth='1.6' strokeLinecap='round' />
           </>
         );
 
-      // 5. 长江电力：水电大坝 + 闪电
+      // 5. 长江电力：水电大坝 + 几何闪电 + 水波线
       case 'cypc':
         return (
           <>
             <path
-              d='M8 34L14 14H34L40 34H8Z'
-              fill='#1B4B84'
-              stroke='#18181B'
-              strokeWidth='2'
+              d='M6.5 22L10.5 9.5H21.5L25.5 22H6.5Z'
+              fill={tint}
+              stroke={ink}
+              strokeWidth='1.5'
               strokeLinejoin='round'
             />
             <path
-              d='M25 11L18 25H24L22 36L31 21H25L25 11Z'
-              fill='#E09F1F'
-              stroke='#18181B'
-              strokeWidth='1.8'
-              strokeLinejoin='round'
+              d='M16.8 11.5L13.4 16.5H16.2L15.2 20.5L18.8 15.3H16L16.8 11.5Z'
+              fill={ink}
             />
             <path
-              d='M7 38C11 35.5 15 35.5 19 38C23 40.5 27 40.5 31 38C35 35.5 39 35.5 41 37'
-              stroke='#43A047'
-              strokeWidth='2.4'
+              d='M6 25.5C8.5 24 11 24 13.5 25.5C16 27 18.5 27 21 25.5C23.5 24 25 24.5 26.5 25.2'
+              stroke={ink}
+              strokeWidth='1.4'
               strokeLinecap='round'
             />
           </>
         );
 
-      // 6. 中国神华：运煤专列火车头
+      // 6. 中国神华：极简工业货运机车正视图
       case 'shenhua':
         return (
           <>
-            <rect x='9' y='14' width='30' height='20' rx='5' fill='#334155' stroke='#18181B' strokeWidth='2' />
-            <rect x='14' y='18' width='20' height='8' rx='2' fill='#EAF4FC' stroke='#18181B' strokeWidth='1.7' />
-            <circle cx='16' cy='36' r='3.5' fill='#E09F1F' stroke='#18181B' strokeWidth='1.8' />
-            <circle cx='32' cy='36' r='3.5' fill='#E09F1F' stroke='#18181B' strokeWidth='1.8' />
-            <rect x='20' y='9' width='8' height='5' rx='1.5' fill='#DC2E24' stroke='#18181B' strokeWidth='1.8' />
+            <rect
+              x='7.5'
+              y='7.5'
+              width='17'
+              height='15'
+              rx='3'
+              fill={tint}
+              stroke={ink}
+              strokeWidth='1.5'
+            />
+            <rect x='10.5' y='10.8' width='11' height='5' rx='1' stroke={ink} strokeWidth='1.35' />
+            <circle cx='11.5' cy='19.2' r='1.2' fill={ink} />
+            <circle cx='20.5' cy='19.2' r='1.2' fill={ink} />
+            <path d='M10 22.5L8 26.5M22 22.5L24 26.5M9.5 25H22.5' stroke={ink} strokeWidth='1.4' strokeLinecap='round' />
           </>
         );
 
-      // 7. 腾讯控股：云端数字生态
+      // 7. 腾讯控股：极简云端互联节点
       case 'tencent':
         return (
           <>
             <path
-              d='M13 35H35C39.4 35 42 32.2 42 28.5C42 25 39.5 22.4 36.2 22C35.2 15.8 29.8 11.5 23.5 11.5C17.2 11.5 12.2 16 11.5 22C8.2 22.8 6 25.5 6 28.8C6 32.3 9 35 13 35Z'
-              fill='#EAF4FC'
-              stroke='#18181B'
-              strokeWidth='2'
+              d='M9.5 23.5H22.8C25.4 23.5 27.2 21.6 27.2 19.2C27.2 17 25.6 15.2 23.4 14.9C22.7 11.1 19.4 8.5 15.6 8.5C11.7 8.5 8.6 11.3 8.2 15C6.1 15.5 4.8 17.2 4.8 19.4C4.8 21.7 6.8 23.5 9.5 23.5Z'
+              fill={tint}
+              stroke={ink}
+              strokeWidth='1.5'
               strokeLinejoin='round'
             />
-            <circle cx='19' cy='25' r='2.3' fill='#1B4B84' />
-            <circle cx='29' cy='25' r='2.3' fill='#43A047' />
-            <path d='M19 25H29' stroke='#18181B' strokeWidth='1.7' />
+            <circle cx='12.8' cy='17.2' r='1.5' fill={ink} />
+            <circle cx='19.4' cy='17.2' r='1.5' fill={ink} />
+            <line x1='14.3' y1='17.2' x2='17.9' y2='17.2' stroke={ink} strokeWidth='1.35' />
           </>
         );
 
-      // 8. 伊利股份：草原鲜奶瓶
+      // 8. 伊利股份：极简鲜奶瓶符号
       case 'yili':
       default:
         return (
           <>
-            <rect x='19' y='6' width='10' height='5' rx='2' fill='#43A047' stroke='#18181B' strokeWidth='1.9' />
+            <rect x='13' y='5' width='6' height='2.8' rx='1' fill={ink} />
             <path
-              d='M19.5 11H28.5L32 19V39C32 41 30.4 42.5 28.5 42.5H19.5C17.6 42.5 16 41 16 39V19L19.5 11Z'
-              fill='#FFFDF7'
-              stroke='#18181B'
-              strokeWidth='2'
+              d='M13.5 7.8H18.5L21 13.5V25C21 26.4 19.9 27.5 18.5 27.5H13.5C12.1 27.5 11 26.4 11 25V13.5L13.5 7.8Z'
+              fill={tint}
+              stroke={ink}
+              strokeWidth='1.5'
               strokeLinejoin='round'
             />
-            <rect x='16.5' y='23' width='15' height='10' fill='#43A047' stroke='#18181B' strokeWidth='1.6' />
-            <circle cx='24' cy='28' r='2.5' fill='#FFFDF7' />
+            <path
+              d='M16 15.2C16 15.2 18.2 18 18.2 19.6C18.2 20.8 17.2 21.8 16 21.8C14.8 21.8 13.8 20.8 13.8 19.6C13.8 18 16 15.2 16 15.2Z'
+              stroke={ink}
+              strokeWidth='1.35'
+              strokeLinejoin='round'
+            />
           </>
         );
     }
@@ -367,7 +225,7 @@ export const PunchCompanyIcon: React.FC<PunchCompanyIconProps> = ({
       style={{ width: `${size}px`, height: `${size}px` }}
     >
       <svg
-        viewBox='0 0 48 48'
+        viewBox='0 0 32 32'
         width={size}
         height={size}
         fill='none'

@@ -3,6 +3,7 @@ import { View, Text } from '@tarojs/components';
 import { fmtExact } from '@/domain/calculator';
 import { UNBOX_REGRET_MS, useGroupStore } from '@/store/GroupContext';
 import { ToyFigure } from './ToyFigure';
+import { MacButton, MacDoubleRule, MacProgressBar } from './MacPrimitives';
 
 export const UnboxModal: React.FC = () => {
   const {
@@ -55,66 +56,74 @@ export const UnboxModal: React.FC = () => {
     >
       <View className='unbox-stage'>
         {unboxPhase === 'shaking' ? (
-          <View className='unbox-card shaking'>
-            <View className='unbox-kicker'>CASH COW BLIND BOX · 10S 冷静期</View>
-            <View className='unbox-box-wrap'>
-              <View className='unbox-box'>
-                <View className='unbox-box-lid' />
-                <View className='unbox-box-body'>
-                  <Text className='unbox-qmark'>?</Text>
+          <View className='unbox-card mac-alert-frame shaking'>
+            <View className='mac-alert-inner'>
+              <View className='mac-alert-head'>
+                <Text className='mac-alert-kicker'>PUNCH CONFIRM // 10S</Text>
+                <Text className='mac-alert-timer'>{secLabel}</Text>
+              </View>
+              <MacDoubleRule className='mac-alert-rule' />
+              <View className='unbox-box-wrap'>
+                <View className='unbox-box'>
+                  <View className='unbox-box-lid' />
+                  <View className='unbox-box-body'>
+                    <Text className='unbox-qmark'>?</Text>
+                  </View>
                 </View>
               </View>
-            </View>
-            <View className='unbox-title'>{c.name} · 盲盒封存中</View>
-            <View className='unbox-sub'>
-              落印倒计时 {secLabel} · 倒计时结束自动落孔并揭晓公仔
-            </View>
-            <View className='unbox-regret-track'>
-              <View className='unbox-regret-fill' style={{ width: `${pct}%` }} />
-            </View>
-            <View className='unbox-regret-actions'>
-              <View
-                className={`unbox-regret-undo ${punchBusy ? 'disabled' : ''}`}
-                onClick={() => {
-                  if (!punchBusy) cancelPendingPunch();
-                }}
-              >
-                {punchBusy ? '落孔中…' : `↩️ 反悔撤回 (${secLabel})`}
+              <View className='unbox-title'>{c.name} · 盲盒封存中</View>
+              <View className='unbox-sub'>
+                落印倒计时 {secLabel} · 倒计时结束自动落孔并揭晓公仔
               </View>
-              <View
-                className={`unbox-regret-skip ${punchBusy ? 'disabled' : ''}`}
-                onClick={() => {
-                  if (!punchBusy) revealUnboxNow();
-                }}
-              >
-                立刻拆箱 ›
+              <MacProgressBar percent={pct} className='unbox-mac-progress' />
+              <View className='unbox-regret-actions'>
+                <MacButton
+                  variant='secondary'
+                  disabled={punchBusy}
+                  onClick={() => cancelPendingPunch()}
+                >
+                  <Text>{punchBusy ? '落孔中…' : `反悔撤回 (${secLabel})`}</Text>
+                </MacButton>
+                <MacButton
+                  variant='default'
+                  disabled={punchBusy}
+                  onClick={() => revealUnboxNow()}
+                >
+                  <Text>立刻落孔 ▸</Text>
+                </MacButton>
               </View>
             </View>
           </View>
         ) : (
-          <View className='unbox-card revealed'>
-            <View className='unbox-confetti'>
-              {Array.from({ length: 12 }).map((_, i) => (
-                <View className='confetti-piece' key={i} />
-              ))}
-            </View>
-            <View className='unbox-badge'>NEW SUBSIDIARY · 已落印入柜</View>
-            <View className='unbox-toy-hero'>
-              <ToyFigure id={c.id} showFx={false} />
-            </View>
-            <View className='unbox-title'>{c.alias}</View>
-            <View className='unbox-code-pill'>
-              {c.name} · {c.code}
-            </View>
-            <View className='unbox-summary'>
-              持有 <Text className='bold'>{c.shares.toLocaleString()} 股</Text> · 预计年产出约{' '}
-              <Text className='bold'>
-                {Math.round(c.physicalVal).toLocaleString()} {c.physical.unitName}
-              </Text>
-              ，年落袋 <Text className='bold'>{fmtExact(c.dividend)}</Text>
-            </View>
-            <View className='hq-cta-btn' onClick={finishUnbox}>
-              放进我的展柜
+          <View className='unbox-card mac-alert-frame revealed'>
+            <View className='mac-alert-inner'>
+              <View className='unbox-confetti'>
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <View className='confetti-piece' key={i} />
+                ))}
+              </View>
+              <View className='mac-alert-head'>
+                <Text className='mac-alert-kicker'>NEW SUBSIDIARY // PUNCHED</Text>
+                <Text className='mac-alert-timer'>{c.code}</Text>
+              </View>
+              <MacDoubleRule className='mac-alert-rule' />
+              <View className='unbox-toy-hero'>
+                <ToyFigure id={c.id} showFx={false} />
+              </View>
+              <View className='unbox-title'>{c.alias}</View>
+              <View className='unbox-code-pill'>
+                {c.name} · {c.code}
+              </View>
+              <View className='unbox-summary'>
+                持有 <Text className='bold'>{c.shares.toLocaleString()} 股</Text> · 预计年产出约{' '}
+                <Text className='bold'>
+                  {Math.round(c.physicalVal).toLocaleString()} {c.physical.unitName}
+                </Text>
+                ，年落袋 <Text className='bold'>{fmtExact(c.dividend)}</Text>
+              </View>
+              <MacButton variant='default' block onClick={finishUnbox}>
+                <Text>放进我的展柜 ▸</Text>
+              </MacButton>
             </View>
           </View>
         )}

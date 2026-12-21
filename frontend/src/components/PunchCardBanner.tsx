@@ -7,7 +7,7 @@ import {
   useGroupStore,
 } from '@/store/GroupContext';
 import { PuncherIcon } from './PuncherIcon';
-import { PunchCompanyIcon } from './PunchCompanyIcon';
+import { MacButton, MacDoubleRule } from './MacPrimitives';
 
 export const PunchCardBanner: React.FC = () => {
   const {
@@ -19,7 +19,8 @@ export const PunchCardBanner: React.FC = () => {
   } = useGroupStore();
 
   const [expanded, setExpanded] = useState(false);
-  const punchSlotsToShow = Math.max(MAX_ACTIVE_SLOTS, totalPunchCapacity);
+  const unlockedSlots = Math.min(MAX_ACTIVE_SLOTS, Math.max(totalPunchCapacity, punchHistory.length));
+  const lockedCount = Math.max(0, MAX_ACTIVE_SLOTS - unlockedSlots);
 
   return (
     <View className={`punch-banner-card ${expanded ? 'expanded' : 'collapsed'}`}>
@@ -28,12 +29,12 @@ export const PunchCardBanner: React.FC = () => {
         onClick={() => setExpanded((v) => !v)}
       >
         <View className='punch-banner-left'>
-          <PuncherIcon size={36} active={expanded} />
-          <View>
+          <PuncherIcon size={28} active={expanded} />
+          <View className='punch-banner-meta'>
             <View className='punch-banner-title-row'>
               <Text className='punch-banner-title'>20 孔投资打孔卡</Text>
-              <Text className={`punch-banner-pill ${remainingPunches > 0 ? 'has-left' : ''}`}>
-                已打 {punchHistory.length} / {MAX_ACTIVE_SLOTS} 孔
+              <Text className='punch-banner-count'>
+                {String(punchHistory.length).padStart(2, '0')} / {MAX_ACTIVE_SLOTS}
               </Text>
             </View>
             <View className='punch-banner-mini-pips'>
@@ -58,83 +59,103 @@ export const PunchCardBanner: React.FC = () => {
         </View>
       </View>
 
+      {!expanded && <MacDoubleRule className='punch-collapsed-rule' />}
+
       {expanded && (
         <View className='punch-banner-body'>
-          <View className='punch-card-paper'>
-            <View className='punch-card-paper-head'>
-              <Text className='punch-paper-serial'>NO. 0001 · 已解锁 {totalPunchCapacity}/{MAX_ACTIVE_SLOTS}</Text>
-              <Text className='punch-paper-left'>可打 {remainingPunches} 孔</Text>
-            </View>
-            <View className='punch-grid'>
-              {Array.from({ length: punchSlotsToShow }).map((_, idx) => {
-                const rec = punchHistory[idx];
-                const numLabel = String(idx + 1).padStart(2, '0');
-                if (rec) {
-                  return (
-                    <View
-                      className={`punch-cell ${rec.active ? 'punched' : 'punched-retired'}`}
-                      key={idx}
-                      onClick={() => openSheet(rec.active ? rec.companyId : '__company_catalog__')}
-                    >
-                      <View className='punch-hole'>
-                        <PunchCompanyIcon
-                          id={rec.companyId}
-                          size={34}
-                          retired={!rec.active}
-                        />
+          <View className='punch-card-frame'>
+            <View className='punch-card-paper'>
+              <View className='punch-card-paper-head'>
+                <Text className='punch-paper-serial'>
+                  CARD NO. 0001 · 已解锁 {totalPunchCapacity}/{MAX_ACTIVE_SLOTS}
+                </Text>
+                <Text className='punch-paper-left'>余 {remainingPunches} 孔</Text>
+              </View>
+              <MacDoubleRule className='punch-card-double-rule' />
+
+              {/* 已解锁槽位：精密切槽矩形票格 + 真实暗凹穿孔圆洞（告别 20 个大圆圈） */}
+              <View className='punch-slot-grid'>
+                {Array.from({ length: unlockedSlots }).map((_, idx) => {
+                  const rec = punchHistory[idx];
+                  const numLabel = String(idx + 1).padStart(2, '0');
+                  if (rec) {
+                    return (
+                      <View
+                        className={`punch-slot-cell ${rec.active ? 'is-punched' : 'is-retired'}`}
+                        key={idx}
+                        onClick={() => openSheet(rec.active ? rec.companyId : '__company_catalog__')}
+                      >
+                        <View className='punch-slot-top'>
+                          <Text className='punch-slot-num'>{numLabel}</Text>
+                          <View className={`punch-real-hole ${rec.active ? '' : 'is-retired'}`} />
+                        </View>
+                        <Text className='punch-slot-name'>
+                          {rec.active ? rec.name : `${rec.name}·空`}
+                        </Text>
                       </View>
-                      <Text className='punch-cell-label'>
-                        {rec.active ? rec.name : `${rec.name}·空仓`}
-                      </Text>
-                    </View>
-                  );
-                }
-                if (idx < totalPunchCapacity) {
+                    );
+                  }
                   return (
                     <View
-                      className='punch-cell available'
+                      className='punch-slot-cell is-avail'
                       key={idx}
-                      style={{ cursor: 'pointer' }}
                       onClick={() => openSheet('__company_catalog__')}
                     >
-                      <View className='punch-hole'>
-                        <Text className='punch-num'>{numLabel}</Text>
+                      <View className='punch-slot-top'>
+                        <Text className='punch-slot-num'>{numLabel}</Text>
+                        <Text className='punch-slot-plus'>+</Text>
                       </View>
-                      <Text className='punch-cell-label'>可打孔</Text>
+                      <Text className='punch-slot-name'>空槽</Text>
                     </View>
                   );
-                }
-                return (
-                  <View className='punch-cell locked' key={idx}>
-                    <View className='punch-hole'>
-                      <Text className='punch-num'>{numLabel}</Text>
-                    </View>
-                    <Text className='punch-cell-label'>待解锁</Text>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
+                })}
+              </View>
 
-          <View className='hq-value-note'>
-            基础免费 <Text className='bold'>4 个卡槽</Text>，每{' '}
-            <Text className='bold'>¥{PACK_PRICE_CNY} 一次性买 {PACK_PUNCH_SIZE} 个卡槽</Text>
-            （上限 {MAX_ACTIVE_SLOTS} 孔）。打孔即<Text className='bold'>永久席位</Text>
-            ，清仓到 0 股后再次买回与加减股均不耗孔。
+              {/* 未解锁槽位：紧凑 6 列预印编号条（不再重复写 12 遍「待解锁」） */}
+              {lockedCount > 0 && (
+                <View className='punch-locked-strip'>
+                  {Array.from({ length: lockedCount }).map((_, offset) => {
+                    const numLabel = String(unlockedSlots + offset + 1).padStart(2, '0');
+                    return (
+                      <View className='punch-locked-num-cell' key={numLabel}>
+                        <Text>{numLabel}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
           </View>
 
           {totalPunchCapacity < MAX_ACTIVE_SLOTS && (
-            <View className='hq-cta-btn' onClick={() => buyPunchPack()}>
-              ¥{PACK_PRICE_CNY} 购买 {PACK_PUNCH_SIZE} 个卡槽（{totalPunchCapacity} →{' '}
-              {Math.min(MAX_ACTIVE_SLOTS, totalPunchCapacity + PACK_PUNCH_SIZE)} 槽 · 演示）
-            </View>
+            <MacButton
+              variant='default'
+              block
+              className='mac-punch-cta'
+              onClick={() => buyPunchPack()}
+            >
+              <View className='mac-punch-cta-left'>
+                <Text className='mac-cta-price'>¥{PACK_PRICE_CNY}</Text>
+                <View className='mac-cta-divider' />
+                <Text className='mac-cta-text'>
+                  解锁 {PACK_PUNCH_SIZE} 个卡槽（{totalPunchCapacity} →{' '}
+                  {Math.min(MAX_ACTIVE_SLOTS, totalPunchCapacity + PACK_PUNCH_SIZE)} · 演示）
+                </Text>
+              </View>
+              <Text className='mac-cta-arrow'>▸</Text>
+            </MacButton>
           )}
 
-          <View
-            className='punch-fund-link'
-            onClick={() => openSheet('__about_fund__')}
-          >
-            这笔支持会用来养活小奶牛 ›
+          <View className='punch-foot-bar'>
+            <Text className='punch-foot-note'>
+              免费 4 槽 · 打孔即永久席位，调股不耗孔
+            </Text>
+            <Text
+              className='punch-fund-link'
+              onClick={() => openSheet('__about_fund__')}
+            >
+              养活小奶牛 ▸
+            </Text>
           </View>
         </View>
       )}
