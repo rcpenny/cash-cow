@@ -5,7 +5,7 @@ import { useGroupStore } from '@/store/GroupContext';
 import { CabinetGrid } from '@/components/CabinetGrid';
 import { PunchCardBanner } from '@/components/PunchCardBanner';
 import { ToyFigure } from '@/components/ToyFigure';
-import { MacButton, MacDoubleRule, MacSegmented } from '@/components/MacPrimitives';
+import { MacDoubleRule, MacSegmented } from '@/components/MacPrimitives';
 
 const HOME_MODE_OPTIONS = [
   { value: 'map', label: '展柜' },
@@ -80,17 +80,6 @@ export const HomeView: React.FC = () => {
               </View>
             );
           })}
-          <View style={{ marginTop: '14px' }}>
-            <MacButton
-              variant='secondary'
-              block
-              className='mac-list-manage-btn'
-              onClick={() => openSheet('__company_catalog__')}
-            >
-              <Text>＋ 新增 / 管理藏品</Text>
-              <Text className='mac-cta-arrow'>▸</Text>
-            </MacButton>
-          </View>
         </View>
       )}
     </View>

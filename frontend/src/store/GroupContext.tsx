@@ -105,6 +105,7 @@ interface GroupContextValue {
   getActivePunchInfo: (id: CompanyId) => ActivePunchInfo | null;
   stepShares: (id: CompanyId, delta: number) => void;
   setShares: (id: CompanyId, shares: number) => void;
+  saveShares: (id: CompanyId, shares: number) => Promise<boolean>;
   sendFeedback: () => void;
   revealUnboxNow: () => void;
   cancelPendingPunch: () => void;
@@ -406,7 +407,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     pendingPunchRef.current = null;
     setPunchBusy(true);
     try {
-      await apiRequest<PersistedGroupData>({
+      let remote = await apiRequest<PersistedGroupData>({
         path: '/api/v1/punches',
         method: 'POST',
         data: {
@@ -414,14 +415,16 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           reason: pending.reason || '',
         },
       });
-      const remote = await apiRequest<PersistedGroupData>({
-        path: '/api/v1/holdings/shares',
-        method: 'POST',
-        data: {
-          companyId: pending.id,
-          shares: pending.shares,
-        },
-      });
+      if (pending.shares > 0) {
+        remote = await apiRequest<PersistedGroupData>({
+          path: '/api/v1/holdings/shares',
+          method: 'POST',
+          data: {
+            companyId: pending.id,
+            shares: pending.shares,
+          },
+        });
+      }
       applyRemoteState(remote);
       refreshGroupSummary();
       setPendingPunch(null);
@@ -478,24 +481,19 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [punchHistory]
   );
 
-  // 加入展柜：
+  // 加入展柜 / 打孔：
   // - 若公司已在永久打孔席位中（之前清仓为 0 股），直接 POST /api/v1/holdings/shares 买回（免耗孔、免盲盒）；
-  // - 若为新公司，先进入 10 秒盲盒冷静期（未落库），倒计时归零或点「立刻拆箱」时再调用 POST /api/v1/punches + shares。
+  // - 若为新公司，先进入 10 秒盲盒冷静期（未落库，允许 shares = 0 仅占席位），倒计时归零或点「立刻拆箱」再落库。
   const addCompany = useCallback(
     async (id: CompanyId, opts?: { shares?: number; reason?: string }): Promise<boolean> => {
-      const c = COMPANIES[id];
-      const targetShares =
-        opts?.shares !== undefined
-          ? Math.round(opts.shares)
-          : holdings[id] || c.demoAddShares || c.defaultShares || c.stepShares;
-
-      if (targetShares <= 0) {
-        setCatalogCapWarning('持股数必须大于 0 股');
-        return false;
-      }
-
+      const targetShares = opts?.shares !== undefined ? Math.max(0, Math.round(opts.shares)) : 0;
       const alreadyPunched = punchHistory.some((rec) => rec.companyId === id);
+
       if (alreadyPunched) {
+        if (targetShares <= 0) {
+          setCatalogCapWarning('买回持股数须大于 0 股');
+          return false;
+        }
         setPunchBusy(true);
         try {
           const remote = await apiRequest<PersistedGroupData>({
@@ -554,7 +552,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return true;
     },
     [
-      holdings,
       punchHistory,
       remainingPunches,
       totalPunchCapacity,
@@ -626,6 +623,29 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           })
           .catch(() => {});
       }, 220);
+    },
+    [applyRemoteState, refreshGroupSummary]
+  );
+
+  const saveShares = useCallback(
+    async (id: CompanyId, shares: number): Promise<boolean> => {
+      const cleanShares = Math.max(0, Math.round(shares));
+      setPunchBusy(true);
+      try {
+        const remote = await apiRequest<PersistedGroupData>({
+          path: '/api/v1/holdings/shares',
+          method: 'POST',
+          data: { companyId: id, shares: cleanShares },
+        });
+        applyRemoteState(remote);
+        refreshGroupSummary();
+        triggerHaptic('medium');
+        return true;
+      } catch {
+        return false;
+      } finally {
+        setPunchBusy(false);
+      }
     },
     [applyRemoteState, refreshGroupSummary]
   );
@@ -753,6 +773,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     getActivePunchInfo,
     stepShares,
     setShares,
+    saveShares,
     sendFeedback,
     revealUnboxNow,
     cancelPendingPunch,

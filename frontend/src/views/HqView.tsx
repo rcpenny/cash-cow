@@ -30,7 +30,7 @@ const GROUP_METRIC_TIPS: MetricTipItem[] = [
   },
   {
     key: 'fcf',
-    label: '所有者盈余',
+    label: '实赚现金',
     formula: '按持股比例穿透并折算 CNY：非金融取 TTM 自由现金流，金融行业取归母净利润',
     align: 'right',
   },
@@ -266,43 +266,36 @@ export const HqView: React.FC = () => {
           </MacTerminal>
         </View>
 
-        {/* 2. 1984 Apple 说明书双线目录（无大圆角白卡片，按压反白） */}
-        <View className='hq-meta-footer'>
-          <View className='hq-meta-head'>
-            <Text className='hq-meta-kicker'>ABOUT CASH COW</Text>
-            <Text className='hq-meta-index-tag'>INDEX // 03</Text>
+        {/* 2. 横向可滑 3.5" 软盘架（呼应主机软驱槽，支持后续横向扩展不臃肿） */}
+        <View className='mac-floppy-rack'>
+          <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_fund__')}>
+            <View className='mac-disk-shutter'>
+              <View className='mac-disk-shutter-slot' />
+            </View>
+            <View className='mac-disk-label'>
+              <View className='mac-disk-stripe is-red' />
+              <Text className='mac-disk-code'>DISK 01</Text>
+              <Text className='mac-disk-name'>初心与思路</Text>
+            </View>
           </View>
-          <View className='hq-meta-double-rule' />
-          <View className='hq-meta-list'>
-            <View className='hq-meta-row' onClick={() => openSheet('__about_fund__')}>
-              <View className='hq-meta-left'>
-                <Text className='hq-meta-idx'>01</Text>
-                <Text className='hq-meta-label'>初心与思路</Text>
-              </View>
-              <View className='hq-meta-right'>
-                <Text className='hq-meta-sub'>用分红养活小奶牛</Text>
-                <Text className='hq-meta-arrow'>▸</Text>
-              </View>
+          <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_feedback__')}>
+            <View className='mac-disk-shutter'>
+              <View className='mac-disk-shutter-slot' />
             </View>
-            <View className='hq-meta-row' onClick={() => openSheet('__about_compliance__')}>
-              <View className='hq-meta-left'>
-                <Text className='hq-meta-idx'>02</Text>
-                <Text className='hq-meta-label'>口径与底线</Text>
-              </View>
-              <View className='hq-meta-right'>
-                <Text className='hq-meta-sub'>公开财报 · 不荐股</Text>
-                <Text className='hq-meta-arrow'>▸</Text>
-              </View>
+            <View className='mac-disk-label'>
+              <View className='mac-disk-stripe is-green' />
+              <Text className='mac-disk-code'>DISK 02</Text>
+              <Text className='mac-disk-name'>许愿与反馈</Text>
             </View>
-            <View className='hq-meta-row' onClick={() => openSheet('__about_feedback__')}>
-              <View className='hq-meta-left'>
-                <Text className='hq-meta-idx'>03</Text>
-                <Text className='hq-meta-label'>许愿与反馈</Text>
-              </View>
-              <View className='hq-meta-right'>
-                <Text className='hq-meta-sub'>想收哪家 · 告诉我</Text>
-                <Text className='hq-meta-arrow'>▸</Text>
-              </View>
+          </View>
+          <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_compliance__')}>
+            <View className='mac-disk-shutter'>
+              <View className='mac-disk-shutter-slot' />
+            </View>
+            <View className='mac-disk-label'>
+              <View className='mac-disk-stripe is-navy' />
+              <Text className='mac-disk-code'>DISK 03</Text>
+              <Text className='mac-disk-name'>口径与底线</Text>
             </View>
           </View>
         </View>
