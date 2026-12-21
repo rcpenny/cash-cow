@@ -4,7 +4,7 @@ import { apiRequest, ApiError } from '@/platform/request';
 import { ALL_CATALOG_IDS, COMPANIES, SCENE_META } from '@/domain/catalog';
 import { fmtExact } from '@/domain/calculator';
 import { DEMO_REINVEST_PRICE } from '@/domain/frogWorld';
-import type { CompanyId, ComputedCompany } from '@/domain/types';
+import type { BackendCompany, CompaniesCatalogResponse, CompanyId, ComputedCompany } from '@/domain/types';
 import {
   MAX_ACTIVE_SLOTS,
   PACK_PRICE_CNY,
@@ -146,7 +146,8 @@ export const FactorySheet: React.FC = () => {
     addCompany,
     removeCompany,
     getActivePunchInfo,
-    stepShares,
+    saveShares,
+    openSheet,
     sendFeedback,
     reinvestDividend,
     payLifeBill,
@@ -167,10 +168,69 @@ export const FactorySheet: React.FC = () => {
   const [vaultFeedback, setVaultFeedback] = useState<string>('');
   const [newBillTitle, setNewBillTitle] = useState<string>('');
   const [newBillAmount, setNewBillAmount] = useState<string>('');
-  const [pendingRemoveId, setPendingRemoveId] = useState<CompanyId | null>(null);
   const [pendingAddId, setPendingAddId] = useState<CompanyId | null>(null);
+  const [addSharesText, setAddSharesText] = useState<string>('');
   const [addReason, setAddReason] = useState<string>('');
   const [catalogNotice, setCatalogNotice] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchResults, setSearchResults] = useState<BackendCompany[]>([]);
+  const [searching, setSearching] = useState<boolean>(false);
+  const [editingShares, setEditingShares] = useState<boolean>(false);
+  const [draftShares, setDraftShares] = useState<string>('');
+  const [confirmingClear, setConfirmingClear] = useState<boolean>(false);
+  const [shareNotice, setShareNotice] = useState<string>('');
+
+  useEffect(() => {
+    setEditingShares(false);
+    setConfirmingClear(false);
+    setShareNotice('');
+    if (openSheetId && openSheetId in COMPANIES) {
+      setDraftShares(String(holdings[openSheetId as CompanyId] || 0));
+    }
+    if (openSheetId !== '__company_catalog__') {
+      setPendingAddId(null);
+      setAddSharesText('');
+      setAddReason('');
+      setSearchQuery('');
+      setSearchResults([]);
+      setCatalogNotice('');
+    }
+  }, [openSheetId]);
+
+  useEffect(() => {
+    if (openSheetId !== '__company_catalog__') return;
+    const q = searchQuery.trim();
+    if (!q) {
+      setSearchResults([]);
+      setSearching(false);
+      return;
+    }
+    let cancelled = false;
+    setSearching(true);
+    const timer = setTimeout(() => {
+      apiRequest<CompaniesCatalogResponse>({
+        path: `/api/v1/companies?q=${encodeURIComponent(q)}&limit=20`,
+        method: 'GET',
+      })
+        .then((res) => {
+          if (cancelled) return;
+          const items = Array.isArray(res?.companies)
+            ? res.companies.filter((c) => c.id in COMPANIES)
+            : [];
+          setSearchResults(items);
+        })
+        .catch(() => {
+          if (!cancelled) setSearchResults([]);
+        })
+        .finally(() => {
+          if (!cancelled) setSearching(false);
+        });
+    }, 180);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [openSheetId, searchQuery]);
 
   useEffect(() => {
     if (order.length > 0 && !order.includes(reinvestTarget)) {
@@ -407,268 +467,210 @@ export const FactorySheet: React.FC = () => {
       );
     }
 
-    // 1. 公司名录与持股记录
+    // 1. MacTerminal 命令行搜索与打孔 Picker（输入指令 -> 一行或多行终端输出）
     if (openSheetId === '__company_catalog__') {
-      const catalogIds: CompanyId[] =
-        catalogCompanies.length > 0
-          ? catalogCompanies.map((c) => c.id)
-          : ALL_CATALOG_IDS;
-      const availableIds = catalogIds.filter((id) => !order.includes(id));
+      const trimmedQuery = searchQuery.trim();
+      const emptyPunchedIds: CompanyId[] = punchHistory
+        .filter((rec) => !order.includes(rec.companyId))
+        .map((rec) => rec.companyId);
+
+      const displayIds: CompanyId[] = trimmedQuery
+        ? searchResults.map((c) => c.id)
+        : emptyPunchedIds;
 
       return (
-        <>
-          <View className='sheet-header'>
-            <View>
-              <View className='replay-kicker'>
-                PUNCH CARD · 已打 {punchHistory.length} / {MAX_ACTIVE_SLOTS} 孔 · 已解锁 {totalPunchCapacity} · 可打 {remainingPunches}
-              </View>
-              <View className='sheet-title' style={{ marginTop: '6px' }}>
-                公司名录与持股记录
-              </View>
-            </View>
-            <View
-              className='sheet-close-btn'
-              onClick={() => {
-                setPendingRemoveId(null);
-                setPendingAddId(null);
-                setCatalogNotice('');
-                closeSheet();
-              }}
-            >
-              ✕
-            </View>
-          </View>
-
+        <MacTerminal
+          title='FIND // 严选名录检索'
+          badge={`OPEN ${remainingPunches}/${totalPunchCapacity}`}
+          ventsCount={20}
+          className='crt-search-terminal'
+        >
           {catalogCapWarning && (
-            <View className='catalog-cap-alert'>
-              <Text>{catalogCapWarning}</Text>
+            <View className='crt-io-warn-box' style={{ marginTop: '8px', marginBottom: '4px' }}>
+              <View className='crt-io-warn-head'>
+                <Text>! {catalogCapWarning}</Text>
+              </View>
               {remainingPunches <= 0 && totalPunchCapacity < MAX_ACTIVE_SLOTS && (
-                <View style={{ marginTop: '8px' }}>
-                  <MacButton variant='default' onClick={() => buyPunchPack()}>
+                <View className='crt-io-actions'>
+                  <View className='crt-cmd-btn is-primary' onClick={() => buyPunchPack()}>
                     <Text>¥{PACK_PRICE_CNY} 解锁 {PACK_PUNCH_SIZE} 个卡槽（演示） ▸</Text>
-                  </MacButton>
+                  </View>
                 </View>
               )}
             </View>
           )}
 
           {catalogNotice && (
-            <View className='hq-toast' style={{ marginBottom: '12px' }}>
-              {catalogNotice}
+            <View className='crt-io-log' style={{ marginTop: '6px' }}>
+              <Text>OK &gt; {catalogNotice}</Text>
             </View>
           )}
 
-          <View className='catalog-block-head'>
-            <Text>当前展柜中（{list.length} 家 · 加减股数不耗打孔卡）</Text>
-          </View>
-          <View className='catalog-list'>
-            {list.length === 0 ? (
-              <View className='callout-box' style={{ marginTop: 0 }}>
-                展柜暂时空着，从下方严选名录里挑几家好公司吧。
-              </View>
-            ) : (
-              list.map((c) => {
-                const isConfirmingRemove = pendingRemoveId === c.id;
-                const punchInfo = getActivePunchInfo(c.id);
-                return (
-                  <View className='catalog-add-wrap' key={c.id}>
-                    <View className='catalog-row'>
-                      <View className='catalog-left'>
-                        <View className='catalog-mini-toy'>
-                          <ToyFigure id={c.id} showFx={false} />
-                        </View>
-                        <View>
-                          <View className='catalog-name-line'>
-                            <Text className='catalog-name'>{c.name}</Text>
-                            <Text className='catalog-code'>{c.code}</Text>
-                          </View>
-                          <View className='catalog-desc'>
-                            {c.sector} · 落袋 {fmtExact(c.dividend)}
-                          </View>
-                        </View>
-                      </View>
-                      <View className='catalog-controls'>
-                        <MacStepper
-                          value={c.shares.toLocaleString()}
-                          onMinus={() => stepShares(c.id, -1)}
-                          onPlus={() => stepShares(c.id, 1)}
-                        />
-                        <MacButton
-                          variant={isConfirmingRemove ? 'secondary' : 'danger'}
-                          className='mac-btn-sm'
-                          onClick={() => {
-                            setPendingAddId(null);
-                            setCatalogNotice('');
-                            setPendingRemoveId(isConfirmingRemove ? null : c.id);
-                          }}
-                        >
-                          <Text>{isConfirmingRemove ? '取消' : '清仓'}</Text>
-                        </MacButton>
-                      </View>
-                    </View>
+          {/* 终端输入行 */}
+            <View className='crt-search-prompt'>
+              <Text className='crt-io-tag'>$ FIND &gt;</Text>
+              <Input
+                className='crt-io-input crt-search-input'
+                placeholder='名称 / 代码 / 行业（如 茅台）'
+                value={searchQuery}
+                onInput={(e) => {
+                  setSearchQuery(e.detail.value || '');
+                  setPendingAddId(null);
+                  setCatalogNotice('');
+                }}
+              />
+              {trimmedQuery && (
+                <View
+                  className='crt-cmd-btn'
+                  onClick={() => {
+                    setSearchQuery('');
+                    setPendingAddId(null);
+                  }}
+                >
+                  <Text>CLR</Text>
+                </View>
+              )}
+            </View>
 
-                    {isConfirmingRemove && (
-                      <View className='remove-confirm-card' style={{ marginTop: '8px', marginBottom: 0 }}>
-                        <View className='remove-confirm-sub' style={{ marginBottom: '6px' }}>
-                          {punchInfo
-                            ? `第 ${String(punchInfo.holeNumber).padStart(2, '0')} 孔 · 录入于 ${punchInfo.record.date}`
-                            : c.code}
-                        </View>
-                        {punchInfo?.record.reason && (
-                          <View className='remove-capsule-box'>
-                            <Text className='remove-capsule-kicker'>🕰️ 当初写下的买入理由时间胶囊</Text>
-                            <View className='remove-capsule-text'>“{punchInfo.record.reason}”</View>
-                          </View>
-                        )}
-                        <View className='remove-warning-text'>
-                          清仓后将移出展柜（持股数置为 0），打孔卡上的
-                          <Text className='bold'>
-                            第 {punchInfo ? String(punchInfo.holeNumber).padStart(2, '0') : '—'} 孔
-                          </Text>
-                          席位永久保留，以后买回<Text className='bold'>不再消耗新孔</Text>。确定清仓吗？
-                        </View>
-                        <View className='remove-confirm-actions'>
-                          <MacButton
-                            variant='secondary'
-                            block
-                            onClick={() => setPendingRemoveId(null)}
-                          >
-                            <Text>再拿一拿</Text>
-                          </MacButton>
-                          <MacButton
-                            variant='danger'
-                            block
-                            disabled={punchBusy}
-                            onClick={async () => {
-                              const ok = await removeCompany(c.id);
-                              if (ok) {
-                                setCatalogNotice(
-                                  `已清仓「${c.name}」（0 股），打孔席位已永久保留`
-                                );
-                                setPendingRemoveId(null);
-                              }
-                            }}
-                          >
-                            <Text>确认清仓</Text>
-                          </MacButton>
-                        </View>
-                      </View>
-                    )}
-                  </View>
-                );
-              })
-            )}
-          </View>
-
-          {(() => {
-            const buybackCount = availableIds.filter((id) =>
-              punchHistory.some((p) => p.companyId === id)
-            ).length;
-            const newPunchCount = availableIds.length - buybackCount;
-            return (
-              <View className='catalog-block-head'>
+            {/* 终端输出区（一行或多行结果） */}
+            <View className='crt-search-output'>
+              <View className='crt-search-status'>
                 <Text>
-                  {buybackCount > 0
-                    ? `现金牛严选名录（${newPunchCount} 家可打孔 · ${buybackCount} 家免耗孔买回）`
-                    : `现金牛严选名录（还有 ${newPunchCount} 家可打孔加入）`}
+                  {trimmedQuery
+                    ? searching
+                      ? `> QUERYING "${trimmedQuery}" ...`
+                      : displayIds.length > 0
+                        ? `> FOUND ${displayIds.length} MATCH(ES)`
+                        : `! 0 MATCHES FOR "${trimmedQuery}"`
+                    : emptyPunchedIds.length > 0
+                      ? `> RETIRED SLOTS (${emptyPunchedIds.length}) · 买回免新孔`
+                      : '> READY · 输入关键词检索（支持先填 0 股占永久席位）'}
                 </Text>
               </View>
-            );
-          })()}
-          <View className='catalog-list'>
-            {availableIds.length === 0 ? (
-              <View className='callout-box' style={{ marginTop: 0 }}>
-                名录里的 8 家现金牛已全部在你的展柜中！
-              </View>
-            ) : (
-              availableIds.map((id) => {
-                const c = COMPANIES[id];
-                const preview = getComputedCompany(
-                  id,
-                  c.demoAddShares || c.defaultShares || c.stepShares
-                );
-                const isExpanding = pendingAddId === id;
-                const alreadyPunched = punchHistory.some((p) => p.companyId === id);
-                return (
-                  <View className='catalog-add-wrap' key={id}>
-                    <View className='catalog-row'>
-                      <View className='catalog-left'>
-                        <View className='catalog-mini-toy'>
-                          <ToyFigure id={id} showFx={false} />
-                        </View>
-                        <View>
-                          <View className='catalog-name-line'>
-                            <Text className='catalog-name'>{c.name}</Text>
-                            <Text className='catalog-code'>{c.code}</Text>
+
+              {!trimmedQuery && displayIds.length === 0 ? (
+                <View className='crt-search-empty-line'>
+                  <Text>已持有公司请直接点展柜公仔调整股数或清仓</Text>
+                </View>
+              ) : trimmedQuery && !searching && displayIds.length === 0 ? (
+                <View className='crt-search-empty-line'>
+                  <Text>换个关键词试试，或去总部「许愿与反馈」留言</Text>
+                </View>
+              ) : (
+                <View className='crt-search-rows'>
+                  {displayIds.map((id) => {
+                    const c = getComputedCompany(id);
+                    const inCabinet = order.includes(id);
+                    const alreadyPunched = punchHistory.some((p) => p.companyId === id);
+                    const isExpanding = pendingAddId === id;
+                    const parsedShares = Math.max(0, parseInt(addSharesText || '0', 10) || 0);
+
+                    return (
+                      <View className='crt-search-item' key={id}>
+                        <View className='crt-search-row'>
+                          <View className='crt-search-row-main'>
+                            <View className='crt-search-row-top'>
+                              <Text className='crt-search-code'>{c.code}</Text>
+                              <Text className='crt-search-name'>{c.name}</Text>
+                            </View>
+                            <Text className='crt-search-sub'>
+                              {inCabinet
+                                ? `${c.sector} · 已在柜 ${(holdings[id] || 0).toLocaleString()} 股`
+                                : alreadyPunched
+                                  ? `${c.sector} · 永久席位（免耗孔）`
+                                  : `${c.sector} · ${c.alias}`}
+                            </Text>
                           </View>
-                          <View className='catalog-desc'>
-                            {alreadyPunched
-                              ? `${c.sector} · 已打孔席位（免耗孔买回）`
-                              : `${c.sector} · ${preview.shares.toLocaleString()}股约 ${Math.round(
-                                  preview.physicalVal
-                                ).toLocaleString()}${c.physical.shortUnit}`}
+
+                          {inCabinet ? (
+                            <View className='crt-cmd-btn' onClick={() => openSheet(id)}>
+                              <Text>[ 调股 ]</Text>
+                            </View>
+                          ) : (
+                            <View
+                              className={`crt-cmd-btn ${isExpanding ? 'is-active' : 'is-primary'} ${
+                                punchBusy ? 'is-disabled' : ''
+                              }`}
+                              onClick={() => {
+                                if (punchBusy) return;
+                                setCatalogNotice('');
+                                if (isExpanding) {
+                                  setPendingAddId(null);
+                                } else {
+                                  setPendingAddId(id);
+                                  setAddSharesText(alreadyPunched ? String(COMPANIES[id].stepShares) : '');
+                                  setAddReason('');
+                                }
+                              }}
+                            >
+                              <Text>
+                                {isExpanding ? '[ ESC ]' : alreadyPunched ? '+ 买回' : '+ 打孔'}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+
+                        {isExpanding && !inCabinet && (
+                          <View className='crt-io-console crt-search-subconsole'>
+                            <View className='crt-io-input-line'>
+                              <Text className='crt-io-tag'>SHARES&gt;</Text>
+                              <Input
+                                className='crt-io-input'
+                                type='number'
+                                placeholder={alreadyPunched ? '买回股数' : '0（仅占席位）'}
+                                value={addSharesText}
+                                onInput={(e) => setAddSharesText(e.detail.value || '')}
+                              />
+                              <Text className='crt-io-unit'>股</Text>
+                            </View>
+
+                            {!alreadyPunched && (
+                              <View className='crt-io-input-line' style={{ marginTop: '6px' }}>
+                                <Text className='crt-io-tag'>MEMO  &gt;</Text>
+                                <Input
+                                  className='crt-io-input'
+                                  placeholder='买入理由时间胶囊（选填）'
+                                  value={addReason}
+                                  onInput={(e) => setAddReason(e.detail.value || '')}
+                                />
+                              </View>
+                            )}
+
+                            <View className='crt-search-subfoot'>
+                              <Text className='crt-search-subhint'>
+                                {alreadyPunched
+                                  ? '免耗新孔，保存即入柜'
+                                  : parsedShares > 0
+                                    ? `第 ${String(punchHistory.length + 1).padStart(2, '0')} 孔 · 10 秒内可撤`
+                                    : `第 ${String(punchHistory.length + 1).padStart(2, '0')} 孔 (0 股占席) · 10 秒内可撤`}
+                              </Text>
+                              <View
+                                className={`crt-cmd-btn is-primary ${punchBusy ? 'is-disabled' : ''}`}
+                                onClick={async () => {
+                                  if (punchBusy) return;
+                                  const ok = await addCompany(id, {
+                                    shares: parsedShares,
+                                    reason: alreadyPunched ? undefined : addReason,
+                                  });
+                                  if (ok) {
+                                    setPendingAddId(null);
+                                    setAddSharesText('');
+                                    setAddReason('');
+                                  }
+                                }}
+                              >
+                                <Text>{alreadyPunched ? '↵ 确认买回' : '↵ 确认打孔'}</Text>
+                              </View>
+                            </View>
                           </View>
-                        </View>
+                        )}
                       </View>
-                      <View className='catalog-controls'>
-                        <MacButton
-                          variant={isExpanding ? 'secondary' : 'cobalt'}
-                          className='mac-btn-sm'
-                          disabled={punchBusy}
-                          onClick={() => {
-                            setPendingRemoveId(null);
-                            setCatalogNotice('');
-                            if (alreadyPunched) {
-                              void addCompany(id);
-                              return;
-                            }
-                            if (isExpanding) {
-                              setPendingAddId(null);
-                            } else {
-                              setPendingAddId(id);
-                              setAddReason('');
-                            }
-                          }}
-                        >
-                          <Text>{alreadyPunched ? '＋ 买回' : isExpanding ? '收起' : '＋ 打孔'}</Text>
-                        </MacButton>
-                      </View>
-                    </View>
-                    {isExpanding && !alreadyPunched && (
-                      <View className='catalog-punch-drawer'>
-                        <Input
-                          className='onboarding-capsule-input'
-                          placeholder={`买入理由时间胶囊（选填）：为什么看好${c.name}？`}
-                          value={addReason}
-                          onInput={(e) => setAddReason(e.detail.value)}
-                        />
-                        <View className='catalog-punch-drawer-foot'>
-                          <Text className='catalog-punch-hint'>
-                            将消耗第 {String(punchHistory.length + 1).padStart(2, '0')} 孔 · 10 秒冷静期内可撤
-                          </Text>
-                          <MacButton
-                            variant='default'
-                            className='mac-btn-sm'
-                            disabled={punchBusy}
-                            onClick={async () => {
-                              const ok = await addCompany(id, { reason: addReason });
-                              if (ok) {
-                                setPendingAddId(null);
-                                setAddReason('');
-                              }
-                            }}
-                          >
-                            <Text>确认打孔入柜 ▸</Text>
-                          </MacButton>
-                        </View>
-                      </View>
-                    )}
-                  </View>
-                );
-              })
-            )}
-          </View>
-        </>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+          </MacTerminal>
       );
     }
 
@@ -932,63 +934,205 @@ export const FactorySheet: React.FC = () => {
           </View>
         </View>
 
-        {/* 经营汇总终端（统一复用 1984 Snow White MacTerminal） */}
-        <MacTerminal
-          title={`${c.name} · 经营账本`}
-          badge={c.code}
-          ventsCount={20}
-          className='company-ledger-terminal'
-          style={{ marginBottom: '14px' }}
-        >
-          <View className='company-crt-kpis'>
-            <View className='company-crt-kpi'>
-              <Text className='company-crt-kpi-k'>每赚 1 亿归你</Text>
-              <Text className='company-crt-kpi-v'>¥{c.per100M.toFixed(1)}</Text>
-            </View>
-            <View className='company-crt-kpi'>
-              <Text className='company-crt-kpi-k'>为你全力开工</Text>
-              <Text className='company-crt-kpi-v'>{c.exclusiveSeconds.toFixed(1)} 秒/年</Text>
-            </View>
-            <View className='company-crt-kpi'>
-              <Text className='company-crt-kpi-k'>今年上缴现金</Text>
-              <Text className='company-crt-kpi-v is-navy'>{fmtExact(c.dividend)}</Text>
-            </View>
-          </View>
+        {/* 经营汇总 + 终端持股 I/O（统一复用 1984 Snow White MacTerminal） */}
+        {(() => {
+          const punchInfo = getActivePunchInfo(c.id);
+          const draftNum = Math.max(0, parseInt(draftShares || '0', 10) || 0);
+          const previewCompany = editingShares && draftNum !== c.shares
+            ? getComputedCompany(c.id, draftNum)
+            : null;
+          const divDelta = previewCompany ? previewCompany.dividend - c.dividend : 0;
 
-          <View className='company-crt-funnel'>
-            <View className='funnel-row'>
-              <View className='funnel-meta'>
-                <Text>今年帮咱卖出</Text>
-                <Text className='bold'>{fmtExact(c.revenue)}</Text>
+          return (
+            <MacTerminal
+              title={`${c.name} · 经营账本`}
+              badge={c.code}
+              ventsCount={20}
+              className='company-ledger-terminal'
+              style={{ marginBottom: '14px' }}
+            >
+              {/* CRT 命令行持股输入/输出区 */}
+              <View className='crt-io-section'>
+                <View className='crt-io-prompt-row'>
+                  <View className='crt-io-readout'>
+                    <Text className='crt-io-gt'>&gt;</Text>
+                    <Text className='crt-io-key'>SHARES</Text>
+                    <Text className='crt-io-eq'>=</Text>
+                    <Text className='crt-io-num'>{c.shares.toLocaleString()}</Text>
+                    <Text className='crt-io-unit'>股</Text>
+                    {!editingShares && <View className='mac-cursor crt-io-cursor' />}
+                  </View>
+                  <View
+                    className={`crt-cmd-btn ${editingShares ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setEditingShares((v) => !v);
+                      setConfirmingClear(false);
+                      setShareNotice('');
+                      setDraftShares(String(c.shares));
+                    }}
+                  >
+                    <Text>{editingShares ? '[ ESC ]' : '[ 调整持股 ]'}</Text>
+                  </View>
+                </View>
+
+                {shareNotice && !editingShares && (
+                  <View className='crt-io-log'>
+                    <Text>OK &gt; {shareNotice}</Text>
+                  </View>
+                )}
+
+                {editingShares && (
+                  <View className='crt-io-console'>
+                    <View className='crt-io-input-line'>
+                      <Text className='crt-io-tag'>IN &gt;</Text>
+                      <Input
+                        className='crt-io-input'
+                        type='number'
+                        placeholder='输入持股数'
+                        value={draftShares}
+                        onInput={(e) => setDraftShares(e.detail.value || '')}
+                      />
+                      <Text className='crt-io-unit'>股</Text>
+                    </View>
+
+                    {previewCompany && (
+                      <View className='crt-io-out-line'>
+                        <Text className='crt-io-tag'>OUT&gt;</Text>
+                        <Text className='crt-io-out-val'>
+                          年分红 {fmtExact(previewCompany.dividend)}（
+                          {divDelta >= 0 ? '+' : '-'}
+                          {fmtExact(Math.abs(divDelta))}）
+                        </Text>
+                      </View>
+                    )}
+
+                    <View className='crt-io-actions'>
+                      <View
+                        className={`crt-cmd-btn is-primary ${punchBusy ? 'is-disabled' : ''}`}
+                        onClick={async () => {
+                          if (punchBusy) return;
+                          if (draftNum === 0) {
+                            setConfirmingClear(true);
+                            return;
+                          }
+                          const ok = await saveShares(c.id, draftNum);
+                          if (ok) {
+                            setEditingShares(false);
+                            setConfirmingClear(false);
+                            setShareNotice(`SHARES -> ${draftNum.toLocaleString()} 股`);
+                          }
+                        }}
+                      >
+                        <Text>{punchBusy ? 'SAVING...' : '↵ 保存股数'}</Text>
+                      </View>
+                      <View
+                        className={`crt-cmd-btn is-danger ${punchBusy ? 'is-disabled' : ''}`}
+                        onClick={() => {
+                          if (!punchBusy) setConfirmingClear((v) => !v);
+                        }}
+                      >
+                        <Text>{confirmingClear ? '取消清仓' : '清仓 (0)'}</Text>
+                      </View>
+                    </View>
+
+                    {confirmingClear && (
+                      <View className='crt-io-warn-box'>
+                        <View className='crt-io-warn-head'>
+                          <Text>
+                            ! WARN: CLEAR POSITION -&gt; 0（
+                            {punchInfo
+                              ? `第 ${String(punchInfo.holeNumber).padStart(2, '0')} 孔永久保留`
+                              : c.code}
+                            ）
+                          </Text>
+                        </View>
+                        {punchInfo?.record.reason && (
+                          <View className='crt-io-warn-capsule'>
+                            <Text>MEMO: “{punchInfo.record.reason}”</Text>
+                          </View>
+                        )}
+                        <View className='crt-io-warn-desc'>
+                          <Text>移出展柜，以后买回不再消耗新孔。确认执行？</Text>
+                        </View>
+                        <View className='crt-io-actions'>
+                          <View
+                            className='crt-cmd-btn'
+                            onClick={() => setConfirmingClear(false)}
+                          >
+                            <Text>[ N ] 再拿一拿</Text>
+                          </View>
+                          <View
+                            className={`crt-cmd-btn is-danger-fill ${punchBusy ? 'is-disabled' : ''}`}
+                            onClick={async () => {
+                              if (punchBusy) return;
+                              const ok = await removeCompany(c.id);
+                              if (ok) {
+                                setConfirmingClear(false);
+                                setEditingShares(false);
+                                closeSheet();
+                              }
+                            }}
+                          >
+                            <Text>[ Y ] 确认清仓</Text>
+                          </View>
+                        </View>
+                      </View>
+                    )}
+                  </View>
+                )}
               </View>
-              <View className='funnel-track'>
-                <View className='funnel-fill fill-rev' style={{ width: `${(c.revenue / maxBar) * 100}%` }} />
+
+              <View className='company-crt-kpis'>
+                <View className='company-crt-kpi'>
+                  <Text className='company-crt-kpi-k'>每赚 1 亿归你</Text>
+                  <Text className='company-crt-kpi-v'>¥{c.per100M.toFixed(1)}</Text>
+                </View>
+                <View className='company-crt-kpi'>
+                  <Text className='company-crt-kpi-k'>为你全力开工</Text>
+                  <Text className='company-crt-kpi-v'>{c.exclusiveSeconds.toFixed(1)} 秒/年</Text>
+                </View>
+                <View className='company-crt-kpi'>
+                  <Text className='company-crt-kpi-k'>今年上缴现金</Text>
+                  <Text className='company-crt-kpi-v is-navy'>{fmtExact(c.dividend)}</Text>
+                </View>
               </View>
-            </View>
-            <View className='funnel-row'>
-              <View className='funnel-meta'>
-                <Text>扣完开销净赚</Text>
-                <Text className='bold'>{fmtExact(c.netProfit)}</Text>
+
+              <View className='company-crt-funnel'>
+                <View className='funnel-row'>
+                  <View className='funnel-meta'>
+                    <Text>今年帮咱卖出</Text>
+                    <Text className='bold'>{fmtExact(c.revenue)}</Text>
+                  </View>
+                  <View className='funnel-track'>
+                    <View className='funnel-fill fill-rev' style={{ width: `${(c.revenue / maxBar) * 100}%` }} />
+                  </View>
+                </View>
+                <View className='funnel-row'>
+                  <View className='funnel-meta'>
+                    <Text>扣完开销净赚</Text>
+                    <Text className='bold'>{fmtExact(c.netProfit)}</Text>
+                  </View>
+                  <View className='funnel-track'>
+                    <View className='funnel-fill fill-prof' style={{ width: `${(c.netProfit / maxBar) * 100}%` }} />
+                  </View>
+                </View>
+                <View className='funnel-row'>
+                  <View className='funnel-meta'>
+                    <Text>直接打进你口袋</Text>
+                    <Text className='bold is-navy'>{fmtExact(c.dividend)}</Text>
+                  </View>
+                  <View className='funnel-track'>
+                    <View className='funnel-fill fill-div' style={{ width: `${(c.dividend / maxBar) * 100}%` }} />
+                  </View>
+                </View>
+                <View className={`company-crt-note ${c.dividendWarning ? 'warn' : ''}`}>
+                  {c.dividendWarning ? '! ' : '✓ '}
+                  {c.dividendNote}
+                </View>
               </View>
-              <View className='funnel-track'>
-                <View className='funnel-fill fill-prof' style={{ width: `${(c.netProfit / maxBar) * 100}%` }} />
-              </View>
-            </View>
-            <View className='funnel-row'>
-              <View className='funnel-meta'>
-                <Text>直接打进你口袋</Text>
-                <Text className='bold is-navy'>{fmtExact(c.dividend)}</Text>
-              </View>
-              <View className='funnel-track'>
-                <View className='funnel-fill fill-div' style={{ width: `${(c.dividend / maxBar) * 100}%` }} />
-              </View>
-            </View>
-            <View className={`company-crt-note ${c.dividendWarning ? 'warn' : ''}`}>
-              {c.dividendWarning ? '! ' : '✓ '}
-              {c.dividendNote}
-            </View>
-          </View>
-        </MacTerminal>
+            </MacTerminal>
+          );
+        })()}
 
         {/* 实体库存陈列架 */}
         <View className='shelf-card'>

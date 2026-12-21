@@ -708,103 +708,218 @@ body {
   padding: 2px 0 4px;
 }
 
-/* 真实 1984 45° 右上角切角 Hollerith 硬卡纸（直铺画布，零白框嵌套） */
-.punch-card-frame {
-  filter: drop-shadow(0 3px 8px rgba(26, 28, 30, 0.08));
-  margin-bottom: 12px;
-}
-
-.punch-card-paper {
-  position: relative;
-  background: linear-gradient(180deg, #f3ede0 0%, #eae2d0 100%);
-  border: none;
-  border-radius: 5px;
-  padding: 11px 13px 12px;
+/* 1984 Macintosh CRT 终端一体化 20 孔打孔卡（收起=紧凑刻度屏，展开=平滑拉出 4×5 矩阵） */
+.punch-crt-terminal {
   margin-bottom: 0;
-  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 0 0 1px rgba(26, 28, 30, 0.14);
 }
 
-.punch-card-paper::before,
-.punch-card-paper::after {
+.punch-crt-terminal.is-compact {
+  padding-bottom: 8px;
+}
+
+.punch-crt-terminal.is-compact .mac-crt-glass {
+  padding-bottom: 9px;
+}
+
+.punch-crt-terminal.is-compact .mac-vents {
   display: none;
 }
 
-.punch-card-paper-head {
+.punch-crt-bar {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: none;
-  padding: 0 14px 6px 0;
-  margin-bottom: 0;
+  gap: 10px;
+  padding: 9px 0 2px;
+  cursor: pointer;
+  user-select: none;
 }
 
-.punch-card-double-rule {
-  margin-bottom: 10px;
+.punch-crt-pips-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
 }
 
-.punch-paper-serial {
+/* 20 孔 CRT 1-bit 刻度点（每 4 孔一组，一眼看出 4 槽免费/扩容节奏） */
+.punch-crt-pips-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+
+.punch-crt-pip {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.punch-crt-pip.has-gap {
+  margin-left: 4px;
+}
+
+.punch-crt-pip.punched {
+  background: #161a1c;
+  box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.65);
+}
+
+.punch-crt-pip.retired {
+  background: transparent;
+  border: 1.3px solid rgba(22, 26, 28, 0.55);
+}
+
+.punch-crt-pip.avail {
+  background: rgba(244, 248, 249, 0.7);
+  border: 1.3px solid #163d6e;
+}
+
+.punch-crt-pip.locked {
+  background: rgba(22, 26, 28, 0.16);
+}
+
+.punch-crt-meta-line {
   font-family: var(--font-mono);
   font-size: 9.5px;
-  color: #2b2f32;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-}
-
-.punch-paper-left {
-  font-family: var(--font-mono);
-  background: transparent;
-  color: var(--brand-navy);
-  padding: 0;
-  font-size: 10px;
   font-weight: 700;
+  color: #363e42;
+  letter-spacing: 0.03em;
 }
 
-/* 已解锁槽位：精密切槽矩形票格 + 真实暗凹穿孔圆洞 */
+.punch-crt-toggle {
+  flex-shrink: 0;
+}
+
+/* 平滑收拉抽屉（CSS Grid 0fr -> 1fr，CRT 玻璃自然向下展开） */
+.punch-crt-drawer {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+.punch-crt-drawer.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.punch-crt-drawer-inner {
+  overflow: hidden;
+}
+
+.punch-crt-drawer.is-open .punch-crt-drawer-inner {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px dashed rgba(22, 26, 28, 0.24);
+}
+
+.punch-banner-foot-area {
+  margin-top: 10px;
+}
+
+/* 统一 4×5 20 孔 CRT 矩阵（已打孔 / 可打孔 / 未解锁 全部等宽对齐） */
 .punch-slot-grid {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 5px;
+  padding-bottom: 2px;
 }
 
 .punch-slot-cell {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 6px 7px;
-  border-radius: 4px;
-  min-height: 44px;
+  padding: 5px 6px;
+  border-radius: 3px;
+  min-height: 40px;
   box-sizing: border-box;
-  cursor: pointer;
-  transition: background 0.08s ease;
+  transition: background 0.06s ease, color 0.06s ease, border-color 0.06s ease;
 }
 
+/* 1. 已打孔（在柜）：高对比 CRT 亮面格 + 实心穿孔 */
 .punch-slot-cell.is-punched {
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(26, 28, 30, 0.13);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  background: rgba(244, 248, 249, 0.56);
+  border: 1px solid rgba(22, 26, 28, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .punch-slot-cell.is-punched:active {
   background: #1d2123;
-  color: #f5f2ea;
+  border-color: #1d2123;
 }
 
 .punch-slot-cell.is-punched:active .punch-slot-num,
 .punch-slot-cell.is-punched:active .punch-slot-name {
-  color: #f5f2ea;
+  color: #dce2e4;
 }
 
+.punch-slot-cell.is-punched:active .punch-real-hole {
+  background: #dce2e4;
+  box-shadow: none;
+}
+
+/* 2. 已打孔（空仓保留席位）：弱对比 CRT 格 + 空心穿孔环 */
 .punch-slot-cell.is-retired {
-  background: rgba(255, 255, 255, 0.32);
-  border: 1px dashed rgba(26, 28, 30, 0.22);
+  cursor: pointer;
+  background: rgba(244, 248, 249, 0.24);
+  border: 1px solid rgba(22, 26, 28, 0.28);
 }
 
+.punch-slot-cell.is-retired:active {
+  background: #1d2123;
+  border-color: #1d2123;
+}
+
+.punch-slot-cell.is-retired:active .punch-slot-num,
+.punch-slot-cell.is-retired:active .punch-slot-name {
+  color: #dce2e4;
+}
+
+/* 3. 可打孔（已解锁空槽）：CRT 内凹命令槽 + 钴蓝未穿孔导环 */
 .punch-slot-cell.is-avail {
-  background: rgba(34, 76, 128, 0.045);
-  border: 1px dashed rgba(34, 76, 128, 0.45);
+  cursor: pointer;
+  background: rgba(22, 26, 28, 0.06);
+  border: 1px solid rgba(22, 61, 110, 0.48);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.punch-slot-cell.is-avail:hover {
+  background: rgba(22, 61, 110, 0.1);
+}
+
+.punch-slot-cell.is-avail:active {
+  background: #163d6e;
+  border-color: #163d6e;
+}
+
+.punch-slot-cell.is-avail:active .punch-slot-num,
+.punch-slot-cell.is-avail:active .punch-slot-name {
+  color: #e4eaec;
+}
+
+.punch-slot-cell.is-avail:active .punch-real-hole.is-unpunched {
+  border-color: #e4eaec;
+  background: transparent;
+}
+
+/* 4. 未解锁（09-20）：1984 CRT 1-bit 点阵网纹（禁用态） */
+.punch-slot-cell.is-locked {
+  cursor: default;
+  background-color: rgba(22, 26, 28, 0.045);
+  background-image: radial-gradient(rgba(22, 26, 28, 0.22) 0.7px, transparent 0.7px);
+  background-size: 3.2px 3.2px;
+  border: 1px solid rgba(22, 26, 28, 0.16);
 }
 
 .punch-slot-top {
@@ -815,78 +930,73 @@ body {
 
 .punch-slot-num {
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 600;
-  color: #76787a;
+  font-size: 9px;
+  font-weight: 700;
+  color: #363e42;
 }
 
-.punch-slot-cell.is-avail .punch-slot-num,
-.punch-slot-plus {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--brand-navy);
+.punch-slot-cell.is-avail .punch-slot-num {
+  color: #163d6e;
+}
+
+.punch-slot-cell.is-locked .punch-slot-num {
+  color: rgba(22, 26, 28, 0.42);
 }
 
 .punch-real-hole {
-  width: 7.5px;
-  height: 7.5px;
+  width: 6.5px;
+  height: 6.5px;
   border-radius: 50%;
-  background: #202427;
-  box-shadow:
-    inset 0 1.5px 2px rgba(0, 0, 0, 0.72),
-    0 0.5px 0 rgba(255, 255, 255, 0.9);
+  background: #161a1c;
+  box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.65);
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .punch-real-hole.is-retired {
   background: transparent;
-  border: 1.2px solid rgba(26, 28, 30, 0.35);
+  border: 1.3px solid rgba(22, 26, 28, 0.55);
+  box-shadow: none;
+}
+
+.punch-real-hole.is-unpunched {
+  background: rgba(244, 248, 249, 0.65);
+  border: 1.3px solid #163d6e;
+  box-shadow: none;
+}
+
+.punch-real-hole.is-locked {
+  background: rgba(22, 26, 28, 0.18);
   box-shadow: none;
 }
 
 .punch-slot-name {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ink);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #161a1c;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 4px;
+  margin-top: 3px;
 }
 
 .punch-slot-cell.is-retired .punch-slot-name {
-  color: var(--ink-secondary);
+  color: #363e42;
   font-weight: 500;
 }
 
 .punch-slot-cell.is-avail .punch-slot-name {
-  color: var(--brand-navy);
-  font-weight: 600;
-}
-
-/* 未解锁 09-20：极安静 6 列预印编号条（告别 12 遍待解锁） */
-.punch-locked-strip {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 5px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(26, 28, 30, 0.09);
-}
-
-.punch-locked-num-cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 3.5px 0;
-  border-radius: 3px;
-  background: rgba(26, 28, 30, 0.032);
-  border: 1px solid rgba(26, 28, 30, 0.06);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #163d6e;
+}
+
+.punch-slot-cell.is-locked .punch-slot-name {
+  font-family: var(--font-mono);
+  font-size: 10px;
   font-weight: 500;
-  color: rgba(26, 28, 30, 0.34);
+  color: rgba(22, 26, 28, 0.28);
 }
 
 /* 打孔卡主 CTA（使用 Macintosh Default Double-Ring Button） */
@@ -1688,52 +1798,27 @@ body {
   animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Classic Mac 1984 Pinstripe 弹窗顶栏（6% 极淡平行细线 + 居中拉手） */
+/* 极简底部弹窗拉手（去掉顶部多余横纹） */
 .sheet-grabber-wrap {
   position: relative;
-  margin: 10px 20px 4px;
+  margin: 10px 20px 2px;
   padding: 4px 0;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.sheet-grabber-wrap::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 11px;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(26, 28, 30, 0.11) 0px,
-    rgba(26, 28, 30, 0.11) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  pointer-events: none;
-}
-
 .sheet-grabber {
   position: relative;
   z-index: 2;
-  width: 56px;
-  height: 14px;
-  border-radius: 0;
-  background: #f5f2ea;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(26, 28, 30, 0.2);
 }
 
 .sheet-grabber::after {
-  content: '';
-  width: 32px;
-  height: 3.5px;
-  border-radius: 999px;
-  background: rgba(26, 28, 30, 0.22);
+  display: none;
 }
 
 .sheet-header {
@@ -1880,7 +1965,226 @@ body {
   box-shadow: 0 1px 3px rgba(26, 28, 30, 0.04);
 }
 
-/* 公司详情页：MacTerminal 经营账本内排印 */
+/* 公司详情页：MacTerminal 经营账本 + CRT 持股 I/O 命令行 */
+.crt-io-section {
+  position: relative;
+  z-index: 2;
+  padding: 9px 0 8px;
+  border-bottom: 1px dashed rgba(26, 30, 32, 0.24);
+  font-family: var(--font-mono);
+}
+
+.crt-io-prompt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.crt-io-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: #161a1c;
+  min-width: 0;
+}
+
+.crt-io-gt {
+  font-size: 12px;
+  font-weight: 800;
+  color: #163d6e;
+}
+
+.crt-io-key {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #363e42;
+}
+
+.crt-io-eq {
+  font-size: 11px;
+  color: #4b5458;
+}
+
+.crt-io-num {
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #161a1c;
+}
+
+.crt-io-unit {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #363e42;
+}
+
+.crt-io-cursor {
+  width: 5.5px;
+  height: 11px;
+  margin-left: 2px;
+  vertical-align: -1px;
+}
+
+.crt-cmd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border-radius: 2.5px;
+  border: 1px solid rgba(26, 30, 32, 0.48);
+  background: rgba(255, 255, 255, 0.24);
+  color: #161a1c;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: background 0.06s ease, color 0.06s ease;
+}
+
+.crt-cmd-btn:active,
+.crt-cmd-btn.is-active {
+  background: #1d2123;
+  color: #dce2e4;
+  border-color: #1d2123;
+}
+
+.crt-cmd-btn.is-primary {
+  background: #1d2123;
+  color: #e4eaec;
+  border-color: #1d2123;
+  padding: 5px 12px;
+}
+
+.crt-cmd-btn.is-primary:active {
+  background: #163d6e;
+  border-color: #163d6e;
+}
+
+.crt-cmd-btn.is-danger {
+  color: #9f261d;
+  border-color: rgba(159, 38, 29, 0.55);
+  background: rgba(159, 38, 29, 0.07);
+  padding: 5px 10px;
+}
+
+.crt-cmd-btn.is-danger:active,
+.crt-cmd-btn.is-danger-fill {
+  background: #9f261d;
+  color: #fdfcf8;
+  border-color: #9f261d;
+  padding: 5px 10px;
+}
+
+.crt-cmd-btn.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.crt-io-log {
+  margin-top: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #163d6e;
+}
+
+.crt-io-console {
+  margin-top: 8px;
+  padding: 8px 9px;
+  border-radius: 3px;
+  background: rgba(22, 26, 28, 0.075);
+  border: 1px solid rgba(22, 26, 28, 0.24);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.crt-io-input-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.crt-io-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #163d6e;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.crt-io-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(244, 248, 249, 0.68);
+  border: 1px solid rgba(22, 26, 28, 0.42);
+  border-radius: 2px;
+  padding: 4px 7px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.crt-io-input,
+.crt-io-input .weui-input {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #161a1c;
+  background: transparent;
+  height: auto;
+  line-height: 1.3;
+}
+
+.crt-io-out-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: #1d2427;
+}
+
+.crt-io-out-val {
+  font-weight: 700;
+  color: #163d6e;
+  font-variant-numeric: tabular-nums;
+}
+
+.crt-io-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.crt-io-warn-box {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 2.5px;
+  border: 1px dashed rgba(159, 38, 29, 0.65);
+  background: rgba(159, 38, 29, 0.06);
+}
+
+.crt-io-warn-head {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #9f261d;
+}
+
+.crt-io-warn-capsule {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: #1d2123;
+  line-height: 1.45;
+}
+
+.crt-io-warn-desc {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: #363e42;
+  line-height: 1.4;
+}
+
 .company-crt-kpis {
   position: relative;
   z-index: 2;
@@ -2066,4 +2370,241 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   10. 总部底部 · 横向可滑 3.5" 软盘架（呼应 MacTerminal 软驱槽）
+   -------------------------------------------------------------------------- */
+.mac-floppy-rack {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 2px 10px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mac-floppy-rack::-webkit-scrollbar {
+  display: none;
+}
+
+.mac-disk {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 8px 8px;
+  height: 104px;
+  border-radius: 6px 12px 6px 6px;
+  background: linear-gradient(180deg, #eae4d6 0%, #dcd5c5 100%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 3px rgba(110, 102, 88, 0.2),
+    0 5px 14px rgba(26, 28, 30, 0.08),
+    0 1.5px 3px rgba(26, 28, 30, 0.05);
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.mac-disk.is-rack-item {
+  flex: 0 0 112px;
+  scroll-snap-align: start;
+}
+
+.mac-disk:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 3px rgba(110, 102, 88, 0.2),
+    0 9px 20px rgba(26, 28, 30, 0.12);
+}
+
+.mac-disk:active {
+  transform: translateY(1px);
+}
+
+.mac-disk-shutter {
+  width: 58%;
+  height: 26px;
+  margin: 0 auto;
+  border-radius: 0 0 3.5px 3.5px;
+  background: linear-gradient(90deg, #c6cbcf 0%, #e4e8eb 38%, #cfd5d9 70%, #b9c0c6 100%);
+  border: 1px solid rgba(26, 28, 30, 0.14);
+  border-top: none;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 6px;
+  box-sizing: border-box;
+}
+
+.mac-disk-shutter-slot {
+  width: 9px;
+  height: 15px;
+  border-radius: 1.5px;
+  background: #2b2f32;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.mac-disk-label {
+  background: #fdfcf8;
+  border-radius: 3.5px;
+  padding: 5px 7px 6px;
+  border: 1px solid rgba(26, 28, 30, 0.1);
+  box-shadow: inset 0 1px 0 #ffffff;
+  overflow: hidden;
+}
+
+.mac-disk-stripe {
+  height: 3px;
+  margin: -5px -7px 5px;
+}
+
+.mac-disk-stripe.is-red { background: var(--brand-red); }
+.mac-disk-stripe.is-navy { background: var(--brand-navy); }
+.mac-disk-stripe.is-green { background: var(--green); }
+
+.mac-disk-code {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--ink-tertiary);
+  letter-spacing: 0.05em;
+}
+
+.mac-disk-name {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   11. 搜索与打孔 · MacTerminal 命令行检索输入 / 多行输出
+   -------------------------------------------------------------------------- */
+.crt-search-terminal {
+  margin-bottom: 12px;
+}
+
+.crt-search-prompt {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0 8px;
+  border-bottom: 1px dashed rgba(22, 26, 28, 0.24);
+  font-family: var(--font-mono);
+}
+
+.crt-search-input,
+.crt-search-input .weui-input {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.crt-search-output {
+  position: relative;
+  z-index: 2;
+  padding: 8px 0 2px;
+  font-family: var(--font-mono);
+}
+
+.crt-search-status {
+  font-size: 10px;
+  font-weight: 700;
+  color: #163d6e;
+  letter-spacing: 0.03em;
+  margin-bottom: 6px;
+}
+
+.crt-search-empty-line {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: #363e42;
+  line-height: 1.5;
+  padding: 4px 0;
+}
+
+.crt-search-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.crt-search-item {
+  padding: 7px 0;
+  border-top: 1px solid rgba(22, 26, 28, 0.14);
+}
+
+.crt-search-item:first-child {
+  border-top: none;
+  padding-top: 2px;
+}
+
+.crt-search-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.crt-search-row-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.crt-search-row-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.crt-search-code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #363e42;
+}
+
+.crt-search-name {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: #161a1c;
+}
+
+.crt-search-sub {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  color: #3a4245;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crt-search-subconsole {
+  margin-top: 7px;
+}
+
+.crt-search-subfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.crt-search-subhint {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  color: #363e42;
+  line-height: 1.35;
 }

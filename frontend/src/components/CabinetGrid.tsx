@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { View, Text } from '@tarojs/components';
-import { MAX_ACTIVE_SLOTS, useGroupStore } from '@/store/GroupContext';
+import { useGroupStore } from '@/store/GroupContext';
 import { triggerHaptic } from '@/platform/haptic';
 import type { CompanyId, ComputedCompany } from '@/domain/types';
 import { ToyFigure } from './ToyFigure';
@@ -8,15 +8,11 @@ import { ToyFigure } from './ToyFigure';
 export const CabinetGrid: React.FC = () => {
   const {
     list,
-    remainingPunches,
-    punchHistory,
-    totalPunchCapacity,
     pokedId,
     pokeText,
     justAddedId,
     pokeToy,
     openSheet,
-    setActiveTab,
     reorderCompanies,
   } = useGroupStore();
 
@@ -58,7 +54,6 @@ export const CabinetGrid: React.FC = () => {
     setDragOverId(null);
   };
 
-  const canAddMore = remainingPunches > 0 && list.length < MAX_ACTIVE_SLOTS;
   const tiers: Array<[ComputedCompany, ComputedCompany | undefined]> = [];
   for (let i = 0; i < list.length; i += 2) {
     tiers.push([list[i], list[i + 1]]);
@@ -213,99 +208,38 @@ export const CabinetGrid: React.FC = () => {
   return (
     <View className='cabinet-card'>
       <View className='gallery-stage'>
-        {tiers.map(([a, b], idx) => (
-          <View className='gallery-tier' key={`${a.id}-${idx}`}>
-            <View className='gallery-row'>
-              {renderSpot(a)}
-              {b ? (
-                renderSpot(b)
-              ) : (
-                <View
-                  className='shelf-empty-prop'
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => openSheet('__company_catalog__')}
-                >
-                  <View className='mystery-box'>＋</View>
-                  <View className='stand-ring' />
-                </View>
-              )}
-            </View>
-            <View className='gallery-ledge'>
-              <View className='gallery-ledge-top' />
-              <View className='gallery-ledge-edge' />
-            </View>
-            <View className='gallery-labels'>
-              <View className='gallery-label-btn' onClick={() => openSheet(a.id)}>
-                <Text className='gallery-code'>{a.code}</Text>
-                <Text className='gallery-name'>{a.name}</Text>
+        {tiers.length === 0 ? (
+          <View className='map-caption' style={{ padding: '28px 0' }}>
+            展柜暂无藏品，展开上方 20 孔打孔卡添加
+          </View>
+        ) : (
+          tiers.map(([a, b], idx) => (
+            <View className='gallery-tier' key={`${a.id}-${idx}`}>
+              <View className='gallery-row'>
+                {renderSpot(a)}
+                {b ? renderSpot(b) : <View />}
               </View>
-              {b ? (
-                <View className='gallery-label-btn' onClick={() => openSheet(b.id)}>
-                  <Text className='gallery-code'>{b.code}</Text>
-                  <Text className='gallery-name'>{b.name}</Text>
-                </View>
-              ) : (
-                <View
-                  className='gallery-label-btn'
-                  onClick={() => openSheet('__company_catalog__')}
-                >
-                  <Text className='gallery-code is-muted'>＋ 新增藏品</Text>
-                </View>
-              )}
-            </View>
-          </View>
-        ))}
-
-        {/* 底部空位展台 */}
-        <View className='gallery-tier'>
-          <View className='gallery-row'>
-            <View
-              className='shelf-empty-prop'
-              style={{ cursor: 'pointer' }}
-              onClick={() => openSheet('__company_catalog__')}
-            >
-              <View className='mystery-box'>＋</View>
-              <View className='stand-ring' />
-            </View>
-            {canAddMore ? (
-              <View
-                className='shelf-empty-prop'
-                style={{ cursor: 'pointer' }}
-                onClick={() => openSheet('__company_catalog__')}
-              >
-                <View className='mystery-box'>＋</View>
-                <View className='stand-ring' />
+              <View className='gallery-ledge'>
+                <View className='gallery-ledge-top' />
+                <View className='gallery-ledge-edge' />
               </View>
-            ) : (
-              <View
-                className='shelf-empty-prop'
-                style={{ cursor: 'pointer' }}
-                onClick={() => setActiveTab('hq')}
-              >
-                <View className='mystery-box locked'>🔒</View>
-                <View className='stand-ring' />
+              <View className='gallery-labels'>
+                <View className='gallery-label-btn' onClick={() => openSheet(a.id)}>
+                  <Text className='gallery-code'>{a.code}</Text>
+                  <Text className='gallery-name'>{a.name}</Text>
+                </View>
+                {b ? (
+                  <View className='gallery-label-btn' onClick={() => openSheet(b.id)}>
+                    <Text className='gallery-code'>{b.code}</Text>
+                    <Text className='gallery-name'>{b.name}</Text>
+                  </View>
+                ) : (
+                  <View />
+                )}
               </View>
-            )}
-          </View>
-          <View className='gallery-ledge'>
-            <View className='gallery-ledge-top' />
-            <View className='gallery-ledge-edge' />
-          </View>
-          <View className='gallery-labels'>
-            <View
-              className='gallery-label-btn'
-              onClick={() => openSheet('__company_catalog__')}
-            >
-              <Text className='gallery-code is-muted'>可打孔</Text>
             </View>
-            <View
-              className='gallery-label-btn'
-              onClick={() => (canAddMore ? openSheet('__company_catalog__') : setActiveTab('hq'))}
-            >
-              <Text className='gallery-code is-muted'>{canAddMore ? '可打孔' : '待解锁'}</Text>
-            </View>
-          </View>
-        </View>
+          ))
+        )}
       </View>
 
       <View className='map-caption'>拖动公仔排序 · 轻戳听它汇报 · 点代码巡视</View>
