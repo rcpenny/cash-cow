@@ -1,4 +1,4 @@
-import { COMPANIES, SECONDS_PER_YEAR } from './catalog';
+import { getCompanyVisualProfile, SECONDS_PER_YEAR } from './catalog';
 import type {
   BackendCompany,
   BackendHoldingSummaryItem,
@@ -36,7 +36,7 @@ export const fmtCompact = (v: number): string => {
 };
 
 export function computeCompanyWithShares(id: CompanyId, shares: number): ComputedCompany {
-  const c = COMPANIES[id];
+  const c = getCompanyVisualProfile(id);
   const ratio = shares / c.totalShares;
   const rev = c.revenue * ratio;
   return {
@@ -65,7 +65,7 @@ export function buildComputedCompanyFromApi(
   company?: BackendCompany,
   fxRates?: Record<string, number>
 ): ComputedCompany {
-  const visual = COMPANIES[id];
+  const visual = getCompanyVisualProfile(id, holding || company);
   if (holding && holding.shares === shares) {
     const pj = holding.physicalJson;
     const totalOutput = pj?.totalOutput ?? visual.physical.totalOutput;

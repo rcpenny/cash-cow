@@ -1,12 +1,4 @@
-export type CompanyId =
-  | 'moutai'
-  | 'wuliangye'
-  | 'cmb'
-  | 'midea'
-  | 'cypc'
-  | 'shenhua'
-  | 'tencent'
-  | 'yili';
+export type CompanyId = string;
 
 export type PhysicalType =
   | 'wine-moutai'
@@ -16,7 +8,8 @@ export type PhysicalType =
   | 'hydro'
   | 'energy'
   | 'tech-cloud'
-  | 'dairy';
+  | 'dairy'
+  | 'generic';
 
 export interface PayoutItem {
   date: string;

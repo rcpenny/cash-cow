@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, Input, Textarea } from '@tarojs/components';
 import { apiRequest, ApiError } from '@/platform/request';
-import { ALL_CATALOG_IDS, COMPANIES, SCENE_META } from '@/domain/catalog';
+import { COMPANIES, getSceneMeta } from '@/domain/catalog';
 import { fmtExact } from '@/domain/calculator';
 import type {
   BackendCompany,
@@ -79,14 +79,16 @@ const InventoryRack: React.FC<{ c: ComputedCompany }> = ({ c }) => {
     c.physical.type === 'hydro' ||
     c.physical.type === 'energy' ||
     c.physical.type === 'tech-cloud' ||
-    c.physical.type === 'dairy'
+    c.physical.type === 'dairy' ||
+    c.physical.type === 'generic'
   ) {
-    const iconMap = { hydro: '⚡', energy: '🚂', 'tech-cloud': '☁️', dairy: '🥛' };
+    const iconMap = { hydro: '⚡', energy: '🚂', 'tech-cloud': '☁️', dairy: '🥛', generic: '🏭' };
     const labelMap = {
       hydro: '年度归属绿电产出',
-      energy: '年度归属商品煤产出',
+      energy: '年度归属能源产出',
       'tech-cloud': '年度归属活跃连接',
       dairy: '年度归属纯奶产出',
+      generic: '年度归属实业产出',
     };
     return (
       <View className='clean-rack'>
@@ -180,7 +182,7 @@ export const FactorySheet: React.FC = () => {
     setEditingShares(false);
     setConfirmingClear(false);
     setShareNotice('');
-    if (openSheetId && openSheetId in COMPANIES) {
+    if (openSheetId && !openSheetId.startsWith('__')) {
       setDraftShares(String(holdings[openSheetId as CompanyId] || 0));
     }
     if (openSheetId !== '__company_catalog__') {
@@ -246,9 +248,7 @@ export const FactorySheet: React.FC = () => {
       })
         .then((res) => {
           if (cancelled) return;
-          const items = Array.isArray(res?.companies)
-            ? res.companies.filter((c) => c.id in COMPANIES)
-            : [];
+          const items = Array.isArray(res?.companies) ? res.companies : [];
           setSearchResults(items);
         })
         .catch(() => {
@@ -398,7 +398,7 @@ export const FactorySheet: React.FC = () => {
                                   setPendingAddId(null);
                                 } else {
                                   setPendingAddId(id);
-                                  setAddSharesText(alreadyPunched ? String(COMPANIES[id].stepShares) : '');
+                                  setAddSharesText(alreadyPunched ? String(COMPANIES[id]?.stepShares ?? 100) : '');
                                   setAddReason('');
                                 }
                               }}
@@ -821,7 +821,7 @@ export const FactorySheet: React.FC = () => {
                   dangerouslySetInnerHTML={{ __html: renderScenicDioramaSVG(c.id) }}
                 />
               )}
-              <View className='scenic-location-badge'>📍 {SCENE_META[c.id].location}</View>
+              <View className='scenic-location-badge'>📍 {getSceneMeta(c.id, c.name, c.sector).location}</View>
             </View>
             <View className='scenic-footer-bar'>
               <View className='stage-output-pill'>

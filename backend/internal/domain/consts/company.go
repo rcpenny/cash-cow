@@ -42,14 +42,23 @@ func (s Sector) Valid() bool {
 type SubSector uint16
 
 const (
-	SubSectorPremiumBaijiu  SubSector = 1 // 高端白酒
-	SubSectorStrongBaijiu   SubSector = 2 // 浓香白酒
-	SubSectorRetailBanking  SubSector = 3 // 零售金融
-	SubSectorSmartMfg       SubSector = 4 // 智能制造
-	SubSectorHydropower     SubSector = 5 // 水力发电
-	SubSectorEnergyMining   SubSector = 6 // 能源矿山
-	SubSectorDigitalTech    SubSector = 7 // 数字科技
-	SubSectorDairy          SubSector = 8 // 乳业牧场
+	SubSectorPremiumBaijiu  SubSector = 1  // 高端白酒
+	SubSectorStrongBaijiu   SubSector = 2  // 浓香白酒
+	SubSectorRetailBanking  SubSector = 3  // 零售金融
+	SubSectorSmartMfg       SubSector = 4  // 智能制造
+	SubSectorHydropower     SubSector = 5  // 水力发电
+	SubSectorEnergyMining   SubSector = 6  // 能源矿山
+	SubSectorDigitalTech    SubSector = 7  // 数字科技
+	SubSectorDairy          SubSector = 8  // 乳业牧场
+	SubSectorStateBanking   SubSector = 9  // 国有大行
+	SubSectorInsurance      SubSector = 10 // 综合保险
+	SubSectorOilGas         SubSector = 11 // 油气开采
+	SubSectorFoodBeverage   SubSector = 12 // 食品饮料
+	SubSectorAutoMfg        SubSector = 13 // 汽车制造
+	SubSectorHighway        SubSector = 14 // 高速公路
+	SubSectorTelecom        SubSector = 15 // 通信运营
+	SubSectorPharma         SubSector = 16 // 中药保健
+	SubSectorRailPort       SubSector = 17 // 铁路港口
 )
 
 var SubSectorName = map[SubSector]string{
@@ -61,6 +70,15 @@ var SubSectorName = map[SubSector]string{
 	SubSectorEnergyMining:  "能源矿山",
 	SubSectorDigitalTech:   "数字科技",
 	SubSectorDairy:         "乳业牧场",
+	SubSectorStateBanking:  "国有大行",
+	SubSectorInsurance:     "综合保险",
+	SubSectorOilGas:        "油气开采",
+	SubSectorFoodBeverage:  "食品饮料",
+	SubSectorAutoMfg:       "汽车制造",
+	SubSectorHighway:       "高速公路",
+	SubSectorTelecom:       "通信运营",
+	SubSectorPharma:        "中药保健",
+	SubSectorRailPort:      "铁路港口",
 }
 
 func (s SubSector) Name() string {

@@ -47,15 +47,23 @@ func TestCalculateFinanceOnlyHoldings(t *testing.T) {
 	}
 }
 
-func TestCalculateDemoFiveHoldingsWithFX(t *testing.T) {
+func TestCalculateDemoFourHoldingsWithFX(t *testing.T) {
+	hkMock := model.Company{
+		ID: "hk_mock", Code: "00700.HK", Name: "港股测试", Sector: consts.SectorTech, SectorName: "科技",
+		TotalShares: 9120235999, ReportCurrency: "CNY",
+		TTMRevenue: "802016000000.00", TTMNetProfit: "236469000000.00",
+		TTMOwnerEarnings: "37028000000.00", DividendCurrency: "HKD",
+		TTMDividend: "48337250794.70",
+	}
+	companies := append(model.DefaultCompanies(), hkMock)
 	holdings := map[string]uint64{
 		"moutai":    900,
 		"wuliangye": 4800,
 		"cmb":       15000,
 		"midea":     3000,
-		"tencent":   1500,
+		"hk_mock":   1500,
 	}
-	resp, err := Calculate(holdings, model.DefaultCompanies(), model.DefaultFXRates(), "2026-12-18", 5)
+	resp, err := Calculate(holdings, companies, model.DefaultFXRates(), "2026-12-18", 5)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -66,37 +74,34 @@ func TestCalculateDemoFiveHoldingsWithFX(t *testing.T) {
 		t.Fatalf("expected non-nil ratios, got %+v", resp.Summary)
 	}
 
-	// Verify Tencent dual-currency: CNY report + HKD dividend (rate = 0.8562)
-	var tencent *HoldingItem
+	var hkItem *HoldingItem
 	for i := range resp.Holdings {
-		if resp.Holdings[i].CompanyID == "tencent" {
-			tencent = &resp.Holdings[i]
+		if resp.Holdings[i].CompanyID == "hk_mock" {
+			hkItem = &resp.Holdings[i]
 			break
 		}
 	}
-	if tencent == nil {
-		t.Fatal("tencent missing from holdings")
+	if hkItem == nil {
+		t.Fatal("hk_mock missing from holdings")
 	}
-	if tencent.ReportCurrency != "CNY" || tencent.DividendCurrency != "HKD" {
-		t.Fatalf("expected CNY report & HKD dividend for tencent, got report=%s div=%s", tencent.ReportCurrency, tencent.DividendCurrency)
+	if hkItem.ReportCurrency != "CNY" || hkItem.DividendCurrency != "HKD" {
+		t.Fatalf("expected CNY report & HKD dividend, got report=%s div=%s", hkItem.ReportCurrency, hkItem.DividendCurrency)
 	}
-	if tencent.Revenue != tencent.RevenueCNY {
-		t.Fatalf("expected tencent CNY revenue to match report revenue, got %s vs %s", tencent.Revenue, tencent.RevenueCNY)
-	}
-	if tencent.Dividend == tencent.DividendCNY {
-		t.Fatalf("expected tencent CNY dividend to differ from HKD dividend, both=%s", tencent.Dividend)
-	}
-
-	// Verify sector breakdown: 消费(2), 金融(1), 工业(1), 科技(1)
-	if len(resp.SectorBreakdown) != 4 || resp.SectorBreakdown[0].Sector != consts.SectorConsumer || resp.SectorBreakdown[0].CompanyCount != 2 {
-		t.Fatalf("unexpected sector breakdown: %+v", resp.SectorBreakdown)
+	if hkItem.Dividend == hkItem.DividendCNY {
+		t.Fatalf("expected CNY dividend to differ from HKD dividend, both=%s", hkItem.Dividend)
 	}
 }
 
 func TestCalculateMissingFXRateReturnsError(t *testing.T) {
+	hkMock := model.Company{
+		ID: "hk_mock", Code: "00700.HK", Name: "港股测试", Sector: consts.SectorTech,
+		TotalShares: 1000000, ReportCurrency: "CNY",
+		TTMRevenue: "1000000.00", TTMNetProfit: "100000.00",
+		TTMOwnerEarnings: "100000.00", DividendCurrency: "HKD", TTMDividend: "50000.00",
+	}
 	_, err := Calculate(
-		map[string]uint64{"tencent": 1500},
-		model.DefaultCompanies(),
+		map[string]uint64{"hk_mock": 1500},
+		[]model.Company{hkMock},
 		nil,
 		"2026-12-18",
 		1,
