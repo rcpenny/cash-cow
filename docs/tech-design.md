@@ -30,16 +30,16 @@ flowchart LR
 
 ## 三、工程结构
 
-- **前端** `frontend/src/`：`domain/`（纯计算）、`platform/`（存储、震动、请求）、`store/`（状态）、`components/` + `views/`。
-- **后端** `backend/internal/`：`handler/`（接口）、`domain/summary`（`big.Rat` 穿透汇总）、`domain/consts`（行业编码）、`store/`（当前为 `LocalJSONStore`，写入 `backend/data/`）。
-- **联调**：前端直连 `127.0.0.1:8080`，后端未启动时回退本地缓存。
+- **前端** `frontend/src/`：`domain/`（纯计算）、`platform/`（存储、震动、请求）、`store/`（状态）、`components/`（`MacPrimitives` / `PunchCardBanner` / `FactorySheet` / `CabinetGrid` / `UnboxModal`）+ `views/`。
+- **后端** `backend/`：`cmd/server`（HTTP 服务）、`cmd/cron`（每日定时任务）、`internal/handler/`、`internal/domain/summary`（`big.Rat` 穿透汇总）、`internal/jobs/`（汇率与 TTM 同步）、`internal/store/`（当前为 `LocalJSONStore`，写入 `backend/data/`）。
+- **联调**：前端全部通过后端 API 获取与写入数据（本地直连 `127.0.0.1:8080`）。
 
 ## 四、接口
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/v1/health` | 健康检查 |
-| GET | `/api/v1/companies` | 严选名录 + 汇率 |
+| GET | `/api/v1/companies` | 严选名录 + 汇率（支持 `?q=` / `?sector=` / `?limit=` 与 `total`） |
 | GET | `/api/v1/bootstrap` | 用户状态（打孔容量、持仓、顺序、打孔记录） |
 | GET | `/api/v1/holdings/summary` | 单公司原币穿透 + 集团 CNY 汇总（仅聚合 `shares > 0`） |
 | POST | `/api/v1/punches` | 为新公司打孔（永久席位，不绑定股数，上限 20 家） |
@@ -64,13 +64,13 @@ DDL 见 `backend/sql/`（`000`–`006` 按序执行，种子 `seeds/dev_seed.sql
 - **精度**：金额与汇率用 `DECIMAL`，股数用 `BIGINT UNSIGNED`，禁用浮点。
 - **多币种**：公司按原币存储，集团汇总时按 `fx_rates` 折算 CNY。
 
-## 六、定时任务（待实现）
+## 六、定时任务（`backend/cmd/cron`）
 
-| 任务 | 频率 | 职责 |
-| --- | --- | --- |
-| `sync_company_ttm` | 每日 | 刷新总股本与 TTM 财报，更新 `ttm_updated_quarter` |
-| `sync_fx_rates` | 每日 | 拉取外币兑 CNY 汇率 |
-| `scrape_company_events` | 每日 | 公司事件搜刮器：抓取严选公司分红、回购与经营公告，供「动态」与旅行奶牛使用 |
+| 任务 | 状态 | 频率 | 职责 |
+| --- | --- | --- | --- |
+| `sync_company_ttm` | 已实现 | 每日 | 刷新总股本与 TTM 财报，更新 `ttm_updated_quarter` 与 `dev_seed.sql` |
+| `sync_fx_rates` | 已实现 | 每日 | 拉取外币兑 CNY 汇率 |
+| `scrape_company_events` | 待设计 | 每日 | 公司事件搜刮器：抓取严选公司分红、回购与经营公告，供「动态」使用 |
 
 ## 七、小程序注意事项
 

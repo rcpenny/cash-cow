@@ -136,7 +136,6 @@ export type SheetTarget =
   | null
   | CompanyId
   | '__company_catalog__'
-  | '__omaha_vault__'
   | '__about_fund__'
   | '__about_compliance__'
   | '__about_feedback__';
