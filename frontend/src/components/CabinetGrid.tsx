@@ -241,8 +241,6 @@ export const CabinetGrid: React.FC = () => {
           ))
         )}
       </View>
-
-      <View className='map-caption'>拖动公仔排序 · 轻戳听它汇报 · 点代码巡视</View>
     </View>
   );
 };

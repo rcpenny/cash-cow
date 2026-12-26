@@ -19,6 +19,7 @@ func main() {
 	}
 
 	api := handler.NewAPI(st)
+	api.SetAdminToken(cfg.AdminToken)
 	mux := http.NewServeMux()
 	// 健康检查
 	mux.HandleFunc("GET /api/v1/health", api.Health)
@@ -38,6 +39,16 @@ func main() {
 	mux.HandleFunc("POST /api/v1/orders/punch-pack", api.BuyPunchPack)
 	// 提交用户许愿与反馈（每人每个自然日最多 1 条）
 	mux.HandleFunc("POST /api/v1/feedbacks", api.CreateFeedback)
+	// 获取当前用户的历史许愿与开发者回信（含未读回信数）
+	mux.HandleFunc("GET /api/v1/feedbacks", api.ListMyFeedbacks)
+	// 将当前用户所有未读回信标为已读
+	mux.HandleFunc("POST /api/v1/feedbacks/read", api.MarkFeedbacksRead)
+	// 开发者拉取全部用户反馈（需 X-Admin-Token 鉴权）
+	mux.HandleFunc("GET /api/v1/admin/feedbacks", api.AdminListFeedbacks)
+	// 开发者回复指定反馈并更新状态（需 X-Admin-Token 鉴权）
+	mux.HandleFunc("POST /api/v1/admin/feedbacks/reply", api.AdminReplyFeedback)
+	// 开发者许愿回信工作台（内置单页 HTML）
+	mux.HandleFunc("GET /admin/feedbacks", api.AdminFeedbackPage)
 	// 获取当前用户持仓公司（shares > 0）的已发布经营动态（集团电报）
 	mux.HandleFunc("GET /api/v1/events", api.ListEvents)
 

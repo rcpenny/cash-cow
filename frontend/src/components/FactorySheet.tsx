@@ -3,7 +3,14 @@ import { View, Text, Input, Textarea } from '@tarojs/components';
 import { apiRequest, ApiError } from '@/platform/request';
 import { ALL_CATALOG_IDS, COMPANIES, SCENE_META } from '@/domain/catalog';
 import { fmtExact } from '@/domain/calculator';
-import type { BackendCompany, CompaniesCatalogResponse, CompanyId, ComputedCompany } from '@/domain/types';
+import type {
+  BackendCompany,
+  BackendFeedbackListResponse,
+  BackendUserFeedback,
+  CompaniesCatalogResponse,
+  CompanyId,
+  ComputedCompany,
+} from '@/domain/types';
 import {
   MAX_ACTIVE_SLOTS,
   PACK_PRICE_CNY,
@@ -153,6 +160,10 @@ export const FactorySheet: React.FC = () => {
   const [fbSubmitting, setFbSubmitting] = useState(false);
   const [fbMsg, setFbMsg] = useState<string | null>(null);
   const [fbError, setFbError] = useState<string | null>(null);
+  const [fbTab, setFbTab] = useState<'write' | 'inbox'>('write');
+  const [myFeedbacks, setMyFeedbacks] = useState<BackendUserFeedback[]>([]);
+  const [fbLoading, setFbLoading] = useState<boolean>(false);
+  const [fbUnread, setFbUnread] = useState<number>(0);
   const [pendingAddId, setPendingAddId] = useState<CompanyId | null>(null);
   const [addSharesText, setAddSharesText] = useState<string>('');
   const [addReason, setAddReason] = useState<string>('');
@@ -180,6 +191,42 @@ export const FactorySheet: React.FC = () => {
       setSearchResults([]);
       setCatalogNotice('');
     }
+  }, [openSheetId]);
+
+  useEffect(() => {
+    if (openSheetId !== '__about_feedback__') return;
+    let cancelled = false;
+    setFbLoading(true);
+    apiRequest<BackendFeedbackListResponse>({
+      path: '/api/v1/feedbacks',
+      method: 'GET',
+    })
+      .then((res) => {
+        if (cancelled) return;
+        const items = Array.isArray(res?.feedbacks) ? res.feedbacks : [];
+        const unread = Number(res?.unreadReplyCount) || 0;
+        setMyFeedbacks(items);
+        setFbUnread(unread);
+        if (unread > 0) {
+          setFbTab('inbox');
+          apiRequest({ path: '/api/v1/feedbacks/read', method: 'POST' })
+            .then(() => {
+              if (!cancelled) setFbUnread(0);
+            })
+            .catch(() => {});
+        } else {
+          setFbTab('write');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setMyFeedbacks([]);
+      })
+      .finally(() => {
+        if (!cancelled) setFbLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [openSheetId]);
 
   useEffect(() => {
@@ -505,15 +552,37 @@ export const FactorySheet: React.FC = () => {
       );
     }
 
-    // 2D. 给 CASH COW 反馈
+    // 2D. 给 CASH COW 反馈（写许愿签 / 我的回信）
     if (openSheetId === '__about_feedback__') {
+      const catLabelMap: Record<BackendUserFeedback['category'], string> = {
+        wishlist: '许愿公司',
+        suggestion: '功能建议',
+        bug: '问题反馈',
+      };
+      const statusLabelMap: Record<BackendUserFeedback['status'], string> = {
+        pending: '待查收',
+        accepted: '已采纳',
+        resolved: '已处理',
+        closed: '已关闭',
+      };
+      const fbTabOptions: ReadonlyArray<{ value: 'write' | 'inbox'; label: string }> = [
+        { value: 'write', label: '写许愿签' },
+        {
+          value: 'inbox',
+          label:
+            myFeedbacks.length > 0
+              ? `我的回信 (${myFeedbacks.length})`
+              : '我的回信',
+        },
+      ];
+
       return (
         <>
           <View className='sheet-header'>
             <View>
               <View className='replay-kicker'>WISHLIST & FEEDBACK</View>
               <View className='sheet-title' style={{ marginTop: '6px' }}>
-                给 CASH COW 反馈
+                许愿与回信
               </View>
             </View>
             <View className='sheet-close-btn' onClick={closeSheet}>
@@ -522,104 +591,182 @@ export const FactorySheet: React.FC = () => {
           </View>
 
           <View className='hq-sheet-body'>
-            <View className='hq-fund-desc' style={{ marginBottom: '14px' }}>
-              想收录哪家现金牛，或者有什么好玩点子？尽管扔过来，每人每天可提交 1 条。
-            </View>
-
             <MacSegmented
-              value={fbCategory}
-              options={FEEDBACK_CATEGORY_OPTIONS}
+              value={fbTab}
+              options={fbTabOptions}
               block
               className='hq-feedback-seg'
-              onChange={(cat) => {
-                setFbCategory(cat);
-                setFbError(null);
+              onChange={(nextTab) => {
+                setFbTab(nextTab);
+                if (nextTab === 'inbox' && fbUnread > 0) {
+                  apiRequest({ path: '/api/v1/feedbacks/read', method: 'POST' })
+                    .then(() => setFbUnread(0))
+                    .catch(() => {});
+                }
               }}
             />
 
-            <View className='hq-feedback-box'>
-              <View className='hq-feedback-slip-head'>
-                <Text className='hq-feedback-slip-tag'>
-                  {fbCategory === 'wishlist'
-                    ? 'WISH_SLIP.TXT · 许愿签'
-                    : fbCategory === 'suggestion'
-                      ? 'IDEA_NOTE.TXT · 建议笺'
-                      : 'ISSUE_LOG.TXT · 故障单'}
-                </Text>
-                <Text className='hq-feedback-count'>{fbContent.length} / 500</Text>
-              </View>
-              <Textarea
-                className='hq-feedback-textarea'
-                value={fbContent}
-                maxlength={500}
-                placeholder={
-                  fbCategory === 'wishlist'
-                    ? '想收录哪家现金牛？写下名称或代码，比如：格力电器 000651'
-                    : fbCategory === 'suggestion'
-                      ? '有什么想改进或新增的功能？欢迎说说你的想法'
-                      : '遇到了什么问题？简单描述一下操作步骤'
-                }
-                onInput={(e) => {
-                  setFbContent(e.detail.value || '');
-                  if (fbError) setFbError(null);
-                }}
-              />
-            </View>
+            {fbTab === 'write' ? (
+              <>
+                <View className='hq-fund-desc' style={{ marginBottom: '12px' }}>
+                  想收录哪家现金牛，或者有什么好玩点子？尽管扔过来，每人每天可提交 1 条。
+                </View>
 
-            <MacButton
-              variant='default'
-              block
-              disabled={fbSubmitting}
-              onClick={async () => {
-                if (fbSubmitting) return;
-                const trimmed = fbContent.trim();
-                if (!trimmed) {
-                  setFbError('先写点内容再投递吧');
-                  setFbMsg(null);
-                  return;
-                }
-                setFbSubmitting(true);
-                setFbError(null);
-                setFbMsg(null);
-                try {
-                  await apiRequest({
-                    path: '/api/v1/feedbacks',
-                    method: 'POST',
-                    data: { category: fbCategory, content: trimmed },
-                  });
-                  setFbContent('');
-                  setFbMsg('已投入总部信箱，开发者喝着咖啡看');
-                  sendFeedback();
-                } catch (err) {
-                  if (err instanceof ApiError && err.status === 429) {
-                    setFbError('今天已经投递过啦，明天再来许愿吧~');
-                  } else if (err instanceof ApiError) {
-                    setFbError(err.message || '投递失败，请稍后重试');
-                  } else {
-                    setFbError('网络不太通畅，请确认后端已启动后再试');
-                  }
-                } finally {
-                  setFbSubmitting(false);
-                }
-              }}
-            >
-              <Text>
-                {fbSubmitting
-                  ? '投递中...'
-                  : fbCategory === 'wishlist'
-                    ? '投递许愿签 ▸'
-                    : fbCategory === 'suggestion'
-                      ? '投递至总部信箱 ▸'
-                      : '提交问题反馈 ▸'}
-              </Text>
-            </MacButton>
-            {fbError && (
-              <View className='hq-toast hq-toast-error'>{fbError}</View>
-            )}
-            {(fbMsg || (!fbError && feedbackSent)) && (
-              <View className='hq-toast'>
-                {fbMsg || '已投入总部信箱，开发者喝着咖啡看'}
-              </View>
+                <MacSegmented
+                  value={fbCategory}
+                  options={FEEDBACK_CATEGORY_OPTIONS}
+                  block
+                  className='hq-feedback-seg'
+                  onChange={(cat) => {
+                    setFbCategory(cat);
+                    setFbError(null);
+                  }}
+                />
+
+                <View className='hq-feedback-box'>
+                  <View className='hq-feedback-slip-head'>
+                    <Text className='hq-feedback-slip-tag'>
+                      {fbCategory === 'wishlist'
+                        ? 'WISH_SLIP.TXT · 许愿签'
+                        : fbCategory === 'suggestion'
+                          ? 'IDEA_NOTE.TXT · 建议笺'
+                          : 'ISSUE_LOG.TXT · 故障单'}
+                    </Text>
+                    <Text className='hq-feedback-count'>{fbContent.length} / 500</Text>
+                  </View>
+                  <Textarea
+                    className='hq-feedback-textarea'
+                    value={fbContent}
+                    maxlength={500}
+                    placeholder={
+                      fbCategory === 'wishlist'
+                        ? '想收录哪家现金牛？写下名称或代码，比如：格力电器 000651'
+                        : fbCategory === 'suggestion'
+                          ? '有什么想改进或新增的功能？欢迎说说你的想法'
+                          : '遇到了什么问题？简单描述一下操作步骤'
+                    }
+                    onInput={(e) => {
+                      setFbContent(e.detail.value || '');
+                      if (fbError) setFbError(null);
+                    }}
+                  />
+                </View>
+
+                <MacButton
+                  variant='default'
+                  block
+                  disabled={fbSubmitting}
+                  onClick={async () => {
+                    if (fbSubmitting) return;
+                    const trimmed = fbContent.trim();
+                    if (!trimmed) {
+                      setFbError('先写点内容再投递吧');
+                      setFbMsg(null);
+                      return;
+                    }
+                    setFbSubmitting(true);
+                    setFbError(null);
+                    setFbMsg(null);
+                    try {
+                      await apiRequest({
+                        path: '/api/v1/feedbacks',
+                        method: 'POST',
+                        data: { category: fbCategory, content: trimmed },
+                      });
+                      setFbContent('');
+                      setFbMsg('已投入总部信箱，开发者喝着咖啡看');
+                      sendFeedback();
+                      const refreshed = await apiRequest<BackendFeedbackListResponse>({
+                        path: '/api/v1/feedbacks',
+                        method: 'GET',
+                      }).catch(() => null);
+                      if (refreshed && Array.isArray(refreshed.feedbacks)) {
+                        setMyFeedbacks(refreshed.feedbacks);
+                      }
+                    } catch (err) {
+                      if (err instanceof ApiError && err.status === 429) {
+                        setFbError('今天已经投递过啦，明天再来许愿吧~');
+                      } else if (err instanceof ApiError) {
+                        setFbError(err.message || '投递失败，请稍后重试');
+                      } else {
+                        setFbError('网络不太通畅，请确认后端已启动后再试');
+                      }
+                    } finally {
+                      setFbSubmitting(false);
+                    }
+                  }}
+                >
+                  <Text>
+                    {fbSubmitting
+                      ? '投递中...'
+                      : fbCategory === 'wishlist'
+                        ? '投递许愿签 ▸'
+                        : fbCategory === 'suggestion'
+                          ? '投递至总部信箱 ▸'
+                          : '提交问题反馈 ▸'}
+                  </Text>
+                </MacButton>
+                {fbError && (
+                  <View className='hq-toast hq-toast-error'>{fbError}</View>
+                )}
+                {(fbMsg || (!fbError && feedbackSent)) && (
+                  <View className='hq-toast'>
+                    {fbMsg || '已投入总部信箱，开发者喝着咖啡看'}
+                  </View>
+                )}
+              </>
+            ) : (
+              <MacTerminal
+                title='MAILBOX // 我的许愿与回信'
+                badge={`${String(myFeedbacks.length).padStart(2, '0')} ITEMS`}
+                ventsCount={20}
+                className='crt-fb-terminal'
+              >
+                {fbLoading ? (
+                  <View className='crt-fb-empty'>
+                    <Text>&gt; LOADING MAILBOX...</Text>
+                  </View>
+                ) : myFeedbacks.length === 0 ? (
+                  <View className='crt-fb-empty'>
+                    <Text>&gt; 还没有投递过许愿签，去左边写一条吧</Text>
+                  </View>
+                ) : (
+                  <View className='crt-fb-list'>
+                    {myFeedbacks.map((fb) => (
+                      <View className='crt-fb-item' key={fb.id}>
+                        <View className='crt-fb-head'>
+                          <Text className='crt-fb-date'>
+                            {fb.feedbackDate} · {catLabelMap[fb.category] || fb.category}
+                          </Text>
+                          <Text
+                            className={`crt-fb-status ${fb.replyContent ? 'is-replied' : ''}`}
+                          >
+                            {fb.replyContent
+                              ? statusLabelMap[fb.status] || '已回信'
+                              : '待查收'}
+                          </Text>
+                        </View>
+                        <View className='crt-fb-user-msg'>
+                          <Text>{fb.content}</Text>
+                        </View>
+                        {fb.replyContent ? (
+                          <View className='crt-fb-reply-box'>
+                            <Text className='crt-fb-reply-kicker'>
+                              &gt; 开发者回信
+                              {fb.repliedAt ? ` · ${fb.repliedAt.slice(0, 10)}` : ''}
+                            </Text>
+                            <Text className='crt-fb-reply-txt'>{fb.replyContent}</Text>
+                          </View>
+                        ) : (
+                          <Text className='crt-fb-waiting'>
+                            &gt; 已投入总部信箱，等待开发者回信...
+                          </Text>
+                        )}
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </MacTerminal>
             )}
           </View>
         </>

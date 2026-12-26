@@ -63,7 +63,10 @@ const (
 	FeedbackCategorySuggestion = "suggestion"
 	FeedbackCategoryBug        = "bug"
 
-	FeedbackStatusPending = "pending"
+	FeedbackStatusPending  = "pending"
+	FeedbackStatusAccepted = "accepted"
+	FeedbackStatusResolved = "resolved"
+	FeedbackStatusClosed   = "closed"
 )
 
 var ValidFeedbackCategories = map[string]bool{
@@ -72,15 +75,26 @@ var ValidFeedbackCategories = map[string]bool{
 	FeedbackCategoryBug:        true,
 }
 
-// UserFeedback 对应 005_user_feedbacks.sql
+var ValidFeedbackStatuses = map[string]bool{
+	FeedbackStatusPending:  true,
+	FeedbackStatusAccepted: true,
+	FeedbackStatusResolved: true,
+	FeedbackStatusClosed:   true,
+}
+
+// UserFeedback 对应 005_user_feedbacks.sql（含开发者回信与已读状态）
 type UserFeedback struct {
 	ID           uint64 `json:"id"`
 	UserID       uint64 `json:"userId"`
 	OpenID       string `json:"-"`
+	MaskedOpenID string `json:"maskedOpenId,omitempty"`
 	FeedbackDate string `json:"feedbackDate"`
 	Category     string `json:"category"`
 	Content      string `json:"content"`
 	Status       string `json:"status"`
+	ReplyContent string `json:"replyContent,omitempty"`
+	RepliedAt    string `json:"repliedAt,omitempty"`
+	ReplyReadAt  string `json:"replyReadAt,omitempty"`
 	CreatedAt    string `json:"createdAt"`
 }
 

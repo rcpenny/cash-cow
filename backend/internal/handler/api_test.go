@@ -449,3 +449,128 @@ func TestListEvents(t *testing.T) {
 		}
 	}
 }
+
+func TestFeedbackReplyFlow(t *testing.T) {
+	st, err := store.NewLocalJSONStore(t.TempDir())
+	if err != nil {
+		t.Fatalf("init store: %v", err)
+	}
+	api := NewAPI(st)
+	api.SetAdminToken("secret-dev-token")
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/v1/feedbacks", api.CreateFeedback)
+	mux.HandleFunc("GET /api/v1/feedbacks", api.ListMyFeedbacks)
+	mux.HandleFunc("POST /api/v1/feedbacks/read", api.MarkFeedbacksRead)
+	mux.HandleFunc("GET /api/v1/admin/feedbacks", api.AdminListFeedbacks)
+	mux.HandleFunc("POST /api/v1/admin/feedbacks/reply", api.AdminReplyFeedback)
+	mux.HandleFunc("GET /admin/feedbacks", api.AdminFeedbackPage)
+	h := middleware.Auth(true, "user-alice")(mux)
+
+	// 1. Alice submits feedback
+	createReq := httptest.NewRequest(http.MethodPost, "/api/v1/feedbacks", strings.NewReader(`{"category":"wishlist","content":"想收录格力电器 000651"}`))
+	createReq.Header.Set("X-Dev-OpenID", "user-alice")
+	createRec := httptest.NewRecorder()
+	h.ServeHTTP(createRec, createReq)
+	if createRec.Code != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", createRec.Code, createRec.Body.String())
+	}
+
+	// 2. Admin endpoint rejects missing/wrong token with 403
+	badAdminReq := httptest.NewRequest(http.MethodGet, "/api/v1/admin/feedbacks", nil)
+	badAdminRec := httptest.NewRecorder()
+	h.ServeHTTP(badAdminRec, badAdminReq)
+	if badAdminRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 without admin token, got %d", badAdminRec.Code)
+	}
+
+	// 3. Admin lists pending feedbacks -> sees Alice's #1
+	adminListReq := httptest.NewRequest(http.MethodGet, "/api/v1/admin/feedbacks?status=pending", nil)
+	adminListReq.Header.Set("X-Admin-Token", "secret-dev-token")
+	adminListRec := httptest.NewRecorder()
+	h.ServeHTTP(adminListRec, adminListReq)
+	if adminListRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 admin list, got %d", adminListRec.Code)
+	}
+	var adminList struct {
+		Feedbacks []model.UserFeedback `json:"feedbacks"`
+		Total     int                  `json:"total"`
+	}
+	if err := json.NewDecoder(adminListRec.Body).Decode(&adminList); err != nil {
+		t.Fatalf("decode admin list: %v", err)
+	}
+	if adminList.Total != 1 || adminList.Feedbacks[0].ID != 1 {
+		t.Fatalf("expected 1 pending feedback, got %+v", adminList)
+	}
+
+	// 4. Admin replies to #1
+	replyReq := httptest.NewRequest(http.MethodPost, "/api/v1/admin/feedbacks/reply", strings.NewReader(`{"id":1,"replyContent":"收到！格力已排入下一批严选研究池。","status":"accepted"}`))
+	replyReq.Header.Set("X-Admin-Token", "secret-dev-token")
+	replyRec := httptest.NewRecorder()
+	h.ServeHTTP(replyRec, replyReq)
+	if replyRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on reply, got %d: %s", replyRec.Code, replyRec.Body.String())
+	}
+
+	// 5. Alice fetches GET /api/v1/feedbacks -> sees reply & unreadReplyCount=1
+	myReq := httptest.NewRequest(http.MethodGet, "/api/v1/feedbacks", nil)
+	myReq.Header.Set("X-Dev-OpenID", "user-alice")
+	myRec := httptest.NewRecorder()
+	h.ServeHTTP(myRec, myReq)
+	if myRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on GET /api/v1/feedbacks, got %d", myRec.Code)
+	}
+	var myResp struct {
+		Feedbacks        []model.UserFeedback `json:"feedbacks"`
+		UnreadReplyCount int                  `json:"unreadReplyCount"`
+	}
+	if err := json.NewDecoder(myRec.Body).Decode(&myResp); err != nil {
+		t.Fatalf("decode my feedbacks: %v", err)
+	}
+	if myResp.UnreadReplyCount != 1 || len(myResp.Feedbacks) != 1 || myResp.Feedbacks[0].ReplyContent == "" || myResp.Feedbacks[0].Status != "accepted" {
+		t.Fatalf("unexpected alice inbox: %+v", myResp)
+	}
+
+	// 6. Bob fetches GET /api/v1/feedbacks -> user isolation, sees 0
+	bobReq := httptest.NewRequest(http.MethodGet, "/api/v1/feedbacks", nil)
+	bobReq.Header.Set("X-Dev-OpenID", "user-bob")
+	bobRec := httptest.NewRecorder()
+	h.ServeHTTP(bobRec, bobReq)
+	var bobResp struct {
+		Feedbacks        []model.UserFeedback `json:"feedbacks"`
+		UnreadReplyCount int                  `json:"unreadReplyCount"`
+	}
+	_ = json.NewDecoder(bobRec.Body).Decode(&bobResp)
+	if len(bobResp.Feedbacks) != 0 || bobResp.UnreadReplyCount != 0 {
+		t.Fatalf("expected bob inbox empty, got %+v", bobResp)
+	}
+
+	// 7. Alice marks replies read -> unreadReplyCount becomes 0
+	readReq := httptest.NewRequest(http.MethodPost, "/api/v1/feedbacks/read", nil)
+	readReq.Header.Set("X-Dev-OpenID", "user-alice")
+	readRec := httptest.NewRecorder()
+	h.ServeHTTP(readRec, readReq)
+	if readRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on read, got %d", readRec.Code)
+	}
+
+	myReq2 := httptest.NewRequest(http.MethodGet, "/api/v1/feedbacks", nil)
+	myReq2.Header.Set("X-Dev-OpenID", "user-alice")
+	myRec2 := httptest.NewRecorder()
+	h.ServeHTTP(myRec2, myReq2)
+	var myResp2 struct {
+		UnreadReplyCount int `json:"unreadReplyCount"`
+	}
+	_ = json.NewDecoder(myRec2.Body).Decode(&myResp2)
+	if myResp2.UnreadReplyCount != 0 {
+		t.Fatalf("expected unreadReplyCount=0 after mark read, got %d", myResp2.UnreadReplyCount)
+	}
+
+	// 8. Admin HTML page serves 200
+	pageReq := httptest.NewRequest(http.MethodGet, "/admin/feedbacks", nil)
+	pageRec := httptest.NewRecorder()
+	h.ServeHTTP(pageRec, pageReq)
+	if pageRec.Code != http.StatusOK || !strings.Contains(pageRec.Body.String(), "开发者许愿回信台") {
+		t.Fatalf("expected admin HTML page, got %d", pageRec.Code)
+	}
+}
