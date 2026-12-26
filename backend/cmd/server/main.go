@@ -38,6 +38,8 @@ func main() {
 	mux.HandleFunc("POST /api/v1/orders/punch-pack", api.BuyPunchPack)
 	// 提交用户许愿与反馈（每人每个自然日最多 1 条）
 	mux.HandleFunc("POST /api/v1/feedbacks", api.CreateFeedback)
+	// 获取当前用户持仓公司（shares > 0）的已发布经营动态（集团电报）
+	mux.HandleFunc("GET /api/v1/events", api.ListEvents)
 
 	root := middleware.CORS(middleware.Auth(cfg.AllowDevAuth, cfg.DevOpenID)(mux))
 

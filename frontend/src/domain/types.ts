@@ -267,3 +267,27 @@ export interface HoldingGroupSummaryResponse {
   sectorBreakdown: BackendSectorBreakdownItem[];
   holdings: BackendHoldingSummaryItem[];
 }
+
+
+export type EventCategory = 'capital' | 'product' | 'mgmt';
+
+export interface BackendEventFeedItem {
+  id: number;
+  companyId: CompanyId;
+  companyCode: string;
+  companyName: string;
+  category: EventCategory;
+  eventDate: string;
+  factSummary: string;
+  ownerTake: string;
+  userShares: number;
+  userDividendCny?: string;
+  userImpactText?: string;
+  sourceName: string;
+  sourceUrl?: string;
+}
+
+export interface BackendEventsResponse {
+  events: BackendEventFeedItem[];
+  total: number;
+}

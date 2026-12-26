@@ -47,10 +47,11 @@ flowchart LR
 | POST | `/api/v1/holdings/order` | 保存展柜在持公司拖拽排序 |
 | POST | `/api/v1/orders/punch-pack` | 扩容买断（每批 +4 孔，封顶 20 孔） |
 | POST | `/api/v1/feedbacks` | 许愿与反馈（每人每日 1 条，超限 `429`） |
+| GET | `/api/v1/events` | 持仓公司（`shares > 0`）已发布经营动态（含个人落袋/增厚测算） |
 
 ## 五、数据表
 
-DDL 见 `backend/sql/`（`000`–`006` 按序执行，种子 `seeds/dev_seed.sql`）。
+DDL 见 `backend/sql/`（`000`–`007` 按序执行，种子 `seeds/dev_seed.sql`）。
 
 | 表 | 层 | 要点 |
 | --- | --- | --- |
@@ -60,6 +61,7 @@ DDL 见 `backend/sql/`（`000`–`006` 按序执行，种子 `seeds/dev_seed.sql
 | `user_holdings` | 用户 | `(user_id, company_id)` 主键，`shares >= 0`（清仓保留 `0` 股记录） |
 | `user_feedbacks` | 用户 | Append-Only，`(user_id, feedback_date)` 唯一 |
 | `user_punches` | 用户 | 永久打孔席位，Append-Only，`(user_id, company_id)` 唯一 |
+| `company_events` | 公共 | 严选公司经营动态（`capital`/`product`/`mgmt`，`draft`→`published` 人工审核） |
 
 - **精度**：金额与汇率用 `DECIMAL`，股数用 `BIGINT UNSIGNED`，禁用浮点。
 - **多币种**：公司按原币存储，集团汇总时按 `fx_rates` 折算 CNY。
@@ -70,7 +72,7 @@ DDL 见 `backend/sql/`（`000`–`006` 按序执行，种子 `seeds/dev_seed.sql
 | --- | --- | --- | --- |
 | `sync_company_ttm` | 已实现 | 每日 | 刷新总股本与 TTM 财报，更新 `ttm_updated_quarter` 与 `dev_seed.sql` |
 | `sync_fx_rates` | 已实现 | 每日 | 拉取外币兑 CNY 汇率 |
-| `scrape_company_events` | 待设计 | 每日 | 公司事件搜刮器：抓取严选公司分红、回购与经营公告，供「动态」使用 |
+| `scrape_company_events` | 已实现 | 每日 | 公司事件搜刮器：拉取公开公告，按 3 条话术铁律生成 `draft` 草稿待人工审核 |
 
 ## 七、小程序注意事项
 

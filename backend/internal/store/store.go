@@ -18,4 +18,6 @@ type Store interface {
 	SaveFXRates(rates []model.FXRate) error
 	GetCompanies() ([]model.Company, error)
 	SaveCompanies(companies []model.Company) error
+	GetCompanyEvents() ([]model.CompanyEvent, error)
+	SaveCompanyEvents(events []model.CompanyEvent) error
 }

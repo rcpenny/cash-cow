@@ -94,3 +94,40 @@ INSERT INTO user_holdings (user_id, company_id, shares) VALUES
   (1, 'midea',     3000),
   (1, 'tencent',   1500)
 ON DUPLICATE KEY UPDATE shares = VALUES(shares);
+
+
+-- 严选公司经营动态（2026年11月-12月：美的集团 + 贵州茅台已审核发布）
+INSERT INTO company_events (
+  id, company_id, category, event_date,
+  fact_summary, owner_take,
+  dividend_per_share, dividend_currency, buyback_cancel_pct,
+  source_name, source_url, status
+) VALUES
+(1, 'midea',  'mgmt',    '2026-12-24',
+ '何享健将 3,000 万股（28.4 亿）内部转入「广东辰略」，年约 1.29 亿分红永续定向研发，非减持。',
+ '实控人没往外减持，而是把这笔分红划去专做基础研发，这份长期心思对小股东挺友好。',
+ NULL, NULL, NULL, '深交所公告', NULL, 'published'),
+(2, 'moutai', 'capital', '2026-12-18',
+ '2026 年中期分红派发落地，每股派现 25.60 元、合计派发 320.02 亿元，创中期分红新高。',
+ '年底大红包破纪录啦！320 亿真现金直接打进账，当这帮酿酒人的老板实在太踏实了！',
+ 25.6000, 'CNY', NULL, '上交所公告', NULL, 'published'),
+(3, 'moutai', 'mgmt',    '2026-12-14',
+ '市场工作会定调 2027 渠道转型，推行低库存考核与社会渠道「赛马」机制，紧盯真实动销。',
+ '行情冷也不靠压货灌水，老老实实盯紧低库存和真实开瓶——帮咱看厂的管理层很清醒！',
+ NULL, NULL, NULL, '证券时报 / 茅台市场工作会', NULL, 'published'),
+(4, 'midea',  'capital', '2026-12-11',
+ '121.06 亿回购收官，1.48 亿股正式注销，总股本由 76.31 亿降至 74.82 亿股。',
+ '一分钱没多掏，咱手里美的的持股比例直接白涨 1.95%，这波注销式回购太解气了！',
+ NULL, NULL, 1.950, '深交所公告', NULL, 'published'),
+(5, 'moutai', 'mgmt',    '2026-11-28',
+ '北京、上海等多家历史合资贸易公司启动清算注销，配额统一收回茅台销售公司直管。',
+ '把历史中间商清干净，以前漏出去的渠道利润终于全收回来，归咱全体股东了！',
+ NULL, NULL, NULL, '36氪 / 公开工商信息', NULL, 'published'),
+(6, 'midea',  'product', '2026-11-18',
+ '免打孔分体空调 PortaSplit 与 R290 环保系列亮相西班牙暖通展，欧洲本地化渠道持续扩张。',
+ '咱家的免打孔空调在欧洲卖到断货、二手还溢价，老外排着队给咱厂子买单的感觉太爽了！',
+ NULL, NULL, NULL, 'Midea 官网 / 西班牙 C&R 展', NULL, 'published')
+ON DUPLICATE KEY UPDATE
+  fact_summary = VALUES(fact_summary),
+  owner_take   = VALUES(owner_take),
+  status       = VALUES(status);

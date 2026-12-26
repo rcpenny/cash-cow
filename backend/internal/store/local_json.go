@@ -252,3 +252,39 @@ func (s *LocalJSONStore) SaveCompanies(companies []model.Company) error {
 	}
 	return os.Rename(tmp, p)
 }
+
+
+func (s *LocalJSONStore) eventsFilePath() string {
+	return filepath.Join(s.dataDir, "company_events.json")
+}
+
+func (s *LocalJSONStore) GetCompanyEvents() ([]model.CompanyEvent, error) {
+	s.mu.RLock()
+	p := s.eventsFilePath()
+	raw, err := os.ReadFile(p)
+	s.mu.RUnlock()
+
+	if err == nil {
+		var list []model.CompanyEvent
+		if uErr := json.Unmarshal(raw, &list); uErr == nil && len(list) > 0 {
+			return list, nil
+		}
+	}
+	return model.DefaultCompanyEvents(), nil
+}
+
+func (s *LocalJSONStore) SaveCompanyEvents(events []model.CompanyEvent) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	data, err := json.MarshalIndent(events, "", "  ")
+	if err != nil {
+		return err
+	}
+	p := s.eventsFilePath()
+	tmp := p + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, p)
+}
