@@ -2935,3 +2935,317 @@ body {
   font-size: 10px;
   color: #4b5458;
 }
+
+/* --------------------------------------------------------------------------
+   14. 路线 A · Snow White × Teenage Engineering 实体股权卡匣架 + 像素小奶牛
+   -------------------------------------------------------------------------- */
+.asset-rack-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 2px 10px;
+}
+
+.asset-rack-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-secondary);
+}
+
+.asset-rack-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cartridge-bay {
+  background: #e2dcce;
+  border: 1px solid rgba(26, 28, 30, 0.1);
+  border-radius: 16px;
+  padding: 9px;
+  box-shadow:
+    inset 0 2px 5px rgba(26, 28, 30, 0.14),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.cartridge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.cartridge-plate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cartridge-empty {
+  padding: 26px 12px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.cartridge {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #fcfbf6 0%, #efeae0 100%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2.5px 0 #c5beb0,
+    0 5px 12px rgba(26, 28, 30, 0.09);
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease, opacity 0.12s ease;
+}
+
+.cartridge:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 4px 0 #c5beb0,
+    0 9px 18px rgba(26, 28, 30, 0.13);
+}
+
+.cartridge:active {
+  transform: translateY(1.5px);
+  box-shadow:
+    inset 0 1px 2px rgba(26, 28, 30, 0.16),
+    0 0.5px 0 #c5beb0;
+}
+
+.cartridge.dragging {
+  opacity: 0.45;
+  transform: scale(0.97);
+}
+
+.cartridge.drag-over {
+  outline: 2px dashed var(--brand-navy);
+  outline-offset: -2px;
+}
+
+.cartridge-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cartridge-no {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: #6e7175;
+  letter-spacing: 0.04em;
+}
+
+.cartridge-grip {
+  flex: 1;
+  height: 5px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(26, 28, 30, 0.16) 0px,
+    rgba(26, 28, 30, 0.16) 1.5px,
+    transparent 1.5px,
+    transparent 4px
+  );
+}
+
+.cartridge-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+.cartridge-mid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.cartridge-icon-well {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #e9e4d8;
+  border: 1px solid rgba(26, 28, 30, 0.1);
+  box-shadow:
+    inset 0 1.5px 2.5px rgba(26, 28, 30, 0.12),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pixel-cow-svg {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.cartridge-title-col {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cartridge-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cartridge-code {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #6e7175;
+}
+
+.cartridge-lcd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4.5px 7px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #d5dde0 0%, #c2ccd0 100%);
+  border: 1px solid rgba(22, 26, 28, 0.24);
+  box-shadow: inset 0 1.5px 2.5px rgba(0, 0, 0, 0.16);
+  font-family: var(--font-mono);
+}
+
+.cartridge-lcd-div {
+  font-size: 11px;
+  font-weight: 800;
+  color: #161a1c;
+  font-variant-numeric: tabular-nums;
+}
+
+.cartridge-lcd-unit {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #163d6e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 铭牌列表态 */
+.cartridge.cartridge-plate {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 11px;
+}
+
+.cartridge-plate-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cartridge-plate-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.cartridge-plate-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.cartridge-plate-desc {
+  display: block;
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cartridge-plate-right {
+  text-align: right;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cartridge-plate-div {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #163d6e;
+  font-variant-numeric: tabular-nums;
+}
+
+.cartridge-plate-shares {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: #6e7175;
+}
+
+/* 公司详情弹窗：像素小奶牛键帽徽标头栏 + CRT 实业产出条 */
+.sheet-cow-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sheet-cow-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fcfaf5 0%, #ede8db 100%);
+  border: 1px solid rgba(26, 28, 30, 0.2);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1.5px 0 rgba(26, 28, 30, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.company-crt-physical {
+  margin-top: 10px;
+  padding: 7px 9px;
+  border-radius: 4px;
+  background: rgba(22, 26, 28, 0.065);
+  border: 1px solid rgba(22, 26, 28, 0.14);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.company-crt-physical-txt {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #161a1c;
+  line-height: 1.4;
+}
