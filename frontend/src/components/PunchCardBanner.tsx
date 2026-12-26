@@ -112,38 +112,24 @@ export const PunchCardBanner: React.FC = () => {
         </View>
       </MacTerminal>
 
-      {expanded && (
+      {expanded && remainingPunches <= 0 && totalPunchCapacity < MAX_ACTIVE_SLOTS && (
         <View className='punch-banner-foot-area'>
-          {totalPunchCapacity < MAX_ACTIVE_SLOTS && (
-            <MacButton
-              variant='default'
-              block
-              className='mac-punch-cta'
-              onClick={() => buyPunchPack()}
-            >
-              <View className='mac-punch-cta-left'>
-                <Text className='mac-cta-price'>¥{PACK_PRICE_CNY}</Text>
-                <View className='mac-cta-divider' />
-                <Text className='mac-cta-text'>
-                  解锁 {PACK_PUNCH_SIZE} 个卡槽（{totalPunchCapacity} →{' '}
-                  {Math.min(MAX_ACTIVE_SLOTS, totalPunchCapacity + PACK_PUNCH_SIZE)} · 演示）
-                </Text>
-              </View>
-              <Text className='mac-cta-arrow'>▸</Text>
-            </MacButton>
-          )}
-
-          <View className='punch-foot-bar'>
-            <Text className='punch-foot-note'>
-              免费 4 槽 · 打孔即永久席位，调股不耗孔
-            </Text>
-            <Text
-              className='punch-fund-link'
-              onClick={() => openSheet('__about_fund__')}
-            >
-              养活小奶牛 ▸
-            </Text>
-          </View>
+          <MacButton
+            variant='default'
+            block
+            className='mac-punch-cta'
+            onClick={() => buyPunchPack()}
+          >
+            <View className='mac-punch-cta-left'>
+              <Text className='mac-cta-price'>¥{PACK_PRICE_CNY}</Text>
+              <View className='mac-cta-divider' />
+              <Text className='mac-cta-text'>
+                解锁 {PACK_PUNCH_SIZE} 个卡槽（{totalPunchCapacity} →{' '}
+                {Math.min(MAX_ACTIVE_SLOTS, totalPunchCapacity + PACK_PUNCH_SIZE)} · 演示）
+              </Text>
+            </View>
+            <Text className='mac-cta-arrow'>▸</Text>
+          </MacButton>
         </View>
       )}
     </View>
