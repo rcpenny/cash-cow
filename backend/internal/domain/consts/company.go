@@ -57,6 +57,8 @@ const (
 	SubSectorAutoMfg        SubSector = 13 // 汽车制造
 	SubSectorHighway        SubSector = 14 // 高速公路
 	SubSectorTelecom        SubSector = 15 // 通信运营
+	SubSectorPharma         SubSector = 16 // 中药保健
+	SubSectorRailPort       SubSector = 17 // 铁路港口
 )
 
 var SubSectorName = map[SubSector]string{
@@ -75,6 +77,8 @@ var SubSectorName = map[SubSector]string{
 	SubSectorAutoMfg:       "汽车制造",
 	SubSectorHighway:       "高速公路",
 	SubSectorTelecom:       "通信运营",
+	SubSectorPharma:        "中药保健",
+	SubSectorRailPort:      "铁路港口",
 }
 
 func (s SubSector) Name() string {
