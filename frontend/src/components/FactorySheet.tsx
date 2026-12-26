@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, Input, Textarea } from '@tarojs/components';
 import { apiRequest, ApiError } from '@/platform/request';
-import { COMPANIES, getSceneMeta } from '@/domain/catalog';
+import { COMPANIES } from '@/domain/catalog';
 import { fmtExact } from '@/domain/calculator';
 import type {
   BackendCompany,
@@ -9,7 +9,6 @@ import type {
   BackendUserFeedback,
   CompaniesCatalogResponse,
   CompanyId,
-  ComputedCompany,
 } from '@/domain/types';
 import {
   MAX_ACTIVE_SLOTS,
@@ -17,8 +16,7 @@ import {
   PACK_PUNCH_SIZE,
   useGroupStore,
 } from '@/store/GroupContext';
-import { renderScenicDioramaSVG } from '@/art/scenicDioramas';
-import { ToyFigure } from './ToyFigure';
+import { PixelCowIcon, resolvePixelCowSector } from './PixelCowIcon';
 import { MacButton, MacSegmented, MacTerminal } from './MacPrimitives';
 
 const FEEDBACK_CATEGORY_OPTIONS = [
@@ -26,111 +24,6 @@ const FEEDBACK_CATEGORY_OPTIONS = [
   { value: 'suggestion', label: '功能建议' },
   { value: 'bug', label: '问题反馈' },
 ] as const;
-
-const InventoryRack: React.FC<{ c: ComputedCompany }> = ({ c }) => {
-  const count = Math.max(1, Math.round(c.physicalVal));
-
-  if (c.physical.type === 'wine-moutai' || c.physical.type === 'wine-wly') {
-    const cls = c.physical.type === 'wine-moutai' ? 'moutai' : 'wly';
-    const shown = Math.min(count, 42);
-    const perRow = 14;
-    const rows: number[] = [];
-    for (let i = 0; i < shown; i += perRow) {
-      rows.push(Math.min(perRow, shown - i));
-    }
-    return (
-      <View className='clean-rack'>
-        {rows.map((len, rIdx) => (
-          <View className='rack-row' key={rIdx}>
-            {Array.from({ length: len }).map((_, bIdx) => (
-              <View className={`bottle-3d ${cls}`} key={bIdx} />
-            ))}
-            {rIdx === rows.length - 1 && count > shown && (
-              <Text className='rack-more'>+{count - shown} 瓶</Text>
-            )}
-          </View>
-        ))}
-      </View>
-    );
-  }
-
-  if (c.physical.type === 'appliance') {
-    const shown = Math.min(count, 18);
-    return (
-      <View className='clean-rack'>
-        <View className='ac-grid-clean'>
-          {Array.from({ length: shown }).map((_, idx) => (
-            <View className='ac-tile' key={idx}>
-              <View className='ac-fan-clean' />
-              <View className='ac-vents' />
-            </View>
-          ))}
-        </View>
-        {count > shown && (
-          <View style={{ marginTop: '8px', textAlign: 'center' }}>
-            <Text className='rack-more'>+ 另有 {count - shown} 台成品已发往全球</Text>
-          </View>
-        )}
-      </View>
-    );
-  }
-
-  if (
-    c.physical.type === 'hydro' ||
-    c.physical.type === 'energy' ||
-    c.physical.type === 'tech-cloud' ||
-    c.physical.type === 'dairy' ||
-    c.physical.type === 'generic'
-  ) {
-    const iconMap = { hydro: '⚡', energy: '🚂', 'tech-cloud': '☁️', dairy: '🥛', generic: '🏭' };
-    const labelMap = {
-      hydro: '年度归属绿电产出',
-      energy: '年度归属能源产出',
-      'tech-cloud': '年度归属活跃连接',
-      dairy: '年度归属纯奶产出',
-      generic: '年度归属实业产出',
-    };
-    return (
-      <View className='clean-rack'>
-        <View className='bank-clean-flow'>
-          <View className='bank-box' style={{ flex: 1 }}>
-            <Text className='bank-box-small'>
-              {iconMap[c.physical.type]} {labelMap[c.physical.type]}
-            </Text>
-            <Text className='bank-box-strong'>
-              {Math.round(c.physicalVal).toLocaleString()} {c.physical.shortUnit}
-            </Text>
-          </View>
-        </View>
-        <View className='rack-secondary-note'>
-          {c.physical.secondaryText(c.physicalVal, c.ratio)}
-        </View>
-      </View>
-    );
-  }
-
-  const deposits = Math.round((c.physical.depositsTotal || 0) * c.ratio);
-  const loans = Math.round(c.physicalVal);
-  return (
-    <View className='clean-rack'>
-      <View className='bank-clean-flow'>
-        <View className='bank-box'>
-          <Text className='bank-box-small'>归属吸收存款</Text>
-          <Text className='bank-box-strong'>¥{deposits.toLocaleString()}万</Text>
-        </View>
-        <View className='bank-dots'>
-          <View className='bank-dot' />
-          <View className='bank-dot' />
-          <View className='bank-dot' />
-        </View>
-        <View className='bank-box'>
-          <Text className='bank-box-small'>归属发放贷款</Text>
-          <Text className='bank-box-strong'>¥{loans.toLocaleString()}万</Text>
-        </View>
-      </View>
-    </View>
-  );
-};
 
 export const FactorySheet: React.FC = () => {
   const {
@@ -156,7 +49,6 @@ export const FactorySheet: React.FC = () => {
     punchBusy,
   } = useGroupStore();
 
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const [fbCategory, setFbCategory] = useState<'wishlist' | 'suggestion' | 'bug'>('wishlist');
   const [fbContent, setFbContent] = useState('');
   const [fbSubmitting, setFbSubmitting] = useState(false);
@@ -773,17 +665,33 @@ export const FactorySheet: React.FC = () => {
       );
     }
 
-    // 3. 公司巡视实景 Sheet
+    // 3. 公司巡视实景 Sheet（路线 A：像素小奶牛键帽徽标 + 统一 MacTerminal 实业读数与命令行调股）
     const c = getComputedCompany(openSheetId);
     const maxBar = Math.max(c.revenue, c.netProfit, c.dividend, 1);
+    const punchInfo = getActivePunchInfo(c.id);
+    const sectorKey = resolvePixelCowSector(c.sector, c.physical.type);
+    const slotLabel = punchInfo
+      ? `SLOT ${String(punchInfo.holeNumber).padStart(2, '0')}`
+      : 'EQUITY';
+    const physicalLine =
+      c.physical.type === 'bank'
+        ? `归属吸收存款 ¥${Math.round((c.physical.depositsTotal || 0) * c.ratio).toLocaleString()}万 · 发放贷款 ¥${Math.round(
+            c.physicalVal
+          ).toLocaleString()}万`
+        : `今年归属产出约 ${Math.round(c.physicalVal).toLocaleString()} ${c.physical.unitName}`;
 
     return (
       <>
         <View className='sheet-header'>
-          <View>
-            <View className='sheet-title'>{c.alias}</View>
-            <View className='sheet-sub'>
-              {c.name} · {c.code} · {c.sector}
+          <View className='sheet-cow-head'>
+            <View className='sheet-cow-badge'>
+              <PixelCowIcon companyId={c.id} sector={sectorKey} size={26} />
+            </View>
+            <View>
+              <View className='sheet-title'>{c.name}</View>
+              <View className='sheet-sub'>
+                {slotLabel} · {c.code} · {c.sector}
+              </View>
             </View>
           </View>
           <View className='sheet-close-btn' onClick={closeSheet}>
@@ -791,52 +699,8 @@ export const FactorySheet: React.FC = () => {
           </View>
         </View>
 
-        {/* 3D 视差实景微缩风物舞台 */}
-        <View className='diorama-3d-card'>
-          <View
-            className='diorama-stage scenic-stage'
-            style={{ transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)` }}
-            // @ts-ignore H5 mousemove parallax
-            onMouseMove={(e: any) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -10;
-              const ry = ((e.clientX - rect.left) / rect.width - 0.5) * 12;
-              setTilt({ rx, ry });
-            }}
-            onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
-          >
-            <View className='scenic-viewport'>
-              {process.env.TARO_ENV === 'weapp' ? (
-                <View
-                  className='scenic-weapp-fallback'
-                  style={{
-                    background: `linear-gradient(135deg, ${c.color}22 0%, ${c.accent}44 100%)`,
-                  }}
-                >
-                  <ToyFigure id={c.id} showFx={false} />
-                </View>
-              ) : (
-                <div
-                  className='scenic-svg-host'
-                  dangerouslySetInnerHTML={{ __html: renderScenicDioramaSVG(c.id) }}
-                />
-              )}
-              <View className='scenic-location-badge'>📍 {getSceneMeta(c.id, c.name, c.sector).location}</View>
-            </View>
-            <View className='scenic-footer-bar'>
-              <View className='stage-output-pill'>
-                {Math.round(c.physicalVal).toLocaleString()} {c.physical.unitName}
-              </View>
-              <View className='stage-sub-note'>
-                {c.physical.secondaryText(c.physicalVal, c.ratio)}
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* 经营汇总 + 终端持股 I/O（统一复用 1984 Snow White MacTerminal） */}
+        {/* 经营汇总 + 终端持股 I/O + 实业产出读数（统一复用 1984 Snow White MacTerminal） */}
         {(() => {
-          const punchInfo = getActivePunchInfo(c.id);
           const draftNum = Math.max(0, parseInt(draftShares || '0', 10) || 0);
           const previewCompany = editingShares && draftNum !== c.shares
             ? getComputedCompany(c.id, draftNum)
@@ -1025,6 +889,11 @@ export const FactorySheet: React.FC = () => {
                     <View className='funnel-fill fill-div' style={{ width: `${(c.dividend / maxBar) * 100}%` }} />
                   </View>
                 </View>
+                <View className='company-crt-physical'>
+                  <PixelCowIcon companyId={c.id} sector={sectorKey} size={20} />
+                  <Text className='company-crt-physical-txt'>{physicalLine}</Text>
+                </View>
+
                 <View className={`company-crt-note ${c.dividendWarning ? 'warn' : ''}`}>
                   {c.dividendWarning ? '! ' : '✓ '}
                   {c.dividendNote}
@@ -1033,17 +902,6 @@ export const FactorySheet: React.FC = () => {
             </MacTerminal>
           );
         })()}
-
-        {/* 实体库存陈列架 */}
-        <View className='shelf-card'>
-          <View className='shelf-card-head'>
-            <Text className='shelf-card-title'>{c.physical.warehouseTitle}</Text>
-            <Text className='shelf-card-count'>
-              {Math.round(c.physicalVal).toLocaleString()} {c.physical.shortUnit}
-            </Text>
-          </View>
-          <InventoryRack c={c} />
-        </View>
 
         <View className='disclaimer-text' style={{ textAlign: 'center', marginTop: '4px' }}>
           数据均来自上市公司公开披露财报，仅供个人记录参考，不构成投资建议，与所涉上市公司无任何官方关联。
