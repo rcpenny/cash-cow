@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Image } from '@tarojs/components';
-import { SCENE_META } from '@/domain/catalog';
+import { getSceneMeta } from '@/domain/catalog';
 import type { CompanyId } from '@/domain/types';
 
 import moutaiToy from '@/assets/toys/moutai-toy.png';
@@ -101,7 +101,7 @@ interface ToyFigureProps {
 
 export const ToyFigure: React.FC<ToyFigureProps> = ({ id, showFx = true }) => {
   const src = TOY_IMAGES[id];
-  const meta = SCENE_META[id];
+  const meta = getSceneMeta(id);
 
   if (src) {
     return (

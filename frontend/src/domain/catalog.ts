@@ -425,3 +425,102 @@ export const COMPANIES: Record<CompanyId, CompanyProfile> = {
 };
 
 export const ALL_CATALOG_IDS: CompanyId[] = Object.keys(COMPANIES) as CompanyId[];
+
+interface DynamicBackendHint {
+  code?: string;
+  name?: string;
+  alias?: string;
+  sector?: number;
+  sectorName?: string;
+  subSectorName?: string;
+  totalShares?: number;
+  admissionNote?: string;
+  physicalJson?: {
+    unitName?: string;
+    shortUnit?: string;
+    totalOutput?: number;
+    depositsTotal?: number;
+  };
+}
+
+const SECTOR_VISUAL_PALETTE: Record<number, { color: string; accent: string; physicalType: CompanyProfile['physical']['type'] }> = {
+  1: { color: '#9a3412', accent: '#f59e0b', physicalType: 'energy' },     // 能源
+  2: { color: '#b42b21', accent: '#e0a124', physicalType: 'generic' },    // 消费
+  3: { color: '#1b4b84', accent: '#f59e0b', physicalType: 'bank' },       // 金融
+  4: { color: '#1d4ed8', accent: '#38bdf8', physicalType: 'appliance' },  // 工业
+  5: { color: '#0f766e', accent: '#2dd4bf', physicalType: 'tech-cloud' }, // 科技/通信
+  6: { color: '#15803d', accent: '#86efac', physicalType: 'generic' },    // 医药
+  7: { color: '#0369a1', accent: '#38bdf8', physicalType: 'hydro' },      // 公用/水电
+  8: { color: '#334155', accent: '#94a3b8', physicalType: 'generic' },    // 交运
+  9: { color: '#475569', accent: '#cbd5e1', physicalType: 'energy' },     // 材料
+};
+
+/**
+ * 解除前端 8 家硬编码：有定制配置走 COMPANIES，其余所有后端 A 股现金牛自动按行业生成完整视图模型。
+ */
+export function getCompanyVisualProfile(id: CompanyId, hint?: DynamicBackendHint): CompanyProfile {
+  if (id in COMPANIES) {
+    return COMPANIES[id];
+  }
+  const palette = SECTOR_VISUAL_PALETTE[hint?.sector || 0] || {
+    color: '#224c80',
+    accent: '#94a3b8',
+    physicalType: 'generic' as const,
+  };
+  const name = hint?.name || id;
+  const alias = hint?.alias || `${name}实业基地`;
+  const sectorLabel = hint?.subSectorName || hint?.sectorName || '严选实业';
+  const pj = hint?.physicalJson;
+  const unitName = pj?.unitName || '份年度实业产出';
+  const shortUnit = pj?.shortUnit || '份';
+  const totalOutput = pj?.totalOutput || 10000000;
+
+  return {
+    id,
+    code: hint?.code || id,
+    name,
+    alias,
+    sector: sectorLabel,
+    color: palette.color,
+    accent: palette.accent,
+    defaultShares: 1000,
+    stepShares: 100,
+    totalShares: hint?.totalShares || 1000000000,
+    revenue: 0,
+    grossMargin: 0,
+    netProfit: 0,
+    freeCashFlow: 0,
+    totalDividend: 0,
+    employees: 10000,
+    dividendNote: hint?.admissionNote || '严选 A 股现金牛 · 公开财报 TTM 穿透计算',
+    dividendWarning: false,
+    payoutMonths: [],
+    events: [],
+    physical: {
+      unitName,
+      shortUnit,
+      totalOutput,
+      depositsTotal: pj?.depositsTotal,
+      secondaryText: (val) => `按持股比例穿透，今年归属约 ${Math.round(val).toLocaleString()} ${unitName}`,
+      warehouseTitle: `${alias} · 年度归属产出`,
+      warehouseDesc: `${name}的真实业务每天都在为你运转，持续创造现金流与分红。`,
+      type: palette.physicalType,
+    },
+    pokeLines: [
+      (c) => `老板好！今年为你产出约 ${Math.round(c.physicalVal).toLocaleString()} ${shortUnit}，实业稳步运转中！`,
+      (c) => `${name}报到～今年预计为你落袋现金 ¥${Math.round(c.dividend).toLocaleString()}！`,
+      () => '把市场先生关在门外，专注名下好生意的现金流。',
+    ],
+    admission: hint?.admissionNote || '严选 A 股高现金流分红企业',
+  };
+}
+
+export function getSceneMeta(id: CompanyId, name?: string, sector?: string): { location: string; toyName: string } {
+  if (id in SCENE_META) {
+    return SCENE_META[id];
+  }
+  return {
+    location: sector || '严选 A 股实业基地',
+    toyName: `${name || id} 现金奶牛`,
+  };
+}

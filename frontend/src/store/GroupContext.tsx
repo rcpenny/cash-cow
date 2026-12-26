@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { COMPANIES } from '@/domain/catalog';
+import { getCompanyVisualProfile } from '@/domain/catalog';
 import { buildComputedCompanyFromApi, getSignedDividend2026 } from '@/domain/calculator';
 import {
   DEFAULT_LIFE_BILLS,
@@ -24,16 +24,7 @@ import { triggerHaptic } from '@/platform/haptic';
 import { ApiError, apiRequest } from '@/platform/request';
 
 function buildEmptyHoldings(): Record<CompanyId, number> {
-  return {
-    moutai: 0,
-    wuliangye: 0,
-    cmb: 0,
-    midea: 0,
-    cypc: 0,
-    shenhua: 0,
-    tencent: 0,
-    yili: 0,
-  };
+  return {};
 }
 
 export const MAX_ACTIVE_SLOTS = 20;
@@ -165,15 +156,19 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const applyRemoteState = useCallback((remote: PersistedGroupData) => {
     if (remote?.order !== undefined) {
-      setOrder(remote.order.filter((id) => id in COMPANIES));
+      setOrder(remote.order);
     } else if (remote?.holdings) {
       const derivedOrder = (Object.keys(remote.holdings) as CompanyId[]).filter(
-        (id) => id in COMPANIES && (remote.holdings[id] || 0) > 0
+        (id) => (remote.holdings[id] || 0) > 0
       );
       setOrder(derivedOrder);
     }
     if (remote?.holdings) {
-      setHoldings({ ...buildEmptyHoldings(), ...remote.holdings });
+      const nextHoldings: Record<CompanyId, number> = {};
+      Object.entries(remote.holdings).forEach(([k, v]) => {
+        if (typeof v === 'number') nextHoldings[k] = v;
+      });
+      setHoldings(nextHoldings);
     }
     if (typeof remote?.punchCapacity === 'number') {
       setTotalPunchCapacity(remote.punchCapacity);
@@ -190,7 +185,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       .then((res) => {
         if (cancelled) return;
         if (Array.isArray(res?.companies)) {
-          setCatalogCompanies(res.companies.filter((c) => c.id in COMPANIES));
+          setCatalogCompanies(res.companies);
         }
         if (Array.isArray(res?.fxRates)) {
           const map: Record<string, number> = {};
@@ -588,7 +583,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const stepShares = useCallback(
     (id: CompanyId, delta: number) => {
-      const c = COMPANIES[id];
+      const c = getCompanyVisualProfile(id);
       const current = holdings[id] || c.stepShares;
       const nextVal = Math.max(Math.max(MIN_PUNCH_SHARES, c.stepShares), current + delta * c.stepShares);
       setHoldings((prev) => ({ ...prev, [id]: nextVal }));

@@ -75,7 +75,7 @@ func TestCompaniesCatalog(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode companies: %v", err)
 	}
-	if len(resp.Companies) != 8 || resp.Total != 8 || len(resp.FXRates) != 1 {
+	if len(resp.Companies) != 30 || resp.Total != 30 || len(resp.FXRates) != 1 {
 		t.Fatalf("unexpected catalog size: companies=%d total=%d fxRates=%d", len(resp.Companies), resp.Total, len(resp.FXRates))
 	}
 }
@@ -105,18 +105,18 @@ func TestCompaniesSearchAndFilter(t *testing.T) {
 		t.Fatalf("q=600519 failed: code=%d total=%d list=%v", code, total, list)
 	}
 
-	// 2. Case-insensitive search by HK ticker suffix
-	if code, list, total := get("/api/v1/companies?q=hk"); code != 200 || total != 1 || len(list) != 1 || list[0].ID != "tencent" {
-		t.Fatalf("q=hk failed: code=%d total=%d list=%v", code, total, list)
+	// 2. Case-insensitive search by A-share ticker / name
+	if code, list, total := get("/api/v1/companies?q=格力"); code != 200 || total != 1 || len(list) != 1 || list[0].ID != "gree" {
+		t.Fatalf("q=格力 failed: code=%d total=%d list=%v", code, total, list)
 	}
 
-	// 3. Filter by SectorConsumer (消费: moutai, wuliangye, yili)
-	if code, list, total := get(fmt.Sprintf("/api/v1/companies?sector=%d", consts.SectorConsumer)); code != 200 || total != 3 || len(list) != 3 {
+	// 3. Filter by SectorConsumer (消费: 8 A-share companies)
+	if code, list, total := get(fmt.Sprintf("/api/v1/companies?sector=%d", consts.SectorConsumer)); code != 200 || total != 8 || len(list) != 8 {
 		t.Fatalf("sector=%d failed: code=%d total=%d len=%d", consts.SectorConsumer, code, total, len(list))
 	}
 
-	// 4. Limit truncates returned slice while preserving total
-	if code, list, total := get("/api/v1/companies?limit=2"); code != 200 || total != 8 || len(list) != 2 {
+	// 4. Limit truncates returned slice while preserving total (30 A-share companies)
+	if code, list, total := get("/api/v1/companies?limit=2"); code != 200 || total != 30 || len(list) != 2 {
 		t.Fatalf("limit=2 failed: code=%d total=%d len=%d", code, total, len(list))
 	}
 
@@ -137,9 +137,9 @@ func TestCompaniesSearchAndFilter(t *testing.T) {
 func TestPunchCardLifecycle(t *testing.T) {
 	h := setupTestServer(t)
 
-	// 1. Default bootstrap returns 5 demo holdings + 5 punches + capacity 8
+	// 1. Default bootstrap returns 4 demo A-share holdings + 4 punches + capacity 8
 	rec, st := doStateReq(t, h, http.MethodGet, "/api/v1/bootstrap", nil)
-	if rec.Code != http.StatusOK || len(st.Holdings) != 5 || len(st.PunchHistory) != 5 || st.PunchCapacity != 8 {
+	if rec.Code != http.StatusOK || len(st.Holdings) != 4 || len(st.PunchHistory) != 4 || st.PunchCapacity != 8 {
 		t.Fatalf("bootstrap failed: code=%d cap=%d punches=%d holdings=%v", rec.Code, st.PunchCapacity, len(st.PunchHistory), st.Holdings)
 	}
 
@@ -161,12 +161,12 @@ func TestPunchCardLifecycle(t *testing.T) {
 		t.Fatalf("expected 400 for >140 rune reason, got %d", rec.Code)
 	}
 
-	// 4. Punch cypc succeeds (6/8) without setting shares yet
+	// 4. Punch cypc succeeds (5/8) without setting shares yet
 	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{
 		"companyId": "cypc",
 		"reason":    "永续水电现金流",
 	})
-	if rec.Code != http.StatusOK || len(st.PunchHistory) != 6 || st.Holdings["cypc"] != 0 {
+	if rec.Code != http.StatusOK || len(st.PunchHistory) != 5 || st.Holdings["cypc"] != 0 {
 		t.Fatalf("punch cypc failed: code=%d punches=%d shares=%d", rec.Code, len(st.PunchHistory), st.Holdings["cypc"])
 	}
 
@@ -183,14 +183,14 @@ func TestPunchCardLifecycle(t *testing.T) {
 		"companyId": "cypc",
 		"shares":    1000,
 	})
-	if rec.Code != http.StatusOK || st.Holdings["cypc"] != 1000 || len(st.Order) != 6 {
+	if rec.Code != http.StatusOK || st.Holdings["cypc"] != 1000 || len(st.Order) != 5 {
 		t.Fatalf("set shares failed: code=%d shares=%d order=%v", rec.Code, st.Holdings["cypc"], st.Order)
 	}
 	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/holdings/shares", map[string]any{
 		"companyId": "cypc",
 		"shares":    0,
 	})
-	if rec.Code != http.StatusOK || st.Holdings["cypc"] != 0 || len(st.Order) != 5 || len(st.PunchHistory) != 6 {
+	if rec.Code != http.StatusOK || st.Holdings["cypc"] != 0 || len(st.Order) != 4 || len(st.PunchHistory) != 5 {
 		t.Fatalf("clear to 0 shares failed: code=%d order=%v punches=%d", rec.Code, st.Order, len(st.PunchHistory))
 	}
 	if _, exists := st.Holdings["cypc"]; !exists {
@@ -200,7 +200,7 @@ func TestPunchCardLifecycle(t *testing.T) {
 		"companyId": "cypc",
 		"shares":    500,
 	})
-	if rec.Code != http.StatusOK || st.Holdings["cypc"] != 500 || len(st.Order) != 6 || len(st.PunchHistory) != 6 {
+	if rec.Code != http.StatusOK || st.Holdings["cypc"] != 500 || len(st.Order) != 5 || len(st.PunchHistory) != 5 {
 		t.Fatalf("buyback shares failed: code=%d order=%v punches=%d", rec.Code, st.Order, len(st.PunchHistory))
 	}
 
@@ -211,11 +211,11 @@ func TestPunchCardLifecycle(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 for partial order, got %d", rec.Code)
 	}
-	newOrder := []string{"tencent", "cypc", "midea", "cmb", "wuliangye", "moutai"}
+	newOrder := []string{"cypc", "midea", "cmb", "wuliangye", "moutai"}
 	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/holdings/order", map[string]any{
 		"order": newOrder,
 	})
-	if rec.Code != http.StatusOK || len(st.Order) != 6 || st.Order[0] != "tencent" {
+	if rec.Code != http.StatusOK || len(st.Order) != 5 || st.Order[0] != "cypc" {
 		t.Fatalf("reorder failed: code=%d order=%v", rec.Code, st.Order)
 	}
 
@@ -280,7 +280,7 @@ func TestPunchCapacity402(t *testing.T) {
 	h := middleware.Auth(true, "cap-user")(mux)
 
 	// 5th punch returns 402
-	rec, _ := doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{"companyId": "tencent"})
+	rec, _ := doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{"companyId": "gree"})
 	if rec.Code != http.StatusPaymentRequired {
 		t.Fatalf("expected 402 when punch capacity full, got %d", rec.Code)
 	}
@@ -290,7 +290,7 @@ func TestPunchCapacity402(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("buy pack failed: %d", rec.Code)
 	}
-	rec, state := doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{"companyId": "tencent"})
+	rec, state := doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{"companyId": "gree"})
 	if rec.Code != http.StatusOK || len(state.PunchHistory) != 5 {
 		t.Fatalf("5th punch after pack failed: code=%d punches=%d", rec.Code, len(state.PunchHistory))
 	}
@@ -309,7 +309,7 @@ func TestHoldingsSummaryEndpoint(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode summary: %v", err)
 	}
-	if resp.BaseCurrency != "CNY" || resp.CompanyCount != 5 || resp.HoldingDays < 1 {
+	if resp.BaseCurrency != "CNY" || resp.CompanyCount != 4 || resp.HoldingDays < 1 {
 		t.Fatalf("unexpected summary header: %+v", resp)
 	}
 	if resp.Summary.GrossMarginPct == nil || resp.Summary.NetMarginPct == nil || resp.Summary.PayoutRatioPct == nil {
