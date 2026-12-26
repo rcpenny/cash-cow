@@ -2815,3 +2815,123 @@ body {
   font-size: 9.5px;
   color: #4b5458;
 }
+
+/* --------------------------------------------------------------------------
+   13. 用户许愿回信 · DISK 02 未读提示点 + CRT 回信箱
+   -------------------------------------------------------------------------- */
+.mac-disk-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.mac-disk-unread-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: var(--brand-red);
+  box-shadow: 0 0 0 2px rgba(212, 56, 44, 0.2);
+  flex-shrink: 0;
+}
+
+.crt-fb-terminal {
+  margin-bottom: 6px;
+}
+
+.crt-fb-empty {
+  position: relative;
+  z-index: 2;
+  padding: 20px 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #363e42;
+}
+
+.crt-fb-list {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.crt-fb-item {
+  padding: 10px 0 9px;
+  border-bottom: 1px dashed rgba(22, 26, 28, 0.22);
+}
+
+.crt-fb-item:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.crt-fb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.crt-fb-date {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #3a4245;
+}
+
+.crt-fb-status {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 2px;
+  border: 1px solid rgba(22, 26, 28, 0.32);
+  color: #3a4245;
+}
+
+.crt-fb-status.is-replied {
+  background: #1d2123;
+  color: #e4eaec;
+  border-color: #1d2123;
+}
+
+.crt-fb-user-msg {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #161a1c;
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+
+.crt-fb-reply-box {
+  margin-top: 7px;
+  padding: 6px 8px;
+  border-left: 2.5px solid #163d6e;
+  background: rgba(244, 248, 249, 0.44);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.crt-fb-reply-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #163d6e;
+}
+
+.crt-fb-reply-txt {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #161a1c;
+  white-space: pre-wrap;
+}
+
+.crt-fb-waiting {
+  display: block;
+  margin-top: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #4b5458;
+}

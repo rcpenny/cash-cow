@@ -291,3 +291,22 @@ export interface BackendEventsResponse {
   events: BackendEventFeedItem[];
   total: number;
 }
+
+
+export interface BackendUserFeedback {
+  id: number;
+  userId: number;
+  feedbackDate: string;
+  category: 'wishlist' | 'suggestion' | 'bug';
+  content: string;
+  status: 'pending' | 'accepted' | 'resolved' | 'closed';
+  replyContent?: string;
+  repliedAt?: string;
+  replyReadAt?: string;
+  createdAt: string;
+}
+
+export interface BackendFeedbackListResponse {
+  feedbacks: BackendUserFeedback[];
+  unreadReplyCount: number;
+}

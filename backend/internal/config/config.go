@@ -3,10 +3,11 @@ package config
 import "os"
 
 type Config struct {
-	Port          string
-	DataDir       string
-	DevOpenID     string
-	AllowDevAuth  bool
+	Port         string
+	DataDir      string
+	DevOpenID    string
+	AllowDevAuth bool
+	AdminToken   string
 }
 
 func Load() Config {
@@ -23,10 +24,15 @@ func Load() Config {
 		devOpenID = "dev-openid-local"
 	}
 	allowDev := os.Getenv("ENV") != "production"
+	adminToken := os.Getenv("ADMIN_TOKEN")
+	if adminToken == "" && allowDev {
+		adminToken = "dev-admin-token"
+	}
 	return Config{
 		Port:         port,
 		DataDir:      dataDir,
 		DevOpenID:    devOpenID,
 		AllowDevAuth: allowDev,
+		AdminToken:   adminToken,
 	}
 }

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,12 +21,38 @@ import (
 )
 
 type API struct {
-	mu    sync.Mutex
-	store store.Store
+	mu         sync.Mutex
+	store      store.Store
+	adminToken string
 }
 
 func NewAPI(st store.Store) *API {
 	return &API{store: st}
+}
+
+func (a *API) SetAdminToken(token string) {
+	a.adminToken = strings.TrimSpace(token)
+}
+
+func (a *API) checkAdminAuth(w http.ResponseWriter, r *http.Request) bool {
+	if a.adminToken == "" {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin API disabled (ADMIN_TOKEN not configured)"})
+		return false
+	}
+	provided := strings.TrimSpace(r.Header.Get("X-Admin-Token"))
+	if subtle.ConstantTimeCompare([]byte(provided), []byte(a.adminToken)) != 1 {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "invalid admin token"})
+		return false
+	}
+	return true
+}
+
+func maskOpenID(openID string) string {
+	r := []rune(openID)
+	if len(r) <= 6 {
+		return openID
+	}
+	return string(r[:4]) + "…" + string(r[len(r)-3:])
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
@@ -418,6 +445,113 @@ func (a *API) CreateFeedback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, fb)
+}
+
+// GET /api/v1/feedbacks — 返回当前用户自己提交的所有反馈与未读回信数
+func (a *API) ListMyFeedbacks(w http.ResponseWriter, r *http.Request) {
+	openID := middleware.OpenIDFromContext(r.Context())
+	list, err := a.store.ListUserFeedbacks(openID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	unread := 0
+	for _, item := range list {
+		if item.ReplyContent != "" && item.ReplyReadAt == "" {
+			unread++
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"feedbacks":        list,
+		"unreadReplyCount": unread,
+	})
+}
+
+// POST /api/v1/feedbacks/read — 将当前用户所有未读回信标为已读
+func (a *API) MarkFeedbacksRead(w http.ResponseWriter, r *http.Request) {
+	openID := middleware.OpenIDFromContext(r.Context())
+	marked, err := a.store.MarkFeedbackRepliesRead(openID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"markedCount":      marked,
+		"unreadReplyCount": 0,
+	})
+}
+
+// GET /api/v1/admin/feedbacks — 开发者拉取全部用户反馈（需 X-Admin-Token 鉴权）
+func (a *API) AdminListFeedbacks(w http.ResponseWriter, r *http.Request) {
+	if !a.checkAdminAuth(w, r) {
+		return
+	}
+	statusFilter := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("status")))
+	if statusFilter == "" {
+		statusFilter = "all"
+	}
+	if statusFilter != "all" && statusFilter != "pending" && statusFilter != "replied" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid status filter (all|pending|replied)"})
+		return
+	}
+	list, err := a.store.ListAllFeedbacks(statusFilter)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	for i := range list {
+		list[i].MaskedOpenID = maskOpenID(list[i].OpenID)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"feedbacks": list,
+		"total":     len(list),
+	})
+}
+
+// POST /api/v1/admin/feedbacks/reply — 开发者回复指定反馈并更新状态（需 X-Admin-Token 鉴权）
+func (a *API) AdminReplyFeedback(w http.ResponseWriter, r *http.Request) {
+	if !a.checkAdminAuth(w, r) {
+		return
+	}
+	var req struct {
+		ID           uint64 `json:"id"`
+		ReplyContent string `json:"replyContent"`
+		Status       string `json:"status"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
+		return
+	}
+	if req.ID == 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id is required"})
+		return
+	}
+	reply := strings.TrimSpace(req.ReplyContent)
+	replyLen := utf8.RuneCountInString(reply)
+	if replyLen == 0 || replyLen > 500 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "回信长度须在 1~500 字之间"})
+		return
+	}
+	status := strings.TrimSpace(req.Status)
+	if status == "" {
+		status = model.FeedbackStatusAccepted
+	}
+	if !model.ValidFeedbackStatuses[status] {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "无效的状态值"})
+		return
+	}
+
+	updated, err := a.store.ReplyFeedback(req.ID, reply, status)
+	if err != nil {
+		if errors.Is(err, store.ErrFeedbackNotFound) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "未找到该反馈记录"})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	updated.MaskedOpenID = maskOpenID(updated.OpenID)
+	writeJSON(w, http.StatusOK, updated)
 }
 
 // GET /api/v1/events — 返回当前用户持仓 > 0 公司的已发布经营动态（支持可选 ?category=capital|product|mgmt、?limit=）

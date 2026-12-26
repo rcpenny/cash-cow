@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text } from '@tarojs/components';
+import { apiRequest } from '@/platform/request';
+import type { BackendFeedbackListResponse } from '@/domain/types';
 import {
   computeGroupSummary,
   fmtCompact,
@@ -94,8 +96,31 @@ export const HqView: React.FC = () => {
     list,
     punchHistory,
     groupSummary,
+    openSheetId,
     openSheet,
   } = useGroupStore();
+
+  const [unreadReplies, setUnreadReplies] = useState<number>(0);
+
+  useEffect(() => {
+    if (openSheetId !== null) return;
+    let cancelled = false;
+    apiRequest<BackendFeedbackListResponse>({
+      path: '/api/v1/feedbacks',
+      method: 'GET',
+    })
+      .then((res) => {
+        if (!cancelled) {
+          setUnreadReplies(Number(res?.unreadReplyCount) || 0);
+        }
+      })
+      .catch(() => {
+        /* 静默忽略未读检测异常 */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [openSheetId]);
 
   const localSummary = computeGroupSummary(list);
   const totalDiv2026 = groupSummary
@@ -284,8 +309,13 @@ export const HqView: React.FC = () => {
             </View>
             <View className='mac-disk-label'>
               <View className='mac-disk-stripe is-green' />
-              <Text className='mac-disk-code'>DISK 02</Text>
-              <Text className='mac-disk-name'>许愿与反馈</Text>
+              <View className='mac-disk-code-row'>
+                <Text className='mac-disk-code'>DISK 02</Text>
+                {unreadReplies > 0 && <View className='mac-disk-unread-dot' />}
+              </View>
+              <Text className='mac-disk-name'>
+                {unreadReplies > 0 ? '许愿 · 有回信' : '许愿与反馈'}
+              </Text>
             </View>
           </View>
           <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_compliance__')}>

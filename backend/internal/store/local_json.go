@@ -122,16 +122,65 @@ func (s *LocalJSONStore) feedbacksFilePath() string {
 	return filepath.Join(s.dataDir, "feedbacks.json")
 }
 
+// storedFeedback 用于本地 JSON 持久化，保留 openId 以便跨请求按用户隔离。
+type storedFeedback struct {
+	ID           uint64 `json:"id"`
+	UserID       uint64 `json:"userId"`
+	OpenID       string `json:"openId"`
+	FeedbackDate string `json:"feedbackDate"`
+	Category     string `json:"category"`
+	Content      string `json:"content"`
+	Status       string `json:"status"`
+	ReplyContent string `json:"replyContent,omitempty"`
+	RepliedAt    string `json:"repliedAt,omitempty"`
+	ReplyReadAt  string `json:"replyReadAt,omitempty"`
+	CreatedAt    string `json:"createdAt"`
+}
+
+func (sf storedFeedback) toModel() model.UserFeedback {
+	return model.UserFeedback{
+		ID:           sf.ID,
+		UserID:       sf.UserID,
+		OpenID:       sf.OpenID,
+		FeedbackDate: sf.FeedbackDate,
+		Category:     sf.Category,
+		Content:      sf.Content,
+		Status:       sf.Status,
+		ReplyContent: sf.ReplyContent,
+		RepliedAt:    sf.RepliedAt,
+		ReplyReadAt:  sf.ReplyReadAt,
+		CreatedAt:    sf.CreatedAt,
+	}
+}
+
+func (s *LocalJSONStore) loadFeedbacksLocked() []storedFeedback {
+	p := s.feedbacksFilePath()
+	var list []storedFeedback
+	if raw, err := os.ReadFile(p); err == nil {
+		_ = json.Unmarshal(raw, &list)
+	}
+	return list
+}
+
+func (s *LocalJSONStore) saveFeedbacksLocked(list []storedFeedback) error {
+	data, err := json.MarshalIndent(list, "", "  ")
+	if err != nil {
+		return err
+	}
+	p := s.feedbacksFilePath()
+	tmp := p + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, p)
+}
+
 // CreateFeedback 写入一条用户反馈，同一 openID 每个自然日最多 1 条。
 func (s *LocalJSONStore) CreateFeedback(openID string, fb *model.UserFeedback) (*model.UserFeedback, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	p := s.feedbacksFilePath()
-	var list []model.UserFeedback
-	if raw, err := os.ReadFile(p); err == nil {
-		_ = json.Unmarshal(raw, &list)
-	}
+	list := s.loadFeedbacksLocked()
 
 	now := time.Now()
 	dateStr := fb.FeedbackDate
@@ -149,30 +198,118 @@ func (s *LocalJSONStore) CreateFeedback(openID string, fb *model.UserFeedback) (
 		}
 	}
 
-	created := *fb
-	created.ID = maxID + 1
-	created.OpenID = openID
-	created.FeedbackDate = dateStr
-	if created.Status == "" {
-		created.Status = model.FeedbackStatusPending
+	status := fb.Status
+	if status == "" {
+		status = model.FeedbackStatusPending
 	}
-	if created.CreatedAt == "" {
-		created.CreatedAt = now.Format(time.RFC3339)
+	createdAt := fb.CreatedAt
+	if createdAt == "" {
+		createdAt = now.Format(time.RFC3339)
+	}
+
+	created := storedFeedback{
+		ID:           maxID + 1,
+		UserID:       fb.UserID,
+		OpenID:       openID,
+		FeedbackDate: dateStr,
+		Category:     fb.Category,
+		Content:      fb.Content,
+		Status:       status,
+		CreatedAt:    createdAt,
 	}
 
 	list = append(list, created)
-	data, err := json.MarshalIndent(list, "", "  ")
-	if err != nil {
+	if err := s.saveFeedbacksLocked(list); err != nil {
 		return nil, err
 	}
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return nil, err
+	res := created.toModel()
+	return &res, nil
+}
+
+// ListUserFeedbacks 按 ID 倒序返回指定用户提交的全部反馈。
+func (s *LocalJSONStore) ListUserFeedbacks(openID string) ([]model.UserFeedback, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	list := s.loadFeedbacksLocked()
+	out := make([]model.UserFeedback, 0)
+	for i := len(list) - 1; i >= 0; i-- {
+		if list[i].OpenID == openID {
+			out = append(out, list[i].toModel())
+		}
 	}
-	if err := os.Rename(tmp, p); err != nil {
-		return nil, err
+	return out, nil
+}
+
+// MarkFeedbackRepliesRead 将指定用户所有已回复且未读的反馈标为已读。
+func (s *LocalJSONStore) MarkFeedbackRepliesRead(openID string) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	list := s.loadFeedbacksLocked()
+	now := time.Now().Format(time.RFC3339)
+	updated := 0
+	for i := range list {
+		if list[i].OpenID == openID && list[i].ReplyContent != "" && list[i].ReplyReadAt == "" {
+			list[i].ReplyReadAt = now
+			updated++
+		}
 	}
-	return &created, nil
+	if updated > 0 {
+		if err := s.saveFeedbacksLocked(list); err != nil {
+			return 0, err
+		}
+	}
+	return updated, nil
+}
+
+// ListAllFeedbacks 供开发者查看全部用户反馈（statusFilter 支持 all / pending / replied）。
+func (s *LocalJSONStore) ListAllFeedbacks(statusFilter string) ([]model.UserFeedback, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	list := s.loadFeedbacksLocked()
+	out := make([]model.UserFeedback, 0, len(list))
+	for i := len(list) - 1; i >= 0; i-- {
+		item := list[i]
+		switch statusFilter {
+		case "pending":
+			if item.ReplyContent != "" {
+				continue
+			}
+		case "replied":
+			if item.ReplyContent == "" {
+				continue
+			}
+		}
+		out = append(out, item.toModel())
+	}
+	return out, nil
+}
+
+// ReplyFeedback 开发者回复指定反馈并更新状态，同时重置 replyReadAt 让用户收到未读提醒。
+func (s *LocalJSONStore) ReplyFeedback(id uint64, replyContent, status string) (*model.UserFeedback, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	list := s.loadFeedbacksLocked()
+	now := time.Now().Format(time.RFC3339)
+	for i := range list {
+		if list[i].ID == id {
+			list[i].ReplyContent = replyContent
+			list[i].RepliedAt = now
+			list[i].ReplyReadAt = ""
+			if status != "" {
+				list[i].Status = status
+			}
+			if err := s.saveFeedbacksLocked(list); err != nil {
+				return nil, err
+			}
+			res := list[i].toModel()
+			return &res, nil
+		}
+	}
+	return nil, ErrFeedbackNotFound
 }
 
 func (s *LocalJSONStore) fxRatesFilePath() string {

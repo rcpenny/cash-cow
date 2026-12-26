@@ -47,6 +47,11 @@ flowchart LR
 | POST | `/api/v1/holdings/order` | 保存展柜在持公司拖拽排序 |
 | POST | `/api/v1/orders/punch-pack` | 扩容买断（每批 +4 孔，封顶 20 孔） |
 | POST | `/api/v1/feedbacks` | 许愿与反馈（每人每日 1 条，超限 `429`） |
+| GET | `/api/v1/feedbacks` | 当前用户历史反馈与开发者回信（含 `unreadReplyCount`） |
+| POST | `/api/v1/feedbacks/read` | 将当前用户未读回信标为已读 |
+| GET | `/api/v1/admin/feedbacks` | 开发者拉取全部反馈（`X-Admin-Token` 鉴权） |
+| POST | `/api/v1/admin/feedbacks/reply` | 开发者回复反馈并更新状态（`X-Admin-Token` 鉴权） |
+| GET | `/admin/feedbacks` | 内置 Snow White 单页开发者许愿回信工作台 |
 | GET | `/api/v1/events` | 持仓公司（`shares > 0`）已发布经营动态（含个人落袋/增厚测算） |
 
 ## 五、数据表
