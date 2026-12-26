@@ -27,6 +27,7 @@ func main() {
 	reg := jobs.NewRegistry(
 		jobs.NewSyncFXRatesJob(st),
 		jobs.NewSyncCompanyTTMJob(st),
+		jobs.NewScrapeCompanyEventsJob(st),
 	)
 
 	if *listFlag || *jobName == "" {

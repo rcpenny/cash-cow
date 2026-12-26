@@ -10,7 +10,7 @@
 2. [x] **文档与代码清理**：基于最新状态整理 `.md` 文档，清理已废弃的旧 UI 代码（`PunchCompanyIcon`、`PuncherIcon`、`__omaha_vault__` 等）。
 3. [x] **「动态」Tab 全栈落地**：`007_company_events.sql`、`GET /api/v1/events`（仅看 `shares > 0` 持仓、含个人分红/回购测算）及整屏 `MacTerminal` 集团经营电报流（已接入美的+茅台 11–12 月真实动态）。
 4. [ ] **用户许愿回信**：实现用户反馈/许愿的回复机制，让用户能在 App 内看到自己提交的 feedback 的官方回信。
-5. [ ] **`scrape_company_events` 定时抓草稿脚本**：接入 `cmd/cron` 定时巡检公告与白名单深度源，按 3 条话术铁律吐出 `draft` 草稿供人工 5 分钟拍板发布。
+5. [x] **`scrape_company_events` 定时抓草稿脚本**：已接入 `backend/cmd/cron`（CNINFO 公开公告过滤 + 可选 LLM 3 条话术铁律润色 + 幂等落 `draft` 草稿）。
 
 ---
 
