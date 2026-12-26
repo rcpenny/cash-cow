@@ -363,3 +363,89 @@ func TestCreateFeedback(t *testing.T) {
 		t.Fatalf("expected 429 on second daily submission, got %d", rec.Code)
 	}
 }
+
+func TestListEvents(t *testing.T) {
+	st, err := store.NewLocalJSONStore(t.TempDir())
+	if err != nil {
+		t.Fatalf("init store: %v", err)
+	}
+	api := NewAPI(st)
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/events", api.ListEvents)
+	mux.HandleFunc("POST /api/v1/holdings/shares", api.UpdateShares)
+	h := middleware.Auth(true, "dev-events-user")(mux)
+
+	getEvents := func(query string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/events"+query, nil)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// 1. Default user holds moutai (900) and midea (3000) -> gets all 6 published seed events
+	rec := getEvents("")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Events []model.EventFeedItem `json:"events"`
+		Total  int                   `json:"total"`
+	}
+	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+		t.Fatalf("decode events: %v", err)
+	}
+	if resp.Total != 6 || len(resp.Events) != 6 {
+		t.Fatalf("expected 6 events, got total=%d len=%d", resp.Total, len(resp.Events))
+	}
+	// Verify descending eventDate order & personalized impact text
+	if resp.Events[0].EventDate != "2026-12-24" || resp.Events[0].CompanyID != "midea" {
+		t.Fatalf("unexpected first event: %+v", resp.Events[0])
+	}
+	if resp.Events[1].CompanyID != "moutai" || resp.Events[1].UserDividendCny != "23040.00" {
+		t.Fatalf("expected moutai dividend 23040.00 for 900 shares, got: %+v", resp.Events[1])
+	}
+	if !strings.Contains(resp.Events[1].UserImpactText, "¥23,040") {
+		t.Fatalf("expected formatted yuan impact text, got: %q", resp.Events[1].UserImpactText)
+	}
+
+	// 2. Category filter: ?category=capital -> 2 events (moutai dividend + midea buyback)
+	rec = getEvents("?category=capital")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for capital filter, got %d", rec.Code)
+	}
+	resp.Events = nil
+	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+		t.Fatalf("decode filtered events: %v", err)
+	}
+	if resp.Total != 2 {
+		t.Fatalf("expected 2 capital events, got %d", resp.Total)
+	}
+
+	// 3. Invalid category -> 400
+	if rec := getEvents("?category=watch"); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid category watch, got %d", rec.Code)
+	}
+
+	// 4. Clearing moutai to 0 shares excludes moutai events (only midea's 3 remain)
+	clearBody := strings.NewReader(`{"companyId":"moutai","shares":0}`)
+	clearReq := httptest.NewRequest(http.MethodPost, "/api/v1/holdings/shares", clearBody)
+	clearRec := httptest.NewRecorder()
+	h.ServeHTTP(clearRec, clearReq)
+	if clearRec.Code != http.StatusOK {
+		t.Fatalf("clear moutai failed: %d %s", clearRec.Code, clearRec.Body.String())
+	}
+
+	rec = getEvents("")
+	resp.Events = nil
+	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+		t.Fatalf("decode after clear: %v", err)
+	}
+	if resp.Total != 3 {
+		t.Fatalf("expected 3 midea events after clearing moutai, got %d", resp.Total)
+	}
+	for _, ev := range resp.Events {
+		if ev.CompanyID != "midea" {
+			t.Fatalf("expected only midea events, got %s", ev.CompanyID)
+		}
+	}
+}

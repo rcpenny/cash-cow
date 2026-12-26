@@ -301,3 +301,120 @@ func DefaultUserState(openID, now string) *UserState {
 		UpdatedAt:     now,
 	}
 }
+
+const (
+	EventCategoryCapital = "capital"
+	EventCategoryProduct = "product"
+	EventCategoryMgmt    = "mgmt"
+
+	EventStatusDraft     = "draft"
+	EventStatusPublished = "published"
+)
+
+var ValidEventCategories = map[string]bool{
+	EventCategoryCapital: true,
+	EventCategoryProduct: true,
+	EventCategoryMgmt:    true,
+}
+
+// CompanyEvent 对应 007_company_events.sql（公共层公司经营动态）
+type CompanyEvent struct {
+	ID               uint64  `json:"id"`
+	CompanyID        string  `json:"companyId"`
+	Category         string  `json:"category"` // capital / product / mgmt
+	EventDate        string  `json:"eventDate"`
+	FactSummary      string  `json:"factSummary"`
+	OwnerTake        string  `json:"ownerTake"`
+	DividendPerShare *string `json:"dividendPerShare,omitempty"`
+	DividendCurrency *string `json:"dividendCurrency,omitempty"`
+	BuybackCancelPct *string `json:"buybackCancelPct,omitempty"`
+	SourceName       string  `json:"sourceName"`
+	SourceURL        string  `json:"sourceUrl,omitempty"`
+	Status           string  `json:"status"` // draft / published
+}
+
+// EventFeedItem 返回给前端「动态」Tab 的单条集团电报（带用户个性化持股测算）
+type EventFeedItem struct {
+	ID              uint64 `json:"id"`
+	CompanyID       string `json:"companyId"`
+	CompanyCode     string `json:"companyCode"`
+	CompanyName     string `json:"companyName"`
+	Category        string `json:"category"`
+	EventDate       string `json:"eventDate"`
+	FactSummary     string `json:"factSummary"`
+	OwnerTake       string `json:"ownerTake"`
+	UserShares      uint64 `json:"userShares"`
+	UserDividendCny string `json:"userDividendCny,omitempty"`
+	UserImpactText  string `json:"userImpactText,omitempty"`
+	SourceName      string `json:"sourceName"`
+	SourceURL       string `json:"sourceUrl,omitempty"`
+}
+
+// DefaultCompanyEvents 对应 seeds/dev_seed.sql 的 2026年11–12月美的+茅台已审动态
+func DefaultCompanyEvents() []CompanyEvent {
+	return []CompanyEvent{
+		{
+			ID:          1,
+			CompanyID:   "midea",
+			Category:    EventCategoryMgmt,
+			EventDate:   "2026-12-24",
+			FactSummary: "何享健将 3,000 万股（28.4 亿）内部转入「广东辰略」，年约 1.29 亿分红永续定向研发，非减持。",
+			OwnerTake:   "实控人没往外减持，而是把这笔分红划去专做基础研发，这份长期心思对小股东挺友好。",
+			SourceName:  "深交所公告",
+			Status:      EventStatusPublished,
+		},
+		{
+			ID:               2,
+			CompanyID:        "moutai",
+			Category:         EventCategoryCapital,
+			EventDate:        "2026-12-18",
+			FactSummary:      "2026 年中期分红派发落地，每股派现 25.60 元、合计派发 320.02 亿元，创中期分红新高。",
+			OwnerTake:        "年底大红包破纪录啦！320 亿真现金直接打进账，当这帮酿酒人的老板实在太踏实了！",
+			DividendPerShare: strPtr("25.6000"),
+			DividendCurrency: strPtr("CNY"),
+			SourceName:       "上交所公告",
+			Status:           EventStatusPublished,
+		},
+		{
+			ID:          3,
+			CompanyID:   "moutai",
+			Category:    EventCategoryMgmt,
+			EventDate:   "2026-12-14",
+			FactSummary: "市场工作会定调 2027 渠道转型，推行低库存考核与社会渠道「赛马」机制，紧盯真实动销。",
+			OwnerTake:   "行情冷也不靠压货灌水，老老实实盯紧低库存和真实开瓶——帮咱看厂的管理层很清醒！",
+			SourceName:  "证券时报 / 茅台市场工作会",
+			Status:      EventStatusPublished,
+		},
+		{
+			ID:               4,
+			CompanyID:        "midea",
+			Category:         EventCategoryCapital,
+			EventDate:        "2026-12-11",
+			FactSummary:      "121.06 亿回购收官，1.48 亿股正式注销，总股本由 76.31 亿降至 74.82 亿股。",
+			OwnerTake:        "一分钱没多掏，咱手里美的的持股比例直接白涨 1.95%，这波注销式回购太解气了！",
+			BuybackCancelPct: strPtr("1.950"),
+			SourceName:       "深交所公告",
+			Status:           EventStatusPublished,
+		},
+		{
+			ID:          5,
+			CompanyID:   "moutai",
+			Category:    EventCategoryMgmt,
+			EventDate:   "2026-11-28",
+			FactSummary: "北京、上海等多家历史合资贸易公司启动清算注销，配额统一收回茅台销售公司直管。",
+			OwnerTake:   "把历史中间商清干净，以前漏出去的渠道利润终于全收回来，归咱全体股东了！",
+			SourceName:  "36氪 / 公开工商信息",
+			Status:      EventStatusPublished,
+		},
+		{
+			ID:          6,
+			CompanyID:   "midea",
+			Category:    EventCategoryProduct,
+			EventDate:   "2026-11-18",
+			FactSummary: "免打孔分体空调 PortaSplit 与 R290 环保系列亮相西班牙暖通展，欧洲本地化渠道持续扩张。",
+			OwnerTake:   "咱家的免打孔空调在欧洲卖到断货、二手还溢价，老外排着队给咱厂子买单的感觉太爽了！",
+			SourceName:  "Midea 官网 / 西班牙 C&R 展",
+			Status:      EventStatusPublished,
+		},
+	}
+}

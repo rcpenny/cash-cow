@@ -77,7 +77,7 @@ export default function IndexPage() {
 
           {/* 主滚动区 */}
           <View
-            className='phone-scroll'
+            className={`phone-scroll ${activeTab === 'treasury' ? 'is-locked-viewport' : ''}`}
             // @ts-ignore H5 scroll ref
             ref={scrollRef}
           >

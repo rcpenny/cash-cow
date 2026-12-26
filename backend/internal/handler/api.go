@@ -3,7 +3,10 @@ package handler
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"math/big"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -415,4 +418,171 @@ func (a *API) CreateFeedback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, fb)
+}
+
+// GET /api/v1/events — 返回当前用户持仓 > 0 公司的已发布经营动态（支持可选 ?category=capital|product|mgmt、?limit=）
+func (a *API) ListEvents(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	category := strings.ToLower(strings.TrimSpace(query.Get("category")))
+	if category != "" && !model.ValidEventCategories[category] {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid category parameter"})
+		return
+	}
+
+	limit := 30
+	if rawLimit := strings.TrimSpace(query.Get("limit")); rawLimit != "" {
+		v, err := strconv.Atoi(rawLimit)
+		if err != nil || v <= 0 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid limit parameter"})
+			return
+		}
+		if v > 100 {
+			v = 100
+		}
+		limit = v
+	}
+
+	openID := middleware.OpenIDFromContext(r.Context())
+	st, err := a.store.GetOrInit(openID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	allEvents, err := a.store.GetCompanyEvents()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	companies, err := a.store.GetCompanies()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	fxRates, err := a.store.GetFXRates()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	companyMap := make(map[string]model.Company, len(companies))
+	for _, c := range companies {
+		companyMap[c.ID] = c
+	}
+	fxMap := make(map[string]*big.Rat, len(fxRates))
+	for _, fx := range fxRates {
+		if rVal, ok := new(big.Rat).SetString(fx.RateToCNY); ok {
+			fxMap[strings.ToUpper(fx.Currency)] = rVal
+		}
+	}
+
+	matched := make([]model.EventFeedItem, 0, len(allEvents))
+	for _, ev := range allEvents {
+		if ev.Status != model.EventStatusPublished {
+			continue
+		}
+		shares := st.Holdings[ev.CompanyID]
+		if shares == 0 {
+			continue
+		}
+		if category != "" && ev.Category != category {
+			continue
+		}
+
+		comp := companyMap[ev.CompanyID]
+		item := model.EventFeedItem{
+			ID:          ev.ID,
+			CompanyID:   ev.CompanyID,
+			CompanyCode: comp.Code,
+			CompanyName: comp.Name,
+			Category:    ev.Category,
+			EventDate:   ev.EventDate,
+			FactSummary: ev.FactSummary,
+			OwnerTake:   ev.OwnerTake,
+			UserShares:  shares,
+			SourceName:  ev.SourceName,
+			SourceURL:   ev.SourceURL,
+		}
+
+		// 个性化股东测算：分红落袋（big.Rat 精确计算）或回购注销增厚
+		if ev.DividendPerShare != nil && *ev.DividendPerShare != "" {
+			if dps, ok := new(big.Rat).SetString(*ev.DividendPerShare); ok && dps.Sign() > 0 {
+				rate := big.NewRat(1, 1)
+				if ev.DividendCurrency != nil {
+					if rVal, exists := fxMap[strings.ToUpper(*ev.DividendCurrency)]; exists {
+						rate = rVal
+					}
+				}
+				sharesRat := new(big.Rat).SetUint64(shares)
+				totalCny := new(big.Rat).Mul(new(big.Rat).Mul(sharesRat, dps), rate)
+				item.UserDividendCny = totalCny.FloatString(2)
+				item.UserImpactText = fmt.Sprintf(
+					"折合你名下 %s 股，这次落袋 ¥%s",
+					formatUintWithCommas(shares),
+					formatYuanRounded(totalCny),
+				)
+			}
+		} else if ev.BuybackCancelPct != nil && *ev.BuybackCancelPct != "" {
+			if pct, ok := new(big.Rat).SetString(*ev.BuybackCancelPct); ok && pct.Sign() > 0 {
+				item.UserImpactText = fmt.Sprintf(
+					"你名下 %s 股的持股比例免费增厚约 %s%%",
+					formatUintWithCommas(shares),
+					pct.FloatString(2),
+				)
+			}
+		}
+
+		matched = append(matched, item)
+	}
+
+	sort.Slice(matched, func(i, j int) bool {
+		if matched[i].EventDate != matched[j].EventDate {
+			return matched[i].EventDate > matched[j].EventDate
+		}
+		return matched[i].ID > matched[j].ID
+	})
+
+	total := len(matched)
+	if len(matched) > limit {
+		matched = matched[:limit]
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"events": matched,
+		"total":  total,
+	})
+}
+
+func formatUintWithCommas(n uint64) string {
+	s := strconv.FormatUint(n, 10)
+	if len(s) <= 3 {
+		return s
+	}
+	var b strings.Builder
+	rem := len(s) % 3
+	if rem > 0 {
+		b.WriteString(s[:rem])
+		if len(s) > rem {
+			b.WriteByte(',')
+		}
+	}
+	for i := rem; i < len(s); i += 3 {
+		if i > rem {
+			b.WriteByte(',')
+		}
+		b.WriteString(s[i : i+3])
+	}
+	return b.String()
+}
+
+func formatYuanRounded(r *big.Rat) string {
+	// 四舍五入到整数元，超过 1 元不拖小数位；小于 1 元保留 2 位
+	one := big.NewRat(1, 1)
+	if r.Cmp(one) < 0 {
+		return r.FloatString(2)
+	}
+	half := big.NewRat(1, 2)
+	rounded := new(big.Rat).Add(r, half)
+	intPart := new(big.Int).Quo(rounded.Num(), rounded.Denom())
+	return formatUintWithCommas(intPart.Uint64())
 }
