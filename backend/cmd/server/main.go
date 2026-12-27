@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"cashcow-backend/internal/config"
 	"cashcow-backend/internal/handler"
@@ -54,7 +55,8 @@ func main() {
 
 	root := middleware.CORS(middleware.Auth(cfg.AllowDevAuth, cfg.DevOpenID)(mux))
 
-	addr := "127.0.0.1:" + cfg.Port
+	bindHost := os.Getenv("BIND_HOST")
+	addr := bindHost + ":" + cfg.Port
 	log.Printf("🐄 CASH COW Go backend listening on http://%s (dataDir=%s)", addr, cfg.DataDir)
 	if err := http.ListenAndServe(addr, root); err != nil {
 		log.Fatalf("server error: %v", err)
