@@ -52,7 +52,7 @@ const GROUP_METRIC_TIPS: MetricTipItem[] = [
   {
     key: 'payoutRatio',
     label: '分红率',
-    formula: '今年预计落袋分红 ÷ 集团 TTM 汇总净利润',
+    formula: '预计年度派息 ÷ 集团 TTM 汇总净利润',
     align: 'right',
   },
 ];
@@ -213,7 +213,7 @@ export const HqView: React.FC = () => {
           >
             <View className='hq-crt-metrics'>
               <View>
-                <Text className='hq-crt-label'>今年预计落袋</Text>
+                <Text className='hq-crt-label'>预计年度派息</Text>
                 <View className='hq-crt-amount'>{fmtExact(totalDiv2026)}</View>
                 <View className='hq-crt-sub'>月均入账 {fmtExact(monthlyDiv)}</View>
               </View>

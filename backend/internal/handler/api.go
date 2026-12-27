@@ -651,16 +651,16 @@ func (a *API) ListEvents(w http.ResponseWriter, r *http.Request) {
 				totalCny := new(big.Rat).Mul(new(big.Rat).Mul(sharesRat, dps), rate)
 				item.UserDividendCny = totalCny.FloatString(2)
 				item.UserImpactText = fmt.Sprintf(
-					"折合你名下 %s 股，这次落袋 ¥%s",
-					formatUintWithCommas(shares),
+					"折合你名下 %d 股，这次落袋 ¥%s",
+					shares,
 					formatYuanRounded(totalCny),
 				)
 			}
 		} else if ev.BuybackCancelPct != nil && *ev.BuybackCancelPct != "" {
 			if pct, ok := new(big.Rat).SetString(*ev.BuybackCancelPct); ok && pct.Sign() > 0 {
 				item.UserImpactText = fmt.Sprintf(
-					"你名下 %s 股的持股比例免费增厚约 %s%%",
-					formatUintWithCommas(shares),
+					"你名下 %d 股的持股比例免费增厚约 %s%%",
+					shares,
 					pct.FloatString(2),
 				)
 			}

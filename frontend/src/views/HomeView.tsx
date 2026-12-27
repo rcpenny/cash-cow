@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text } from '@tarojs/components';
-import { fmtExact } from '@/domain/calculator';
+import { fmtExact, formatOwnerOutputLine } from '@/domain/calculator';
 import { useGroupStore } from '@/store/GroupContext';
 import { CabinetGrid } from '@/components/CabinetGrid';
 import { PunchCardBanner } from '@/components/PunchCardBanner';
@@ -49,12 +49,7 @@ export const HomeView: React.FC = () => {
             ) : (
               list.map((c) => {
                 const sectorKey = resolvePixelCowSector(c.sector, c.physical.type);
-                const outputText =
-                  c.physical.type === 'bank'
-                    ? `归属贷款 ¥${Math.round(c.physicalVal).toLocaleString()}万 · 存款 ¥${Math.round(
-                        (c.physical.depositsTotal || 0) * c.ratio
-                      ).toLocaleString()}万`
-                    : `今年产出约 ${Math.round(c.physicalVal).toLocaleString()} ${c.physical.unitName}`;
+                const outputText = formatOwnerOutputLine(c);
 
                 return (
                   <View
@@ -64,7 +59,7 @@ export const HomeView: React.FC = () => {
                   >
                     <View className='cartridge-plate-left'>
                       <View className='cartridge-icon-well'>
-                        <PixelCowIcon companyId={c.id} sector={sectorKey} size={24} />
+                        <PixelCowIcon companyId={c.id} sector={sectorKey} size={28} />
                       </View>
                       <View className='cartridge-plate-info'>
                         <View className='cartridge-plate-title-row'>
@@ -77,7 +72,7 @@ export const HomeView: React.FC = () => {
                     <View className='cartridge-plate-right'>
                       <Text className='cartridge-plate-div'>{fmtExact(c.dividend)}</Text>
                       <Text className='cartridge-plate-shares'>
-                        {c.shares.toLocaleString()}股
+                        {c.shares}股
                       </Text>
                     </View>
                   </View>

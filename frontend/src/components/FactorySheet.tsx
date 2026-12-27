@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, Input, Textarea } from '@tarojs/components';
 import { apiRequest, ApiError } from '@/platform/request';
 import { COMPANIES } from '@/domain/catalog';
-import { fmtExact } from '@/domain/calculator';
+import { fmtExact, formatOwnerOutputLine } from '@/domain/calculator';
 import type {
   BackendCompany,
   BackendFeedbackListResponse,
@@ -325,7 +325,7 @@ export const FactorySheet: React.FC = () => {
                             </View>
                             <Text className='crt-search-sub'>
                               {inCabinet
-                                ? `${c.sector} · 已在柜 ${(holdings[id] || 0).toLocaleString()} 股`
+                                ? `${c.sector} · 已在柜 ${holdings[id] || 0} 股`
                                 : alreadyPunched
                                   ? `${c.sector} · 永久席位（免耗孔）`
                                   : `${c.sector} · ${c.alias}`}
@@ -391,8 +391,8 @@ export const FactorySheet: React.FC = () => {
                                 {alreadyPunched
                                   ? '免耗新孔，保存即入柜'
                                   : parsedShares > 0
-                                    ? `第 ${String(punchHistory.length + 1).padStart(2, '0')} 孔 · 10 秒内可撤`
-                                    : `第 ${String(punchHistory.length + 1).padStart(2, '0')} 孔 (0 股占席) · 10 秒内可撤`}
+                                    ? `第 ${String(punchHistory.length + 1).padStart(2, '0')} 孔 · 5 秒内可撤`
+                                    : `第 ${String(punchHistory.length + 1).padStart(2, '0')} 孔 (0 股占席) · 5 秒内可撤`}
                               </Text>
                               <View
                                 className={`crt-cmd-btn is-primary ${punchBusy ? 'is-disabled' : ''}`}
@@ -731,12 +731,7 @@ export const FactorySheet: React.FC = () => {
     const slotLabel = punchInfo
       ? `SLOT ${String(punchInfo.holeNumber).padStart(2, '0')}`
       : 'EQUITY';
-    const physicalLine =
-      c.physical.type === 'bank'
-        ? `归属吸收存款 ¥${Math.round((c.physical.depositsTotal || 0) * c.ratio).toLocaleString()}万 · 发放贷款 ¥${Math.round(
-            c.physicalVal
-          ).toLocaleString()}万`
-        : `今年归属产出约 ${Math.round(c.physicalVal).toLocaleString()} ${c.physical.unitName}`;
+    const physicalLine = formatOwnerOutputLine(c);
 
     return (
       <>
@@ -780,7 +775,7 @@ export const FactorySheet: React.FC = () => {
                     <Text className='crt-io-gt'>&gt;</Text>
                     <Text className='crt-io-key'>SHARES</Text>
                     <Text className='crt-io-eq'>=</Text>
-                    <Text className='crt-io-num'>{c.shares.toLocaleString()}</Text>
+                    <Text className='crt-io-num'>{c.shares}</Text>
                     <Text className='crt-io-unit'>股</Text>
                     {!editingShares && <View className='mac-cursor crt-io-cursor' />}
                   </View>
@@ -841,7 +836,7 @@ export const FactorySheet: React.FC = () => {
                           if (ok) {
                             setEditingShares(false);
                             setConfirmingClear(false);
-                            setShareNotice(`SHARES -> ${draftNum.toLocaleString()} 股`);
+                            setShareNotice(`SHARES -> ${draftNum} 股`);
                           }
                         }}
                       >
@@ -914,7 +909,7 @@ export const FactorySheet: React.FC = () => {
                   <Text className='company-crt-kpi-v'>{c.exclusiveSeconds.toFixed(1)} 秒/年</Text>
                 </View>
                 <View className='company-crt-kpi'>
-                  <Text className='company-crt-kpi-k'>今年上缴现金</Text>
+                  <Text className='company-crt-kpi-k'>年度现金分红</Text>
                   <Text className='company-crt-kpi-v is-navy'>{fmtExact(c.dividend)}</Text>
                 </View>
               </View>
@@ -922,7 +917,7 @@ export const FactorySheet: React.FC = () => {
               <View className='company-crt-funnel'>
                 <View className='funnel-row'>
                   <View className='funnel-meta'>
-                    <Text>今年帮咱卖出</Text>
+                    <Text>归属营业收入</Text>
                     <Text className='bold'>{fmtExact(c.revenue)}</Text>
                   </View>
                   <View className='funnel-track'>
@@ -931,7 +926,7 @@ export const FactorySheet: React.FC = () => {
                 </View>
                 <View className='funnel-row'>
                   <View className='funnel-meta'>
-                    <Text>扣完开销净赚</Text>
+                    <Text>归属净利润</Text>
                     <Text className='bold'>{fmtExact(c.netProfit)}</Text>
                   </View>
                   <View className='funnel-track'>
@@ -940,7 +935,7 @@ export const FactorySheet: React.FC = () => {
                 </View>
                 <View className='funnel-row'>
                   <View className='funnel-meta'>
-                    <Text>直接打进你口袋</Text>
+                    <Text>归属现金分红</Text>
                     <Text className='bold is-navy'>{fmtExact(c.dividend)}</Text>
                   </View>
                   <View className='funnel-track'>
@@ -948,7 +943,6 @@ export const FactorySheet: React.FC = () => {
                   </View>
                 </View>
                 <View className='company-crt-physical'>
-                  <PixelCowIcon companyId={c.id} sector={sectorKey} size={20} />
                   <Text className='company-crt-physical-txt'>{physicalLine}</Text>
                 </View>
 
