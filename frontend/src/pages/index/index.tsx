@@ -9,7 +9,7 @@ import { HqView } from '@/views/HqView';
 import { FactorySheet } from '@/components/FactorySheet';
 import { UnboxModal } from '@/components/UnboxModal';
 import { svgToDataUri } from '@/platform/svgDataUri';
-import wordmarkPng from '@/assets/cash-cow-wordmark.png';
+import oaktreeEmblem from '@/assets/oaktree-club-emblem.jpg';
 
 const IS_WEAPP = process.env.TARO_ENV === 'weapp';
 
@@ -46,15 +46,22 @@ export default function IndexPage() {
   const { activeTab, setActiveTab } = useGroupStore();
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  const statusBarHeight = useMemo(() => {
-    if (!IS_WEAPP) return 0;
+  const weappNavStyle = useMemo<React.CSSProperties | undefined>(() => {
+    if (!IS_WEAPP) return undefined;
     try {
+      const menuRect = Taro.getMenuButtonBoundingClientRect?.();
+      if (menuRect && menuRect.top > 0 && menuRect.height > 0) {
+        return {
+          paddingTop: `${menuRect.top}PX`,
+          height: `${menuRect.top + menuRect.height + 8}PX`,
+          alignItems: 'center',
+        };
+      }
       const winInfo = (Taro as any).getWindowInfo?.();
-      if (winInfo?.statusBarHeight) return Number(winInfo.statusBarHeight);
-      const sysInfo = Taro.getSystemInfoSync?.();
-      return Number(sysInfo?.statusBarHeight) || 24;
+      const sb = Number(winInfo?.statusBarHeight) || 44;
+      return { paddingTop: `${sb + 6}PX` };
     } catch {
-      return 24;
+      return { paddingTop: '48PX' };
     }
   }, []);
 
@@ -72,21 +79,22 @@ export default function IndexPage() {
         <View className='preview-toolbar'>
           <View className='preview-brand'>
             <View className='dot-live' />
-            <Text>CASH COW // PERSONAL HOLDING WORKSTATION</Text>
+            <Text>OAKTREE CLUB // PERSONAL HOLDING WORKSTATION</Text>
           </View>
-          <Text className='preview-hint'>SYS 1984 · 拖动展格排序 · 轻戳公仔汇报</Text>
+          <Text className='preview-hint'>SYS 1984 · 橡树俱乐部 · 拖动展格排序</Text>
         </View>
       )}
 
       <View className='device-stage'>
         <View className='phone-frame'>
-          {/* 顶部微信小程序风格导航栏（真机自动避让状态栏并隐藏模拟胶囊） */}
+          {/* 顶部微信小程序风格导航栏（真机自动与微信原生胶囊垂直居中对齐） */}
           <View
             className='wx-navbar'
-            style={IS_WEAPP ? { paddingTop: `${statusBarHeight + 6}px` } : undefined}
+            style={weappNavStyle}
           >
-            <View className='wx-title-group'>
-              <Image className='wx-wordmark' src={wordmarkPng} mode='heightFix' />
+            <View className='wx-title-group wx-oaktree-lockup'>
+              <Image className='wx-oaktree-mark' src={oaktreeEmblem} mode='scaleToFill' />
+              <Text className='wx-oaktree-wordmark'>OAKTREE CLUB</Text>
             </View>
             {!IS_WEAPP && (
               <View className='wx-capsule'>

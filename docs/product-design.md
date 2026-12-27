@@ -1,4 +1,4 @@
-# CASH COW · 产品设计
+# OAKTREE CLUB · 产品设计
 
 > 功能清单与玩法池。价值与不为清单见 [README](../README.md)，排期见 [whats-next.md](./whats-next.md)。
 

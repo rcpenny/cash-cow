@@ -1,4 +1,4 @@
-# CASH COW · 旅行奶牛
+# OAKTREE CLUB · 旅行奶牛
 
 > 展柜里的公仔就是我们的「旅行青蛙」：替你去真实世界巡厂、抄公告、蹲大会、串门寄明信片。引擎实现见 [whats-next.md](./whats-next.md)，合规见 [legal.md](./legal.md)。
 

@@ -1,4 +1,4 @@
-# CASH COW · 20 孔打孔卡
+# OAKTREE CLUB · 20 孔打孔卡
 
 > 核心仪式感与商业化闭环。视觉见 [ux-design.md](./ux-design.md)，合规见 [legal.md](./legal.md)，排期见 [whats-next.md](./whats-next.md)。
 

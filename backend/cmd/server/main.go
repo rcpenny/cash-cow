@@ -126,7 +126,7 @@ func main() {
 
 	bindHost := os.Getenv("BIND_HOST")
 	addr := bindHost + ":" + cfg.Port
-	log.Printf("🐄 CASH COW Go backend listening on http://%s (store=%s, allowDevAuth=%v)", addr, storeMode, cfg.AllowDevAuth)
+	log.Printf("🌳 OAKTREE CLUB Go backend listening on http://%s (store=%s, allowDevAuth=%v)", addr, storeMode, cfg.AllowDevAuth)
 	if err := http.ListenAndServe(addr, root); err != nil {
 		log.Fatalf("server error: %v", err)
 	}

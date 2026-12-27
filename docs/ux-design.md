@@ -1,4 +1,4 @@
-# CASH COW · 视觉与交互设计规范
+# OAKTREE CLUB · 视觉与交互设计规范
 
 > **Dieter Rams / Jony Ive × 1984 Apple Macintosh Snow White**——彻底去黑框与电商卡片套娃，用材质明度差、微倒角与留白建立秩序；把复古 CRT 终端留给真正的数据汇总与播报主角，让 3D 现金奶牛公仔站在纯净浮雕展台上呼吸。
 

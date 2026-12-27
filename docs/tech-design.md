@@ -1,4 +1,4 @@
-# CASH COW · 技术方案
+# OAKTREE CLUB · 技术方案
 
 > 技术选型、接口与数据表的唯一出处。排期见 [whats-next.md](./whats-next.md)。
 

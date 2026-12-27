@@ -366,7 +366,7 @@ export const FactorySheet: React.FC = () => {
       );
     }
 
-    // 2B. 关于 CASH COW · 运营思路
+    // 2B. 关于 OAKTREE CLUB · 运营思路
     if (openSheetId === '__about_fund__') {
       return (
         <>
@@ -374,7 +374,7 @@ export const FactorySheet: React.FC = () => {
             <View>
               <View className='replay-kicker'>OPERATING STRATEGY</View>
               <View className='sheet-title' style={{ marginTop: '6px' }}>
-                CASH COW 运营思路
+                橡树俱乐部 · 初心与思路
               </View>
             </View>
             <View className='sheet-close-btn' onClick={closeSheet}>
@@ -384,13 +384,13 @@ export const FactorySheet: React.FC = () => {
 
           <View className='hq-sheet-body'>
             <View className='hq-section-title' style={{ marginBottom: '10px' }}>
-              <Text className='hq-h3'>用好公司的分红，养活这头小奶牛</Text>
+              <Text className='hq-h3'>种下好公司的橡果，交给时间长成参天橡树</Text>
             </View>
             <View className='hq-fund-desc'>
-              做 CASH COW 的初衷很简单：买股票就是买公司。把吵闹的“市场先生”关在门外，只看名下实业的真实产出与落袋现金，好公司才拿得住、睡得香。
+              做橡树俱乐部（OAKTREE CLUB）的初衷很简单：买股票就是买公司。把吵闹的“市场先生”关在门外，只看名下实业的真实产出与落袋现金，好公司才拿得住、睡得香。
             </View>
             <View className='hq-fund-desc' style={{ marginBottom: 0 }}>
-              我们不塞广告，也不按月收“房租”。App 的收入会持续买入优质现金牛公司，把收入变成源源不断的分红——交服务器和 AI Token 成本，顺便给开发者发点“分红咖啡钱”，让小奶牛长久陪你走下去。
+              我们不塞广告，也不按月收“房租”。App 的收入会持续买入优质现金牛公司，把收入变成源源不断的分红——交服务器和 AI Token 成本，顺便给开发者发点“分红咖啡钱”，让橡树俱乐部陪你一起慢慢变老。
             </View>
           </View>
         </>

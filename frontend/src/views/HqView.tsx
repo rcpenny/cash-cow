@@ -127,7 +127,7 @@ export const HqView: React.FC = () => {
   const handleCopyTelegraph = () => {
     const names = list.map((c, idx) => `${String(idx + 1).padStart(2, '0')} ${c.name}`).join('\n');
     const lines = [
-      `[CASH COW · 个人控股成绩单 // DAY ${String(holdingDays).padStart(3, '0')}]`,
+      `[OAKTREE CLUB · 个人控股成绩单 // DAY ${String(holdingDays).padStart(3, '0')}]`,
       `在持实业：${companyCount} 家 · 覆盖 ${sectorEntries.length} 个行业`,
       `集团质量：毛利率 ${metricValues.grossMargin.text} · 净利率 ${metricValues.netMargin.text} · 分红率 ${metricValues.payoutRatio.text}`,
       '--- HOLDINGS ROSTER ---',
@@ -237,7 +237,7 @@ export const HqView: React.FC = () => {
         <View className='hero-card hq-summary-card' style={{ marginBottom: 0 }}>
           {/* 唯一一台 Snow White Apple CRT 总账终端（复用 MacTerminal 组件） */}
           <MacTerminal
-            title='CASH COW · 控股集团概览'
+            title='OAKTREE CLUB · 控股集团概览'
             badge={`DAY // ${String(holdingDays).padStart(3, '0')}`}
             isLedger
             style={{ marginTop: '4px', marginBottom: '20px' }}
@@ -457,7 +457,7 @@ export const HqView: React.FC = () => {
               </View>
 
               <MacTerminal
-                title='CASH COW · 个人控股成绩单'
+                title='OAKTREE CLUB · 个人控股成绩单'
                 badge={`DAY // ${String(holdingDays).padStart(3, '0')}`}
                 isLedger
                 style={{ marginTop: '8px' }}
