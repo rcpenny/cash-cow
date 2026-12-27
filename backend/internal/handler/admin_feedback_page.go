@@ -16,7 +16,7 @@ const adminFeedbackHTML = `<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CASH COW · 开发者许愿回信台</title>
+  <title>OAKTREE CLUB · 开发者许愿回信台</title>
   <style>
     :root {
       --bg: #ece7db;
@@ -103,7 +103,7 @@ const adminFeedbackHTML = `<!doctype html>
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="title">CASH COW · 开发者许愿回信台</div>
+        <div class="title">OAKTREE CLUB · 开发者许愿回信台</div>
         <div class="sub">ADMIN CONSOLE // GET /api/v1/admin/feedbacks &amp; POST /api/v1/admin/feedbacks/reply</div>
       </div>
       <div class="tabs">

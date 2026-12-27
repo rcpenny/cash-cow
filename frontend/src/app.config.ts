@@ -3,7 +3,7 @@ export default defineAppConfig({
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#F6F3EC',
-    navigationBarTitleText: 'CASH COW',
+    navigationBarTitleText: '橡树俱乐部',
     navigationBarTextStyle: 'black',
     navigationStyle: 'custom',
   },

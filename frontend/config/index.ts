@@ -17,7 +17,11 @@ export default defineConfig<'vite'>(async (merge) => {
     sourceRoot: 'src',
     outputRoot: `dist/${process.env.TARO_ENV || 'h5'}`,
     plugins: [],
-    defineConstants: {},
+    defineConstants: {
+      'process.env.TARO_APP_API_BASE': JSON.stringify(process.env.TARO_APP_API_BASE || ''),
+      'process.env.TARO_APP_WX_CLOUD_ENV': JSON.stringify(process.env.TARO_APP_WX_CLOUD_ENV || ''),
+      'process.env.TARO_APP_WX_CLOUD_SERVICE': JSON.stringify(process.env.TARO_APP_WX_CLOUD_SERVICE || ''),
+    },
     copy: {
       patterns: [],
       options: {},

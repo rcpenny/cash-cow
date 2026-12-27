@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text } from '@tarojs/components';
+import { View, Text, Image } from '@tarojs/components';
+import oaktreeEmblem from '@/assets/oaktree-club-emblem.jpg';
 
 export type MacButtonVariant = 'default' | 'secondary' | 'cobalt' | 'danger';
 
@@ -170,7 +171,7 @@ export const MacTerminal: React.FC<MacTerminalProps> = ({
     <View className='mac-crt-chin'>
       <View className='mac-badge-frame'>
         <View className='mac-badge-well'>
-          <View className='mac-brand-stripes' />
+          <Image className='mac-oaktree-emblem' src={oaktreeEmblem} mode='scaleToFill' />
         </View>
         <View className='mac-led-dot' />
       </View>

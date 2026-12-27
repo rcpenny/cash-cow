@@ -1,4 +1,4 @@
 export default definePageConfig({
-  navigationBarTitleText: 'CASH COW · 你的个人控股集团',
+  navigationBarTitleText: '橡树俱乐部 · OAKTREE CLUB',
   navigationStyle: 'custom',
 });

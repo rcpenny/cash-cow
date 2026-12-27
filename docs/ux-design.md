@@ -1,4 +1,4 @@
-# CASH COW · 视觉与交互设计规范
+# OAKTREE CLUB · 视觉与交互设计规范
 
 > **Dieter Rams / Jony Ive × 1984 Apple Macintosh Snow White**——彻底去黑框与电商卡片套娃，用材质明度差、微倒角与留白建立秩序；把复古 CRT 终端留给真正的数据汇总与播报主角，让 3D 现金奶牛公仔站在纯净浮雕展台上呼吸。
 
@@ -29,6 +29,7 @@
 
 - **原创硬件微标**：CRT 左下角使用 CASH COW 专属 **5 彩复古微标**（红 / 金 / 绿 / 钴蓝 / 墨黑），致敬 1984 且零商标风险。
 - **排印体系**：禁用卡通圆体（`Fredoka`）与花哨等宽（`Space Mono`）；正文、大数字与标题统一用 **`Inter + PingFang SC`**（开启 `tabular-nums` 等宽数字），眉标、黑底标签、股票代码、编号与日期用 **`IBM Plex Mono / SF Mono`**（SIL OFL 1.1 免费商用，兼顾清晰度与小程序零包体负担）。
+- **备选展示/语录字体 — 得意黑（`Smiley Sans`）**：窄体微微右倾（人文无衬线斜体，纪录片字幕/书院语录质感，SIL OFL 1.1 免费可商用，GitHub: `atelier-anchor/smiley-sans`）。后续可用于**总部巴菲特/芒格语录条、晒单长图主标题、年度股东信海报**等点睛场景；微信小程序端不打进主包，通过 `Taro.loadFontFace` 走 CDN 异步加载（或按常用字做 WOFF2 子集化）。
 
 ---
 

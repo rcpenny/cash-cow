@@ -2,7 +2,7 @@
   "name": "cash-cow-frontend",
   "version": "1.0.0",
   "private": true,
-  "description": "CASH COW · 你的个人控股集团 (Taro 4 + React + TypeScript)",
+  "description": "OAKTREE CLUB · 橡树俱乐部 (Taro 4 + React + TypeScript)",
   "scripts": {
     "dev:h5": "taro build --type h5 --watch",
     "build:h5": "taro build --type h5",
