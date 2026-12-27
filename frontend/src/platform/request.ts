@@ -40,7 +40,9 @@ export interface RequestOptions {
 export async function apiRequest<T>(opts: RequestOptions): Promise<T> {
   const method = opts.method || 'GET';
   const url = `${API_BASE}${opts.path}`;
-  const timeout = opts.timeoutMs ?? 8000;
+  const isCloudRun =
+    process.env.TARO_ENV === 'weapp' && Boolean(WX_CLOUD_ENV && WX_CLOUD_SERVICE);
+  const timeout = opts.timeoutMs ?? (isCloudRun ? 15000 : 8000);
 
   if (process.env.TARO_ENV === 'weapp') {
     const cloud = (Taro as any).cloud;
