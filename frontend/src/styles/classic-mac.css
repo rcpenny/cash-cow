@@ -100,8 +100,54 @@ body {
   -webkit-backdrop-filter: blur(22px);
   border-top: 1px solid rgba(26, 28, 30, 0.06);
   box-shadow: none;
-  padding: 8px 16px 14px;
+  padding: 8px 16px calc(14px + env(safe-area-inset-bottom));
   gap: 0;
+}
+
+.tab-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-unread-dot {
+  position: absolute;
+  top: -1px;
+  right: -4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-red);
+  box-shadow: 0 0 0 1.5px var(--canvas);
+}
+
+.backend-status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: rgba(236, 231, 219, 0.9);
+  border: 1px solid rgba(26, 28, 30, 0.1);
+}
+
+.backend-status-strip.is-offline {
+  background: rgba(212, 56, 44, 0.08);
+  border-color: rgba(212, 56, 44, 0.22);
+}
+
+.backend-status-text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-secondary);
+  line-height: 1.35;
+}
+
+.backend-status-strip.is-offline .backend-status-text {
+  color: var(--brand-red);
 }
 
 .tab-item {
@@ -850,7 +896,7 @@ body {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
   padding-bottom: 2px;
 }
@@ -2053,6 +2099,7 @@ body {
   opacity: 1 !important;
   isolation: isolate;
   border: none;
+  padding-bottom: env(safe-area-inset-bottom);
   border-radius: 26px 26px 0 0;
   box-shadow: 0 -16px 48px rgba(26, 28, 30, 0.16);
   animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -3463,8 +3510,29 @@ body {
 
 .cartridge-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.cartridge-reorder-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 10px;
+}
+
+.cartridge-reorder-tip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--brand-navy);
+  font-weight: 600;
+}
+
+.cartridge.is-swap-selected {
+  border-color: var(--brand-navy) !important;
+  box-shadow: 0 0 0 2px rgba(34, 76, 128, 0.28) !important;
+  transform: translateY(-2px);
 }
 
 .cartridge-plate-list {

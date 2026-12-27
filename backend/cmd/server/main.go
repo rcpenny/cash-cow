@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -45,6 +46,11 @@ func main() {
 
 	api := handler.NewAPI(st)
 	api.SetAdminToken(cfg.AdminToken)
+	if cfg.MySQLDSN != "" {
+		api.SetStoreMode("mysql")
+	} else {
+		api.SetStoreMode("local-json")
+	}
 
 	cronReg := jobs.NewRegistry(
 		jobs.NewSyncFXRatesJob(st),
@@ -86,7 +92,8 @@ func main() {
 	// 云托管定时触发器入口（需 X-Admin-Token 鉴权，支持按任务名触发每日定时同步）
 	mux.HandleFunc("POST /api/v1/admin/cron/run", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		if cfg.AdminToken == "" || r.Header.Get("X-Admin-Token") != cfg.AdminToken {
+		providedToken := strings.TrimSpace(r.Header.Get("X-Admin-Token"))
+		if cfg.AdminToken == "" || subtle.ConstantTimeCompare([]byte(providedToken), []byte(strings.TrimSpace(cfg.AdminToken))) != 1 {
 			w.WriteHeader(http.StatusUnauthorized)
 			_ = json.NewEncoder(w).Encode(map[string]string{"error": "unauthorized"})
 			return

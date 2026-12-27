@@ -3,6 +3,7 @@ import { getCompanyVisualProfile } from '@/domain/catalog';
 import { buildComputedCompanyFromApi } from '@/domain/calculator';
 import type {
   BackendCompany,
+  BackendFeedbackListResponse,
   BackendHoldingSummaryItem,
   CompaniesCatalogResponse,
   CompanyId,
@@ -26,6 +27,7 @@ export const FREE_PUNCH_SLOTS = 4;
 export const PACK_PUNCH_SIZE = 4;
 export const PACK_PRICE_CNY = 20;
 export const MIN_PUNCH_SHARES = 100;
+export const MAX_HOLDING_SHARES = 10_000_000;
 export const UNBOX_REGRET_MS = 5 * 1000;
 
 export interface PendingPunch {
@@ -51,6 +53,9 @@ interface GroupContextValue {
   remainingPunches: number;
   feedbackSent: boolean;
   catalogCapWarning: string | null;
+  lastActionError: string | null;
+  unreadReplyCount: number;
+  punchCardExpandTick: number;
   unboxId: CompanyId | null;
   unboxPhase: 'idle' | 'shaking' | 'revealed';
   pendingPunch: PendingPunch | null;
@@ -65,6 +70,11 @@ interface GroupContextValue {
   setHomeMode: (mode: HomeMode) => void;
   openSheet: (target: SheetTarget) => void;
   closeSheet: () => void;
+  retryBootstrap: () => void;
+  refreshUnreadReplies: () => Promise<void>;
+  setUnreadReplyCount: (n: number) => void;
+  clearLastActionError: () => void;
+  triggerExpandPunchCard: () => void;
   reorderCompanies: (fromId: CompanyId, toId: CompanyId) => void;
   buyPunchPack: () => Promise<void>;
   addCompany: (id: CompanyId, opts?: { shares?: number; reason?: string }) => Promise<boolean>;
@@ -100,6 +110,11 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [openSheetId, setOpenSheetId] = useState<SheetTarget>(null);
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [catalogCapWarning, setCatalogCapWarning] = useState<string | null>(null);
+  const [lastActionError, setLastActionError] = useState<string | null>(null);
+  const [unreadReplyCount, setUnreadReplyCount] = useState<number>(0);
+  const [punchCardExpandTick, setPunchCardExpandTick] = useState<number>(0);
+  const orderRef = useRef<CompanyId[]>([]);
+  orderRef.current = order;
 
   const [unboxId, setUnboxId] = useState<CompanyId | null>(null);
   const [unboxPhase, setUnboxPhase] = useState<'idle' | 'shaking' | 'revealed'>('idle');
@@ -138,12 +153,22 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
-  // 启动时全部通过后端接口获取名录、用户状态与集团汇总（不使用本地缓存兜底）
-  useEffect(() => {
-    let cancelled = false;
+  const refreshUnreadReplies = useCallback(async () => {
+    try {
+      const res = await apiRequest<BackendFeedbackListResponse>({
+        path: '/api/v1/feedbacks',
+        method: 'GET',
+      });
+      setUnreadReplyCount(Number(res?.unreadReplyCount) || 0);
+    } catch {
+      // ignore transient errors
+    }
+  }, []);
+
+  const loadInitialData = useCallback(() => {
+    setBackendStatus('connecting');
     apiRequest<CompaniesCatalogResponse>({ path: '/api/v1/companies', method: 'GET' })
       .then((res) => {
-        if (cancelled) return;
         if (Array.isArray(res?.companies)) {
           setCatalogCompanies(res.companies);
         }
@@ -160,20 +185,32 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     apiRequest<PersistedGroupData>({ path: '/api/v1/bootstrap', method: 'GET' })
       .then((remote) => {
-        if (cancelled) return;
         applyRemoteState(remote);
         setBackendStatus('online');
         refreshGroupSummary();
+        void refreshUnreadReplies();
       })
       .catch(() => {
-        if (!cancelled) {
-          setBackendStatus('offline');
-        }
+        setBackendStatus('offline');
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [applyRemoteState, refreshGroupSummary]);
+  }, [applyRemoteState, refreshGroupSummary, refreshUnreadReplies]);
+
+  // 启动时全部通过后端接口获取名录、用户状态与集团汇总（不使用本地缓存兜底）
+  useEffect(() => {
+    loadInitialData();
+  }, [loadInitialData]);
+
+  const retryBootstrap = useCallback(() => {
+    loadInitialData();
+  }, [loadInitialData]);
+
+  const clearLastActionError = useCallback(() => {
+    setLastActionError(null);
+  }, []);
+
+  const triggerExpandPunchCard = useCallback(() => {
+    setPunchCardExpandTick((n) => n + 1);
+  }, []);
 
   const companyById = useMemo(() => {
     const map: Partial<Record<CompanyId, BackendCompany>> = {};
@@ -221,28 +258,31 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const closeSheet = useCallback(() => {
     setOpenSheetId(null);
     setCatalogCapWarning(null);
+    setLastActionError(null);
+    setFeedbackSent(false);
   }, []);
 
   const reorderCompanies = useCallback(
     (fromId: CompanyId, toId: CompanyId) => {
       if (fromId === toId) return;
-      setOrder((prev) => {
-        const fromIdx = prev.indexOf(fromId);
-        const toIdx = prev.indexOf(toId);
-        if (fromIdx === -1 || toIdx === -1) return prev;
-        const next = [...prev];
-        const [moved] = next.splice(fromIdx, 1);
-        next.splice(toIdx, 0, moved);
-        void apiRequest<PersistedGroupData>({
-          path: '/api/v1/holdings/order',
-          method: 'POST',
-          data: { order: next },
-        })
-          .then((remote) => applyRemoteState(remote))
-          .catch(() => {});
-        return next;
-      });
+      const prev = orderRef.current;
+      const fromIdx = prev.indexOf(fromId);
+      const toIdx = prev.indexOf(toId);
+      if (fromIdx === -1 || toIdx === -1) return;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      setOrder(next);
       triggerHaptic('light');
+      void apiRequest<PersistedGroupData>({
+        path: '/api/v1/holdings/order',
+        method: 'POST',
+        data: { order: next },
+      })
+        .then((remote) => applyRemoteState(remote))
+        .catch(() => {
+          setOrder(prev);
+        });
     },
     [applyRemoteState]
   );
@@ -452,10 +492,12 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         applyRemoteState(remote);
         refreshGroupSummary();
         setCatalogCapWarning(null);
+        setLastActionError(null);
         triggerHaptic('medium');
         return true;
       } catch (err) {
-        setCatalogCapWarning(err instanceof ApiError ? err.message : '清仓失败，请稍后重试');
+        const msg = err instanceof ApiError ? err.message : '清仓失败，请稍后重试';
+        setLastActionError(msg);
         return false;
       } finally {
         setPunchBusy(false);
@@ -509,6 +551,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     async (id: CompanyId, shares: number): Promise<boolean> => {
       const cleanShares = Math.max(0, Math.round(shares));
       setPunchBusy(true);
+      setLastActionError(null);
       try {
         const remote = await apiRequest<PersistedGroupData>({
           path: '/api/v1/holdings/shares',
@@ -519,7 +562,8 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         refreshGroupSummary();
         triggerHaptic('medium');
         return true;
-      } catch {
+      } catch (err) {
+        setLastActionError(err instanceof ApiError ? err.message : '保存失败，请确认网络与后端状态');
         return false;
       } finally {
         setPunchBusy(false);
@@ -544,6 +588,9 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     remainingPunches,
     feedbackSent,
     catalogCapWarning,
+    lastActionError,
+    unreadReplyCount,
+    punchCardExpandTick,
     unboxId,
     unboxPhase,
     pendingPunch,
@@ -557,6 +604,11 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setHomeMode,
     openSheet,
     closeSheet,
+    retryBootstrap,
+    refreshUnreadReplies,
+    setUnreadReplyCount,
+    clearLastActionError,
+    triggerExpandPunchCard,
     reorderCompanies,
     buyPunchPack,
     addCompany,

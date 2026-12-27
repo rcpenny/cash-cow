@@ -72,7 +72,7 @@ const TabIcon: React.FC<{ tab: TabKey; active: boolean }> = ({ tab, active }) =>
 );
 
 export default function IndexPage() {
-  const { activeTab, setActiveTab } = useGroupStore();
+  const { activeTab, setActiveTab, backendStatus, retryBootstrap, unreadReplyCount } = useGroupStore();
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const weappNavStyle = useMemo<React.CSSProperties | undefined>(() => {
@@ -140,6 +140,20 @@ export default function IndexPage() {
             // @ts-ignore H5 scroll ref
             ref={scrollRef}
           >
+            {backendStatus !== 'online' && (
+              <View className={`backend-status-strip ${backendStatus === 'offline' ? 'is-offline' : ''}`}>
+                <Text className='backend-status-text'>
+                  {backendStatus === 'connecting'
+                    ? '> SYNCING LEDGER...'
+                    : '! 暂未连上后端服务，当前数据可能未同步'}
+                </Text>
+                {backendStatus === 'offline' && (
+                  <View className='crt-cmd-btn' onClick={retryBootstrap}>
+                    <Text>重试</Text>
+                  </View>
+                )}
+              </View>
+            )}
             {activeTab === 'home' && <HomeView />}
             {activeTab === 'treasury' && <TimelineView />}
             {activeTab === 'hq' && <HqView />}
@@ -157,7 +171,10 @@ export default function IndexPage() {
                 className={`tab-item ${activeTab === t.key ? 'active' : ''}`}
                 onClick={() => handleTabSwitch(t.key)}
               >
-                <TabIcon tab={t.key} active={activeTab === t.key} />
+                <View className='tab-icon-wrap'>
+                  <TabIcon tab={t.key} active={activeTab === t.key} />
+                  {t.key === 'hq' && unreadReplyCount > 0 && <View className='tab-unread-dot' />}
+                </View>
                 <Text>{t.label}</Text>
               </View>
             ))}

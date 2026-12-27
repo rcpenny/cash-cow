@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text } from '@tarojs/components';
 import {
   MAX_ACTIVE_SLOTS,
@@ -13,11 +13,18 @@ export const PunchCardBanner: React.FC = () => {
     punchHistory,
     totalPunchCapacity,
     remainingPunches,
+    punchCardExpandTick,
     buyPunchPack,
     openSheet,
   } = useGroupStore();
 
   const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    if (punchCardExpandTick > 0) {
+      setExpanded(true);
+    }
+  }, [punchCardExpandTick]);
   const unlockedSlots = Math.min(MAX_ACTIVE_SLOTS, Math.max(totalPunchCapacity, punchHistory.length));
 
   return (
