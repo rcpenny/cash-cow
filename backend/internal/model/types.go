@@ -389,18 +389,6 @@ func DefaultCompanies() []Company {
 			IsCashCow:     true,
 		},
 		{
-			ID: "conch", Code: "600585.SH", Name: "海螺水泥", Alias: "水泥成本之王",
-			Sector: consts.SectorMaterial, SubSector: consts.SubSectorMaterials,
-			TotalShares: 5277060044, ReportCurrency: "CNY",
-			TTMRevenue: "77254510622.00", TTMGrossMargin: strPtr("0.1923"),
-			TTMNetProfit: "4493212867.00", TTMFreeCashFlow: strPtr("5104703194.00"),
-			TTMOwnerEarnings: "5104703194.00", DividendCurrency: "CNY",
-			TTMDividend: "3918592378.91", TTMUpdatedQuarter: "2026Q3",
-			PhysicalJSON:  json.RawMessage(`{"unitName":"吨海螺水泥","shortUnit":"吨","totalOutput":270000000}`),
-			AdmissionNote: "T型战略铸就极低成本护城河 · 在手现金充沛 · 高分红+回购",
-			IsCashCow:     true,
-		},
-		{
 			ID: "wanhua", Code: "600309.SH", Name: "万华化学", Alias: "全球聚氨酯化工巨擘",
 			Sector: consts.SectorMaterial, SubSector: consts.SubSectorMaterials,
 			TotalShares: 3130471626, ReportCurrency: "CNY",
