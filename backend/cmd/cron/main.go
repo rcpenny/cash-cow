@@ -19,10 +19,30 @@ func main() {
 	flag.Parse()
 
 	cfg := config.Load()
-	st, err := store.NewLocalJSONStore(cfg.DataDir)
-	if err != nil {
-		log.Fatalf("init store failed: %v", err)
+
+	var (
+		st        store.Store
+		storeMode string
+		cleanup   func()
+	)
+	if cfg.MySQLDSN != "" {
+		ms, err := store.NewMySQLStore(cfg.MySQLDSN)
+		if err != nil {
+			log.Fatalf("init mysql store failed: %v", err)
+		}
+		st = ms
+		storeMode = "mysql"
+		cleanup = func() { _ = ms.Close() }
+	} else {
+		ls, err := store.NewLocalJSONStore(cfg.DataDir)
+		if err != nil {
+			log.Fatalf("init local store failed: %v", err)
+		}
+		st = ls
+		storeMode = "local-json (" + cfg.DataDir + ")"
+		cleanup = func() {}
 	}
+	defer cleanup()
 
 	reg := jobs.NewRegistry(
 		jobs.NewSyncFXRatesJob(st),
@@ -42,7 +62,7 @@ func main() {
 	defer cancel()
 
 	start := time.Now()
-	log.Printf("⏱ running cron job %q (dataDir=%s)...", *jobName, cfg.DataDir)
+	log.Printf("⏱ running cron job %q (store=%s)...", *jobName, storeMode)
 	if err := reg.Run(ctx, *jobName); err != nil {
 		log.Fatalf("❌ cron job %q failed: %v", *jobName, err)
 	}
