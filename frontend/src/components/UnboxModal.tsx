@@ -64,6 +64,9 @@ export const UnboxModal: React.FC = () => {
       className='unbox-backdrop'
       onClick={(e) => {
         if (e.target === e.currentTarget && unboxPhase === 'revealed') {
+          if (c.shares === 0) {
+            triggerExpandPunchCard();
+          }
           finishUnbox();
         }
       }}

@@ -56,6 +56,7 @@ interface GroupContextValue {
   lastActionError: string | null;
   unreadReplyCount: number;
   punchCardExpandTick: number;
+  catalogPresetCompanyId: CompanyId | null;
   unboxId: CompanyId | null;
   unboxPhase: 'idle' | 'shaking' | 'revealed';
   pendingPunch: PendingPunch | null;
@@ -69,9 +70,11 @@ interface GroupContextValue {
   setActiveTab: (tab: TabKey) => void;
   setHomeMode: (mode: HomeMode) => void;
   openSheet: (target: SheetTarget) => void;
+  openBuybackCatalog: (id: CompanyId) => void;
   closeSheet: () => void;
   retryBootstrap: () => void;
   refreshUnreadReplies: () => Promise<void>;
+  markFeedbacksRead: () => Promise<void>;
   setUnreadReplyCount: (n: number) => void;
   clearLastActionError: () => void;
   triggerExpandPunchCard: () => void;
@@ -113,6 +116,8 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [lastActionError, setLastActionError] = useState<string | null>(null);
   const [unreadReplyCount, setUnreadReplyCount] = useState<number>(0);
   const [punchCardExpandTick, setPunchCardExpandTick] = useState<number>(0);
+  const [catalogPresetCompanyId, setCatalogPresetCompanyId] = useState<CompanyId | null>(null);
+  const markReadPromiseRef = useRef<Promise<void> | null>(null);
   const orderRef = useRef<CompanyId[]>([]);
   orderRef.current = order;
 
@@ -153,7 +158,29 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
+  const markFeedbacksRead = useCallback(async () => {
+    const task = (async () => {
+      try {
+        await apiRequest({ path: '/api/v1/feedbacks/read', method: 'POST' });
+        setUnreadReplyCount(0);
+      } catch {
+        // ignore transient errors; unread state will re-sync on next refresh
+      }
+    })();
+    markReadPromiseRef.current = task;
+    try {
+      await task;
+    } finally {
+      if (markReadPromiseRef.current === task) {
+        markReadPromiseRef.current = null;
+      }
+    }
+  }, []);
+
   const refreshUnreadReplies = useCallback(async () => {
+    if (markReadPromiseRef.current) {
+      await markReadPromiseRef.current;
+    }
     try {
       const res = await apiRequest<BackendFeedbackListResponse>({
         path: '/api/v1/feedbacks',
@@ -252,11 +279,18 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const openSheet = useCallback((target: SheetTarget) => {
+    setCatalogPresetCompanyId(null);
     setOpenSheetId(target);
+  }, []);
+
+  const openBuybackCatalog = useCallback((id: CompanyId) => {
+    setCatalogPresetCompanyId(id);
+    setOpenSheetId('__company_catalog__');
   }, []);
 
   const closeSheet = useCallback(() => {
     setOpenSheetId(null);
+    setCatalogPresetCompanyId(null);
     setCatalogCapWarning(null);
     setLastActionError(null);
     setFeedbackSent(false);
@@ -591,6 +625,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     lastActionError,
     unreadReplyCount,
     punchCardExpandTick,
+    catalogPresetCompanyId,
     unboxId,
     unboxPhase,
     pendingPunch,
@@ -603,9 +638,11 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setActiveTab,
     setHomeMode,
     openSheet,
+    openBuybackCatalog,
     closeSheet,
     retryBootstrap,
     refreshUnreadReplies,
+    markFeedbacksRead,
     setUnreadReplyCount,
     clearLastActionError,
     triggerExpandPunchCard,

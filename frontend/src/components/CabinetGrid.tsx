@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { View, Text } from '@tarojs/components';
-import { fmtExact } from '@/domain/calculator';
+import { fmtCompact } from '@/domain/calculator';
 import { MAX_ACTIVE_SLOTS, useGroupStore } from '@/store/GroupContext';
 import { triggerHaptic } from '@/platform/haptic';
 import type { CompanyId, ComputedCompany } from '@/domain/types';
@@ -176,7 +176,7 @@ export const CabinetGrid: React.FC = () => {
 
               {/* 卡匣底部：迷你内凹 LCD 读数条 */}
               <View className='cartridge-lcd'>
-                <Text className='cartridge-lcd-div'>{fmtExact(item.dividend)}</Text>
+                <Text className='cartridge-lcd-div'>{fmtCompact(item.dividend)}</Text>
                 <Text className='cartridge-lcd-unit'>{formatMiniUnit(item)}</Text>
               </View>
             </View>

@@ -41,6 +41,8 @@ export const FactorySheet: React.FC = () => {
     catalogCapWarning,
     lastActionError,
     clearLastActionError,
+    catalogPresetCompanyId,
+    markFeedbacksRead,
     setUnreadReplyCount,
     feedbackSent,
     buyPunchPack,
@@ -84,6 +86,10 @@ export const FactorySheet: React.FC = () => {
     if (openSheetId && !openSheetId.startsWith('__')) {
       setDraftShares(String(holdings[openSheetId as CompanyId] || 0));
     }
+    if (openSheetId !== '__about_feedback__') {
+      setFbMsg(null);
+      setFbError(null);
+    }
     if (openSheetId !== '__company_catalog__') {
       setPendingAddId(null);
       setAddSharesText('');
@@ -91,47 +97,51 @@ export const FactorySheet: React.FC = () => {
       setSearchQuery('');
       setSearchResults([]);
       setCatalogNotice('');
+    } else if (catalogPresetCompanyId) {
+      setPendingAddId(catalogPresetCompanyId);
+      setAddSharesText(String(COMPANIES[catalogPresetCompanyId]?.stepShares ?? 100));
+      setAddReason('');
+      setSearchQuery('');
+      setSearchResults([]);
+      setCatalogNotice('');
     }
-  }, [openSheetId]);
+  }, [openSheetId, catalogPresetCompanyId]);
 
   useEffect(() => {
     if (openSheetId !== '__about_feedback__') return;
     let cancelled = false;
     setFbLoading(true);
-    apiRequest<BackendFeedbackListResponse>({
-      path: '/api/v1/feedbacks',
-      method: 'GET',
-    })
-      .then((res) => {
+    void (async () => {
+      try {
+        const res = await apiRequest<BackendFeedbackListResponse>({
+          path: '/api/v1/feedbacks',
+          method: 'GET',
+        });
         if (cancelled) return;
         const items = Array.isArray(res?.feedbacks) ? res.feedbacks : [];
         const unread = Number(res?.unreadReplyCount) || 0;
         setMyFeedbacks(items);
         setFbUnread(unread);
+        setUnreadReplyCount(unread);
         if (unread > 0) {
           setFbTab('inbox');
-          void apiRequest({ path: '/api/v1/feedbacks/read', method: 'POST' })
-            .then(() => {
-              if (!cancelled) {
-                setFbUnread(0);
-                setUnreadReplyCount(0);
-              }
-            })
-            .catch(() => {});
+          await markFeedbacksRead();
+          if (!cancelled) {
+            setFbUnread(0);
+          }
         } else {
           setFbTab('write');
         }
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) setMyFeedbacks([]);
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setFbLoading(false);
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [openSheetId]);
+  }, [openSheetId, markFeedbacksRead, setUnreadReplyCount]);
 
   const filterLocalCompanies = (rawQuery: string): CompanyId[] => {
     const q = rawQuery.trim().toLowerCase();
@@ -556,12 +566,11 @@ export const FactorySheet: React.FC = () => {
               options={fbTabOptions}
               block
               className='hq-feedback-seg'
-              onChange={(nextTab) => {
+              onChange={async (nextTab) => {
                 setFbTab(nextTab);
                 if (nextTab === 'inbox' && fbUnread > 0) {
-                  apiRequest({ path: '/api/v1/feedbacks/read', method: 'POST' })
-                    .then(() => setFbUnread(0))
-                    .catch(() => {});
+                  await markFeedbacksRead();
+                  setFbUnread(0);
                 }
               }}
             />

@@ -16,6 +16,7 @@ export const PunchCardBanner: React.FC = () => {
     punchCardExpandTick,
     buyPunchPack,
     openSheet,
+    openBuybackCatalog,
   } = useGroupStore();
 
   const [expanded, setExpanded] = useState(false);
@@ -77,7 +78,9 @@ export const PunchCardBanner: React.FC = () => {
                     <View
                       className={`punch-slot-cell ${rec.active ? 'is-punched' : 'is-retired'}`}
                       key={numLabel}
-                      onClick={() => openSheet(rec.active ? rec.companyId : '__company_catalog__')}
+                      onClick={() =>
+                        rec.active ? openSheet(rec.companyId) : openBuybackCatalog(rec.companyId)
+                      }
                     >
                       <View className='punch-slot-top'>
                         <Text className='punch-slot-num'>{numLabel}</Text>
