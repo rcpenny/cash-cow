@@ -220,7 +220,7 @@ body {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 8px 18px 110px;
+  padding: 8px 18px 80px;
   scroll-behavior: smooth;
 }
 
