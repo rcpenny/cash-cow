@@ -1461,6 +1461,245 @@ body {
   margin-top: 4px;
 }
 
+/* 旗下在持实业明细清单（CRT 屏内等宽双线总账列表） */
+.hq-crt-roster {
+  position: relative;
+  z-index: 2;
+  padding: 16px 2px 16px;
+  border-top: 3px double rgba(26, 30, 32, 0.34);
+}
+
+.hq-crt-roster-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.hq-crt-roster-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #202528;
+}
+
+.hq-crt-roster-hint {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: #4a5357;
+}
+
+.hq-crt-roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hq-crt-roster-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px;
+  margin: 0 -4px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.hq-crt-roster-row:active,
+.hq-crt-roster-row:hover {
+  background: rgba(22, 61, 110, 0.08);
+}
+
+.hq-crt-roster-left {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.hq-crt-roster-idx {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #2c3336;
+  flex-shrink: 0;
+}
+
+.hq-crt-roster-name {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #161a1c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hq-crt-roster-metrics {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 600;
+  color: #163d6e;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 总部晒单卡硬件按钮区（位于 CRT 主机下方、软盘架上方） */
+.hq-share-cta-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.hq-share-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #faf8f3 0%, #ede9df 100%);
+  border: 1px solid #cbc5b8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.06),
+    0 2px 6px rgba(34, 28, 20, 0.06);
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.hq-share-btn:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.08),
+    0 1px 2px rgba(34, 28, 20, 0.04);
+}
+
+.hq-share-btn-text {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1c1f22;
+  letter-spacing: 0.01em;
+}
+
+.hq-share-btn-arrow {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #163d6e;
+}
+
+.hq-share-privacy-note {
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.5;
+  color: #7c776d;
+  padding: 0 10px;
+}
+
+/* 集团成绩单电报晒单卡弹窗内容 */
+.hq-share-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 2px 12px;
+  border-bottom: 3px double rgba(26, 30, 32, 0.32);
+}
+
+.hq-share-card-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hq-share-card-stat-k {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #424a4d;
+}
+
+.hq-share-card-stat-v {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 700;
+  color: #161a1c;
+}
+
+.hq-share-card-stat-v.navy {
+  color: #163d6e;
+}
+
+.hq-share-card-stat-v.green {
+  color: #1c6a30;
+}
+
+.hq-share-badges-wrap {
+  padding: 14px 2px 12px;
+}
+
+.hq-share-badges-title {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #2c3336;
+  margin-bottom: 10px;
+}
+
+.hq-share-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hq-share-badge-tile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(26, 30, 32, 0.14);
+  min-width: 0;
+}
+
+.hq-share-badge-name {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: #161a1c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hq-share-card-footer {
+  padding: 10px 2px 2px;
+  border-top: 1px dashed rgba(26, 30, 32, 0.24);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: #424a4d;
+  text-align: center;
+}
+
+.hq-share-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
 /* 同一台 CRT 屏幕底部的固定随机市场先生语录条 */
 .hq-crt-market-strip {
   position: relative;
