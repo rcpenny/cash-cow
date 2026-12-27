@@ -237,7 +237,7 @@ export const HqView: React.FC = () => {
         <View className='hero-card hq-summary-card' style={{ marginBottom: 0 }}>
           {/* 唯一一台 Snow White Apple CRT 总账终端（复用 MacTerminal 组件） */}
           <MacTerminal
-            title='OAKTREE CLUB · 控股集团概览'
+            title='OAKTREE · 控股集团概览'
             badge={`DAY // ${String(holdingDays).padStart(3, '0')}`}
             isLedger
             style={{ marginTop: '4px', marginBottom: '20px' }}
@@ -457,7 +457,7 @@ export const HqView: React.FC = () => {
               </View>
 
               <MacTerminal
-                title='OAKTREE CLUB · 个人控股成绩单'
+                title='OAKTREE · 个人控股成绩单'
                 badge={`DAY // ${String(holdingDays).padStart(3, '0')}`}
                 isLedger
                 style={{ marginTop: '8px' }}

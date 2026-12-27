@@ -54,7 +54,7 @@ export const TimelineView: React.FC = () => {
   return (
     <View className='view active timeline-view'>
       <MacTerminal
-        title='OAKTREE CLUB · 集团经营电报'
+        title='OAKTREE · 集团经营电报'
         badge={loading ? 'SYNCING...' : `${String(events.length).padStart(2, '0')} ITEMS`}
         isLedger
         ventsCount={22}
