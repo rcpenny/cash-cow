@@ -123,6 +123,42 @@ export const FactorySheet: React.FC = () => {
     };
   }, [openSheetId]);
 
+  const filterLocalCompanies = (rawQuery: string): CompanyId[] => {
+    const q = rawQuery.trim().toLowerCase();
+    if (!q) return [];
+
+    if (catalogCompanies.length > 0) {
+      return catalogCompanies
+        .filter((c) => {
+          const hay = [
+            c.id,
+            c.code,
+            c.name,
+            c.alias,
+            c.sectorName,
+            c.subSectorName,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return hay.includes(q);
+        })
+        .slice(0, 20)
+        .map((c) => c.id);
+    }
+
+    return Object.values(COMPANIES)
+      .filter((c) => {
+        const hay = [c.id, c.code, c.name, c.alias, c.sector]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(q);
+      })
+      .slice(0, 20)
+      .map((c) => c.id);
+  };
+
   useEffect(() => {
     if (openSheetId !== '__company_catalog__') return;
     const q = searchQuery.trim();
@@ -131,8 +167,29 @@ export const FactorySheet: React.FC = () => {
       setSearching(false);
       return;
     }
+
+    // 1. 先立即用内存名录（或内置名录）本地过滤，保证输入 600519 / 519 / 茅台 0 延迟命中且离线可用
+    const localIds = filterLocalCompanies(q);
+    const localItems = localIds.map((id) => {
+      const fromCatalog = catalogCompanies.find((c) => c.id === id);
+      if (fromCatalog) return fromCatalog;
+      const c = COMPANIES[id];
+      return {
+        id: c.id,
+        code: c.code,
+        name: c.name,
+        alias: c.alias,
+        sector: 0,
+        sectorName: c.sector,
+        subSector: 0,
+        subSectorName: c.sector,
+      } as BackendCompany;
+    });
+    setSearchResults(localItems);
+
+    // 2. 同时请求后端检索同步最新全量名录；若后端未启动或超时，保留本地匹配结果不清空
     let cancelled = false;
-    setSearching(true);
+    setSearching(localItems.length === 0);
     const timer = setTimeout(() => {
       apiRequest<CompaniesCatalogResponse>({
         path: `/api/v1/companies?q=${encodeURIComponent(q)}&limit=20`,
@@ -140,11 +197,12 @@ export const FactorySheet: React.FC = () => {
       })
         .then((res) => {
           if (cancelled) return;
-          const items = Array.isArray(res?.companies) ? res.companies : [];
-          setSearchResults(items);
+          if (Array.isArray(res?.companies)) {
+            setSearchResults(res.companies);
+          }
         })
         .catch(() => {
-          if (!cancelled) setSearchResults([]);
+          // 保留本地过滤结果，避免离线或后端未启动时被清空
         })
         .finally(() => {
           if (!cancelled) setSearching(false);
@@ -154,7 +212,7 @@ export const FactorySheet: React.FC = () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [openSheetId, searchQuery]);
+  }, [openSheetId, searchQuery, catalogCompanies]);
 
   if (!openSheetId) return null;
 

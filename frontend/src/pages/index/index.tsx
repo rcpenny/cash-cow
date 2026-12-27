@@ -9,7 +9,7 @@ import { HqView } from '@/views/HqView';
 import { FactorySheet } from '@/components/FactorySheet';
 import { UnboxModal } from '@/components/UnboxModal';
 import { svgToDataUri } from '@/platform/svgDataUri';
-import oaktreeEmblem from '@/assets/oaktree-club-emblem.jpg';
+import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
 
 const IS_WEAPP = process.env.TARO_ENV === 'weapp';
 

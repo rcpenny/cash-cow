@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import Taro from '@tarojs/taro';
-import { View, Text } from '@tarojs/components';
+import { View, Text, ScrollView } from '@tarojs/components';
 import { apiRequest } from '@/platform/request';
 import type { BackendFeedbackListResponse, ComputedCompany } from '@/domain/types';
 import {
@@ -11,7 +10,6 @@ import {
 import { useGroupStore } from '@/store/GroupContext';
 import { OWNER_QUOTES } from '@/domain/quotes';
 import { MacTerminal } from '@/components/MacPrimitives';
-import { PixelCowIcon, resolvePixelCowSector } from '@/components/PixelCowIcon';
 
 interface MetricTipItem {
   key: string;
@@ -96,8 +94,8 @@ export const HqView: React.FC = () => {
   } = useGroupStore();
 
   const [unreadReplies, setUnreadReplies] = useState<number>(0);
-  const [shareOpen, setShareOpen] = useState<boolean>(false);
-  const [copiedTelegraph, setCopiedTelegraph] = useState<boolean>(false);
+  const [rackProgress, setRackProgress] = useState<number>(0);
+  const [rackScrollTarget, setRackScrollTarget] = useState<number | undefined>(undefined);
 
   const holdingById = useMemo(() => {
     const map = new Map<string, (NonNullable<typeof groupSummary>['holdings'])[number]>();
@@ -115,31 +113,6 @@ export const HqView: React.FC = () => {
       c.sector.includes('大行') ||
       c.sector.includes('保险')
     );
-  };
-
-  const handleCopyTelegraph = () => {
-    const names = list.map((c, idx) => `${String(idx + 1).padStart(2, '0')} ${c.name}`).join('\n');
-    const lines = [
-      `[OAKTREE CLUB · 个人控股成绩单 // DAY ${String(holdingDays).padStart(3, '0')}]`,
-      `在持实业：${companyCount} 家 · 覆盖 ${sectorEntries.length} 个行业`,
-      `集团质量：毛利率 ${metricValues.grossMargin.text} · 净利率 ${metricValues.netMargin.text} · 分红率 ${metricValues.payoutRatio.text}`,
-      '--- HOLDINGS ROSTER ---',
-      names || '暂无在持实业',
-      '---',
-      '默认隐藏股数与金额 · 数据来自公开财报 · 非投资建议',
-    ];
-    const text = lines.join('\n');
-    const markCopied = () => {
-      setCopiedTelegraph(true);
-      setTimeout(() => setCopiedTelegraph(false), 2000);
-    };
-    if (process.env.TARO_ENV === 'weapp') {
-      Taro.setClipboardData({ data: text }).then(markCopied).catch(() => {});
-      return;
-    }
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).then(markCopied).catch(() => {});
-    }
   };
 
   useEffect(() => {
@@ -170,18 +143,10 @@ export const HqView: React.FC = () => {
     ? Number(groupSummary.summary.monthlyDividendCny)
     : totalDiv2026 / 12;
   const [activeTip, setActiveTip] = useState<string | null>(null);
-  const [quoteIdx, setQuoteIdx] = useState<number>(() =>
+  const [quoteIdx] = useState<number>(() =>
     Math.floor(Math.random() * OWNER_QUOTES.length)
   );
   const currentQuote = OWNER_QUOTES[quoteIdx] || OWNER_QUOTES[0];
-  const nextRandomQuote = () => {
-    if (OWNER_QUOTES.length <= 1) return;
-    setQuoteIdx((curr) => {
-      let next = Math.floor(Math.random() * OWNER_QUOTES.length);
-      if (next === curr) next = (curr + 1) % OWNER_QUOTES.length;
-      return next;
-    });
-  };
 
   const metricValues: Record<string, { text: string; tone?: string }> = groupSummary
     ? {
@@ -364,164 +329,98 @@ export const HqView: React.FC = () => {
               </View>
             )}
 
-            <View className='hq-crt-market-strip' onClick={nextRandomQuote}>
+            <View className='hq-crt-market-strip'>
               <View className='hq-crt-market-quote'>
                 「{currentQuote.text}」
                 <View className='mac-cursor' />
               </View>
               <View className='hq-crt-market-meta'>
                 <Text>
-                  {currentQuote.author} // NOTE {String(quoteIdx + 1).padStart(2, '0')}
+                  {currentQuote.author} · {currentQuote.source}
                 </Text>
-                <Text>换一条 ↻</Text>
               </View>
             </View>
           </MacTerminal>
         </View>
 
-        {/* 1B. 集团成绩单电报晒单卡入口（默认脱敏，仅展示珐琅徽标与质量指标） */}
-        {list.length > 0 && (
-          <View className='hq-share-cta-wrap'>
-            <View
-              className='hq-share-btn'
-              onClick={() => {
-                setCopiedTelegraph(false);
-                setShareOpen(true);
-              }}
-            >
-              <Text className='hq-share-btn-text'>生成集团成绩单晒单卡</Text>
-              <Text className='hq-share-btn-arrow'>→</Text>
-            </View>
-            <Text className='hq-share-privacy-note'>
-              默认隐藏持股股数与金额，仅展示旗下珐琅徽标与集团加权质量指标。
-            </Text>
+        {/* 2. 横向可滑 3.5" 软盘架（左右居中箭头提示可横向滑动） */}
+        <View className='mac-floppy-section'>
+          <View
+            className={`mac-floppy-nav is-prev ${rackProgress <= 0.05 ? 'is-edge' : ''}`}
+            onClick={() => {
+              setRackScrollTarget(0);
+              setRackProgress(0);
+            }}
+          >
+            <Text className='mac-floppy-nav-icon'>‹</Text>
           </View>
-        )}
 
-        {/* 2. 横向可滑 3.5" 软盘架（呼应主机软驱槽，支持后续横向扩展不臃肿） */}
-        <View className='mac-floppy-rack'>
-          <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_fund__')}>
-            <View className='mac-disk-shutter'>
-              <View className='mac-disk-shutter-slot' />
-            </View>
-            <View className='mac-disk-label'>
-              <View className='mac-disk-stripe is-red' />
-              <Text className='mac-disk-code'>DISK 01</Text>
-              <Text className='mac-disk-name'>初心与思路</Text>
-            </View>
-          </View>
-          <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_feedback__')}>
-            <View className='mac-disk-shutter'>
-              <View className='mac-disk-shutter-slot' />
-            </View>
-            <View className='mac-disk-label'>
-              <View className='mac-disk-stripe is-green' />
-              <View className='mac-disk-code-row'>
-                <Text className='mac-disk-code'>DISK 02</Text>
-                {unreadReplies > 0 && <View className='mac-disk-unread-dot' />}
+          <ScrollView
+            className='mac-floppy-rack'
+            scrollX
+            enableFlex
+            scrollWithAnimation
+            scrollLeft={rackScrollTarget}
+            showScrollbar={false}
+            onScroll={(e) => {
+              const detail = (e && e.detail) || {};
+              const sl = Number(detail.scrollLeft) || 0;
+              const sw = Number(detail.scrollWidth) || 0;
+              const maxScroll = Math.max(40, sw - 290);
+              const ratio = Math.max(0, Math.min(1, sl / maxScroll));
+              setRackProgress(ratio);
+            }}
+          >
+            <View className='mac-floppy-row'>
+              <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_fund__')}>
+                <View className='mac-disk-shutter'>
+                  <View className='mac-disk-shutter-slot' />
+                </View>
+                <View className='mac-disk-label'>
+                  <View className='mac-disk-stripe is-red' />
+                  <Text className='mac-disk-code'>DISK 01</Text>
+                  <Text className='mac-disk-name'>初心与思路</Text>
+                </View>
               </View>
-              <Text className='mac-disk-name'>
-                {unreadReplies > 0 ? '许愿 · 有回信' : '许愿与反馈'}
-              </Text>
+              <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_feedback__')}>
+                <View className='mac-disk-shutter'>
+                  <View className='mac-disk-shutter-slot' />
+                </View>
+                <View className='mac-disk-label'>
+                  <View className='mac-disk-stripe is-green' />
+                  <View className='mac-disk-code-row'>
+                    <Text className='mac-disk-code'>DISK 02</Text>
+                    {unreadReplies > 0 && <View className='mac-disk-unread-dot' />}
+                  </View>
+                  <Text className='mac-disk-name'>
+                    {unreadReplies > 0 ? '许愿 · 有回信' : '许愿与反馈'}
+                  </Text>
+                </View>
+              </View>
+              <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_compliance__')}>
+                <View className='mac-disk-shutter'>
+                  <View className='mac-disk-shutter-slot' />
+                </View>
+                <View className='mac-disk-label'>
+                  <View className='mac-disk-stripe is-navy' />
+                  <Text className='mac-disk-code'>DISK 03</Text>
+                  <Text className='mac-disk-name'>口径与底线</Text>
+                </View>
+              </View>
             </View>
-          </View>
-          <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_compliance__')}>
-            <View className='mac-disk-shutter'>
-              <View className='mac-disk-shutter-slot' />
-            </View>
-            <View className='mac-disk-label'>
-              <View className='mac-disk-stripe is-navy' />
-              <Text className='mac-disk-code'>DISK 03</Text>
-              <Text className='mac-disk-name'>口径与底线</Text>
-            </View>
+          </ScrollView>
+
+          <View
+            className={`mac-floppy-nav is-next ${rackProgress >= 0.95 ? 'is-edge' : ''}`}
+            onClick={() => {
+              setRackScrollTarget(180);
+              setRackProgress(1);
+            }}
+          >
+            <Text className='mac-floppy-nav-icon'>›</Text>
           </View>
         </View>
       </View>
-
-      {/* 集团成绩单电报晒单卡弹窗（默认隐藏持股股数与金额） */}
-      {shareOpen && (
-        <View
-          className='sheet-backdrop'
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShareOpen(false);
-          }}
-        >
-          <View className='sheet-panel'>
-            <View className='sheet-grabber-wrap' onClick={() => setShareOpen(false)}>
-              <View className='sheet-grabber' />
-            </View>
-            <View className='sheet-content'>
-              <View className='sheet-header'>
-                <View>
-                  <View className='replay-kicker'>DISPATCH SHARE CARD</View>
-                  <View className='sheet-title' style={{ marginTop: '6px' }}>
-                    集团成绩单晒单卡
-                  </View>
-                </View>
-                <View className='sheet-close-btn' onClick={() => setShareOpen(false)}>
-                  ✕
-                </View>
-              </View>
-
-              <MacTerminal
-                title='OAKTREE · 个人控股成绩单'
-                badge={`DAY // ${String(holdingDays).padStart(3, '0')}`}
-                isLedger
-                style={{ marginTop: '8px' }}
-              >
-                <View className='hq-share-card-meta'>
-                  <View className='hq-share-card-stat'>
-                    <Text className='hq-share-card-stat-k'>加权毛利率</Text>
-                    <Text className='hq-share-card-stat-v'>{metricValues.grossMargin.text}</Text>
-                  </View>
-                  <View className='hq-share-card-stat'>
-                    <Text className='hq-share-card-stat-k'>加权净利率</Text>
-                    <Text className='hq-share-card-stat-v navy'>{metricValues.netMargin.text}</Text>
-                  </View>
-                  <View className='hq-share-card-stat'>
-                    <Text className='hq-share-card-stat-k'>集团分红率</Text>
-                    <Text className='hq-share-card-stat-v green'>{metricValues.payoutRatio.text}</Text>
-                  </View>
-                </View>
-
-                <View className='hq-share-badges-wrap'>
-                  <Text className='hq-share-badges-title'>
-                    &gt; HOLDINGS BADGES ({companyCount} 家 · {sectorEntries.length} 行业)
-                  </Text>
-                  <View className='hq-share-badges-grid'>
-                    {list.map((c) => {
-                      const cowSector = resolvePixelCowSector(c.sector, c.physical.type);
-                      return (
-                        <View className='hq-share-badge-tile' key={c.id}>
-                          <PixelCowIcon companyId={c.id} sector={cowSector} size={20} />
-                          <Text className='hq-share-badge-name'>{c.name}</Text>
-                        </View>
-                      );
-                    })}
-                  </View>
-                </View>
-
-                <View className='hq-share-card-footer'>
-                  <Text>
-                    已隐藏持股股数与金额 · 公开财报数据 · 无官方关联 · 非投资建议 · 素材原创
-                  </Text>
-                </View>
-              </MacTerminal>
-
-              <View className='hq-share-actions'>
-                <View className='hq-share-btn' onClick={handleCopyTelegraph}>
-                  <Text className='hq-share-btn-text'>
-                    {copiedTelegraph ? '✓ 已复制电报文字版' : '复制电报文字版'}
-                  </Text>
-                </View>
-                <Text className='hq-share-privacy-note'>
-                  可直接截屏保存这张 CRT 成绩单分享，或复制纯文本电报发送给好友。
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-      )}
     </View>
   );
 };
