@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text } from '@tarojs/components';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, ScrollView } from '@tarojs/components';
 import { apiRequest } from '@/platform/request';
 import type {
   BackendEventFeedItem,
@@ -21,7 +21,12 @@ export const TimelineView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
 
+  const [reloadTick, setReloadTick] = useState<number>(0);
   const holdingsKey = JSON.stringify(holdings);
+
+  const retryLoad = useCallback(() => {
+    setReloadTick((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +54,7 @@ export const TimelineView: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [holdingsKey]);
+  }, [holdingsKey, reloadTick]);
 
   return (
     <View className='view active timeline-view'>
@@ -60,7 +65,7 @@ export const TimelineView: React.FC = () => {
         ventsCount={22}
         className='timeline-crt-terminal'
       >
-        <View className='crt-dispatch-scroll'>
+        <ScrollView scrollY className='crt-dispatch-scroll'>
           {loading ? (
             <View className='crt-dispatch-empty'>
               <Text>&gt; RECEIVING DISPATCHES...</Text>
@@ -69,6 +74,9 @@ export const TimelineView: React.FC = () => {
           ) : errorMsg ? (
             <View className='crt-dispatch-empty is-warn'>
               <Text>! {errorMsg}</Text>
+              <View className='crt-cmd-btn' style={{ marginTop: '10px' }} onClick={retryLoad}>
+                <Text>[ 重试 ]</Text>
+              </View>
             </View>
           ) : events.length === 0 ? (
             <View className='crt-dispatch-empty'>
@@ -116,7 +124,7 @@ export const TimelineView: React.FC = () => {
               ))}
             </View>
           )}
-        </View>
+        </ScrollView>
       </MacTerminal>
     </View>
   );

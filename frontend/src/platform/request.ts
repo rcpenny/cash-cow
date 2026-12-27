@@ -62,10 +62,18 @@ export async function apiRequest<T>(opts: RequestOptions): Promise<T> {
           'Content-Type': 'application/json',
         },
       });
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        return res.data as T;
+      let payload: any = res.data;
+      if (typeof payload === 'string') {
+        try {
+          payload = JSON.parse(payload);
+        } catch {
+          // keep raw string if non-JSON
+        }
       }
-      const errMsg = (res.data as any)?.error || `HTTP ${res.statusCode}`;
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        return payload as T;
+      }
+      const errMsg = payload?.error || `HTTP ${res.statusCode}`;
       throw new ApiError(res.statusCode, errMsg);
     }
 

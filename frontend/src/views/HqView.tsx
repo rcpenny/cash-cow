@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView } from '@tarojs/components';
-import { apiRequest } from '@/platform/request';
-import type { BackendFeedbackListResponse, ComputedCompany } from '@/domain/types';
+import type { ComputedCompany } from '@/domain/types';
 import {
   computeGroupSummary,
   fmtCompact,
@@ -90,10 +89,11 @@ export const HqView: React.FC = () => {
     punchHistory,
     groupSummary,
     openSheetId,
+    unreadReplyCount,
+    refreshUnreadReplies,
     openSheet,
   } = useGroupStore();
 
-  const [unreadReplies, setUnreadReplies] = useState<number>(0);
   const [rackProgress, setRackProgress] = useState<number>(0);
   const [rackScrollTarget, setRackScrollTarget] = useState<number | undefined>(undefined);
 
@@ -117,23 +117,8 @@ export const HqView: React.FC = () => {
 
   useEffect(() => {
     if (openSheetId !== null) return;
-    let cancelled = false;
-    apiRequest<BackendFeedbackListResponse>({
-      path: '/api/v1/feedbacks',
-      method: 'GET',
-    })
-      .then((res) => {
-        if (!cancelled) {
-          setUnreadReplies(Number(res?.unreadReplyCount) || 0);
-        }
-      })
-      .catch(() => {
-        /* 静默忽略未读检测异常 */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [openSheetId]);
+    void refreshUnreadReplies();
+  }, [openSheetId, refreshUnreadReplies]);
 
   const localSummary = computeGroupSummary(list);
   const totalDiv2026 = groupSummary
@@ -348,7 +333,7 @@ export const HqView: React.FC = () => {
           <View
             className={`mac-floppy-nav is-prev ${rackProgress <= 0.05 ? 'is-edge' : ''}`}
             onClick={() => {
-              setRackScrollTarget(0);
+              setRackScrollTarget((prev) => (prev === 0 ? 0.01 : 0));
               setRackProgress(0);
             }}
           >
@@ -390,10 +375,10 @@ export const HqView: React.FC = () => {
                   <View className='mac-disk-stripe is-green' />
                   <View className='mac-disk-code-row'>
                     <Text className='mac-disk-code'>DISK 02</Text>
-                    {unreadReplies > 0 && <View className='mac-disk-unread-dot' />}
+                    {unreadReplyCount > 0 && <View className='mac-disk-unread-dot' />}
                   </View>
                   <Text className='mac-disk-name'>
-                    {unreadReplies > 0 ? '许愿 · 有回信' : '许愿与反馈'}
+                    {unreadReplyCount > 0 ? '许愿 · 有回信' : '许愿与反馈'}
                   </Text>
                 </View>
               </View>
@@ -413,7 +398,7 @@ export const HqView: React.FC = () => {
           <View
             className={`mac-floppy-nav is-next ${rackProgress >= 0.95 ? 'is-edge' : ''}`}
             onClick={() => {
-              setRackScrollTarget(180);
+              setRackScrollTarget((prev) => (prev === 180 ? 180.01 : 180));
               setRackProgress(1);
             }}
           >

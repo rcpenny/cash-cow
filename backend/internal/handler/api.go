@@ -20,17 +20,27 @@ import (
 	"cashcow-backend/internal/store"
 )
 
-const MaxEventWindowDays = 14
+const (
+	MaxEventWindowDays = 14
+	MaxHoldingShares   = 10_000_000
+)
 
 type API struct {
 	mu         sync.Mutex
 	store      store.Store
 	adminToken string
+	storeMode  string
 	now        func() time.Time
 }
 
 func NewAPI(st store.Store) *API {
-	return &API{store: st, now: time.Now}
+	return &API{store: st, storeMode: "local-json", now: time.Now}
+}
+
+func (a *API) SetStoreMode(mode string) {
+	if m := strings.TrimSpace(mode); m != "" {
+		a.storeMode = m
+	}
 }
 
 func (a *API) currentTime() time.Time {
@@ -72,10 +82,14 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 }
 
 func (a *API) Health(w http.ResponseWriter, _ *http.Request) {
+	mode := a.storeMode
+	if mode == "" {
+		mode = "local-json"
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":  "ok",
 		"service": "cashcow-go-backend",
-		"mode":    "local-json-sim",
+		"mode":    mode,
 		"time":    time.Now().Format(time.RFC3339),
 	})
 }
@@ -290,6 +304,21 @@ func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
 	}
 	if !model.ValidCompanyIDs[req.CompanyID] {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown companyId"})
+		return
+	}
+	if *req.Shares > MaxHoldingShares {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "单家公司持股数不能超过 1000 万股"})
+		return
+	}
+	if companies, err := a.store.GetCompanies(); err == nil {
+		for _, comp := range companies {
+			if comp.ID == req.CompanyID && comp.TotalShares > 0 && *req.Shares > comp.TotalShares {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "持股数不能超过该公司总股本"})
+				return
+			}
+		}
+	} else if comp, ok := model.CompanyByID[req.CompanyID]; ok && comp.TotalShares > 0 && *req.Shares > comp.TotalShares {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "持股数不能超过该公司总股本"})
 		return
 	}
 

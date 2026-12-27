@@ -12,6 +12,7 @@ import type {
 } from '@/domain/types';
 import {
   MAX_ACTIVE_SLOTS,
+  MAX_HOLDING_SHARES,
   PACK_PRICE_CNY,
   PACK_PUNCH_SIZE,
   useGroupStore,
@@ -38,6 +39,9 @@ export const FactorySheet: React.FC = () => {
     totalPunchCapacity,
     remainingPunches,
     catalogCapWarning,
+    lastActionError,
+    clearLastActionError,
+    setUnreadReplyCount,
     feedbackSent,
     buyPunchPack,
     addCompany,
@@ -69,11 +73,14 @@ export const FactorySheet: React.FC = () => {
   const [draftShares, setDraftShares] = useState<string>('');
   const [confirmingClear, setConfirmingClear] = useState<boolean>(false);
   const [shareNotice, setShareNotice] = useState<string>('');
+  const [shareError, setShareError] = useState<string>('');
 
   useEffect(() => {
     setEditingShares(false);
     setConfirmingClear(false);
     setShareNotice('');
+    setShareError('');
+    clearLastActionError();
     if (openSheetId && !openSheetId.startsWith('__')) {
       setDraftShares(String(holdings[openSheetId as CompanyId] || 0));
     }
@@ -103,9 +110,12 @@ export const FactorySheet: React.FC = () => {
         setFbUnread(unread);
         if (unread > 0) {
           setFbTab('inbox');
-          apiRequest({ path: '/api/v1/feedbacks/read', method: 'POST' })
+          void apiRequest({ path: '/api/v1/feedbacks/read', method: 'POST' })
             .then(() => {
-              if (!cancelled) setFbUnread(0);
+              if (!cancelled) {
+                setFbUnread(0);
+                setUnreadReplyCount(0);
+              }
             })
             .catch(() => {});
         } else {
@@ -807,7 +817,11 @@ export const FactorySheet: React.FC = () => {
                         type='number'
                         placeholder='输入持股数'
                         value={draftShares}
-                        onInput={(e) => setDraftShares(e.detail.value || '')}
+                        onInput={(e) => {
+                          setDraftShares(e.detail.value || '');
+                          setShareError('');
+                          clearLastActionError();
+                        }}
                       />
                       <Text className='crt-io-unit'>股</Text>
                     </View>
@@ -823,13 +837,34 @@ export const FactorySheet: React.FC = () => {
                       </View>
                     )}
 
+                    {(shareError || lastActionError) && (
+                      <View className='crt-io-warn-box' style={{ marginTop: '6px' }}>
+                        <View className='crt-io-warn-head'>
+                          <Text>! {shareError || lastActionError}</Text>
+                        </View>
+                      </View>
+                    )}
+
                     <View className='crt-io-actions'>
                       <View
                         className={`crt-cmd-btn is-primary ${punchBusy ? 'is-disabled' : ''}`}
                         onClick={async () => {
                           if (punchBusy) return;
+                          setShareError('');
+                          clearLastActionError();
                           if (draftNum === 0) {
                             setConfirmingClear(true);
+                            return;
+                          }
+                          const effectiveMax = c.totalShares > 0
+                            ? Math.min(c.totalShares, MAX_HOLDING_SHARES)
+                            : MAX_HOLDING_SHARES;
+                          if (draftNum > MAX_HOLDING_SHARES) {
+                            setShareError('单家公司持股数不能超过 1000 万股');
+                            return;
+                          }
+                          if (draftNum > effectiveMax) {
+                            setShareError('持股数不能超过该公司总股本');
                             return;
                           }
                           const ok = await saveShares(c.id, draftNum);

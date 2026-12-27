@@ -19,6 +19,7 @@ export const UnboxModal: React.FC = () => {
     revealUnboxNow,
     cancelPendingPunch,
     finishUnbox,
+    triggerExpandPunchCard,
   } = useGroupStore();
 
   const [remainMs, setRemainMs] = useState<number>(UNBOX_REGRET_MS);
@@ -180,8 +181,17 @@ export const UnboxModal: React.FC = () => {
                 <Text className='bold'>{formatOwnerOutputLine(c)}</Text> · 预计年派息{' '}
                 <Text className='bold'>{fmtExact(c.dividend)}</Text>
               </View>
-              <MacButton variant='default' block onClick={finishUnbox}>
-                <Text>收入藏品 ▸</Text>
+              <MacButton
+                variant='default'
+                block
+                onClick={() => {
+                  if (c.shares === 0) {
+                    triggerExpandPunchCard();
+                  }
+                  finishUnbox();
+                }}
+              >
+                <Text>{c.shares === 0 ? '查看打孔卡 ▸' : '收入藏品 ▸'}</Text>
               </MacButton>
             </View>
           </View>
