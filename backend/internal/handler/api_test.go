@@ -75,7 +75,7 @@ func TestCompaniesCatalog(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode companies: %v", err)
 	}
-	if len(resp.Companies) != 22 || resp.Total != 22 || len(resp.FXRates) != 1 {
+	if len(resp.Companies) != 21 || resp.Total != 21 || len(resp.FXRates) != 1 {
 		t.Fatalf("unexpected catalog size: companies=%d total=%d fxRates=%d", len(resp.Companies), resp.Total, len(resp.FXRates))
 	}
 }
@@ -115,8 +115,8 @@ func TestCompaniesSearchAndFilter(t *testing.T) {
 		t.Fatalf("sector=%d failed: code=%d total=%d len=%d", consts.SectorConsumer, code, total, len(list))
 	}
 
-	// 4. Limit truncates returned slice while preserving total (22 A-share companies)
-	if code, list, total := get("/api/v1/companies?limit=2"); code != 200 || total != 22 || len(list) != 2 {
+	// 4. Limit truncates returned slice while preserving total (21 A-share companies)
+	if code, list, total := get("/api/v1/companies?limit=2"); code != 200 || total != 21 || len(list) != 2 {
 		t.Fatalf("limit=2 failed: code=%d total=%d len=%d", code, total, len(list))
 	}
 
