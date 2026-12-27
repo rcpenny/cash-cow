@@ -1,6 +1,7 @@
 package summary
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"math/big"
@@ -61,6 +62,9 @@ type HoldingItem struct {
 	ReportCurrency   string           `json:"reportCurrency"`
 	Revenue          string           `json:"revenue"`
 	GrossMarginPct   *string          `json:"grossMarginPct"`
+	ROICPct          *string          `json:"roicPct"`
+	ROEPct           *string          `json:"roePct"`
+	PayoutRatioPct   *string          `json:"payoutRatioPct"`
 	GrossProfit      *string          `json:"grossProfit"`
 	NetProfit        string           `json:"netProfit"`
 	FreeCashFlow     *string          `json:"freeCashFlow"`
@@ -93,7 +97,7 @@ func parsePhysicalTotalOutput(raw json.RawMessage) *big.Rat {
 	var payload struct {
 		TotalOutput json.Number `json:"totalOutput"`
 	}
-	dec := json.NewDecoder(jsonBytesReader(raw))
+	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	if err := dec.Decode(&payload); err != nil || payload.TotalOutput == "" {
 		return nil
@@ -103,22 +107,6 @@ func parsePhysicalTotalOutput(raw json.RawMessage) *big.Rat {
 		return nil
 	}
 	return r
-}
-
-type bytesReader struct {
-	b []byte
-	i int
-}
-
-func jsonBytesReader(b []byte) *bytesReader { return &bytesReader{b: b} }
-
-func (r *bytesReader) Read(p []byte) (int, error) {
-	if r.i >= len(r.b) {
-		return 0, fmt.Errorf("EOF")
-	}
-	n := copy(p, r.b[r.i:])
-	r.i += n
-	return n, nil
 }
 
 func strPtr(s string) *string { return &s }
@@ -250,6 +238,30 @@ func Calculate(
 			grossProfitStr = strPtr(gp.FloatString(2))
 		}
 
+		var roicPctStr *string
+		if c.TTMROIC != nil {
+			roic, err := parseRat(*c.TTMROIC)
+			if err != nil {
+				return nil, fmt.Errorf("%s ttm_roic: %w", companyID, err)
+			}
+			roicPctStr = strPtr(new(big.Rat).Mul(roic, hundred).FloatString(1))
+		}
+
+		var roePctStr *string
+		if c.TTMROE != nil {
+			roe, err := parseRat(*c.TTMROE)
+			if err != nil {
+				return nil, fmt.Errorf("%s ttm_roe: %w", companyID, err)
+			}
+			roePctStr = strPtr(new(big.Rat).Mul(roe, hundred).FloatString(1))
+		}
+
+		var payoutRatioPctStr *string
+		if netProfitCNY.Sign() > 0 {
+			pr := new(big.Rat).Quo(dividendCNY, netProfitCNY)
+			payoutRatioPctStr = strPtr(new(big.Rat).Mul(pr, hundred).FloatString(0))
+		}
+
 		var fcfStr *string
 		if c.TTMFreeCashFlow != nil {
 			ttmFCF, err := parseRat(*c.TTMFreeCashFlow)
@@ -286,6 +298,9 @@ func Calculate(
 			ReportCurrency:   c.ReportCurrency,
 			Revenue:          rev.FloatString(2),
 			GrossMarginPct:   grossMarginPctStr,
+			ROICPct:          roicPctStr,
+			ROEPct:           roePctStr,
+			PayoutRatioPct:   payoutRatioPctStr,
 			GrossProfit:      grossProfitStr,
 			NetProfit:        netProfit.FloatString(2),
 			FreeCashFlow:     fcfStr,

@@ -20,29 +20,14 @@ func main() {
 
 	cfg := config.Load()
 
-	var (
-		st        store.Store
-		storeMode string
-		cleanup   func()
-	)
-	if cfg.MySQLDSN != "" {
-		ms, err := store.NewMySQLStore(cfg.MySQLDSN)
-		if err != nil {
-			log.Fatalf("init mysql store failed: %v", err)
-		}
-		st = ms
-		storeMode = "mysql"
-		cleanup = func() { _ = ms.Close() }
-	} else {
-		ls, err := store.NewLocalJSONStore(cfg.DataDir)
-		if err != nil {
-			log.Fatalf("init local store failed: %v", err)
-		}
-		st = ls
-		storeMode = "local-json (" + cfg.DataDir + ")"
-		cleanup = func() {}
+	st, storeMode, cleanup, err := store.Open(cfg.MySQLDSN, cfg.DataDir)
+	if err != nil {
+		log.Fatalf("%v", err)
 	}
 	defer cleanup()
+	if storeMode == "local-json" {
+		storeMode = storeMode + " (" + cfg.DataDir + ")"
+	}
 
 	reg := jobs.NewRegistry(
 		jobs.NewSyncFXRatesJob(st),

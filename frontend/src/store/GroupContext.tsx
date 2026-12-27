@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { getCompanyVisualProfile } from '@/domain/catalog';
 import { buildComputedCompanyFromApi } from '@/domain/calculator';
 import type {
   BackendCompany,
@@ -18,15 +17,11 @@ import type {
 import { triggerHaptic } from '@/platform/haptic';
 import { ApiError, apiRequest } from '@/platform/request';
 
-function buildEmptyHoldings(): Record<CompanyId, number> {
-  return {};
-}
+const FREE_PUNCH_SLOTS = 4;
 
 export const MAX_ACTIVE_SLOTS = 20;
-export const FREE_PUNCH_SLOTS = 4;
 export const PACK_PUNCH_SIZE = 4;
 export const PACK_PRICE_CNY = 20;
-export const MIN_PUNCH_SHARES = 100;
 export const MAX_HOLDING_SHARES = 10_000_000;
 export const UNBOX_REGRET_MS = 5 * 1000;
 
@@ -51,7 +46,6 @@ interface GroupContextValue {
   punchHistory: PunchRecord[];
   totalPunchCapacity: number;
   remainingPunches: number;
-  feedbackSent: boolean;
   catalogCapWarning: string | null;
   lastActionError: string | null;
   unreadReplyCount: number;
@@ -83,10 +77,7 @@ interface GroupContextValue {
   addCompany: (id: CompanyId, opts?: { shares?: number; reason?: string }) => Promise<boolean>;
   removeCompany: (id: CompanyId) => Promise<boolean>;
   getActivePunchInfo: (id: CompanyId) => ActivePunchInfo | null;
-  stepShares: (id: CompanyId, delta: number) => void;
-  setShares: (id: CompanyId, shares: number) => void;
   saveShares: (id: CompanyId, shares: number) => Promise<boolean>;
-  sendFeedback: () => void;
   revealUnboxNow: () => void;
   cancelPendingPunch: () => void;
   finishUnbox: () => void;
@@ -96,7 +87,7 @@ const GroupContext = createContext<GroupContextValue | null>(null);
 
 export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [order, setOrder] = useState<CompanyId[]>([]);
-  const [holdings, setHoldings] = useState<Record<CompanyId, number>>(() => buildEmptyHoldings());
+  const [holdings, setHoldings] = useState<Record<CompanyId, number>>({});
   const [totalPunchCapacity, setTotalPunchCapacity] = useState<number>(FREE_PUNCH_SLOTS);
   const [punchHistory, setPunchHistory] = useState<PunchRecord[]>([]);
   const [backendStatus, setBackendStatus] = useState<'connecting' | 'online' | 'offline'>('connecting');
@@ -104,14 +95,12 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [fxRates, setFxRates] = useState<Record<string, number>>({});
   const [groupSummary, setGroupSummary] = useState<HoldingGroupSummaryResponse | null>(null);
   const [punchBusy, setPunchBusy] = useState(false);
-  const sharesTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const remainingPunches = Math.max(0, totalPunchCapacity - punchHistory.length);
 
   const [activeTab, setActiveTabState] = useState<TabKey>('home');
   const [homeMode, setHomeMode] = useState<HomeMode>('map');
   const [openSheetId, setOpenSheetId] = useState<SheetTarget>(null);
-  const [feedbackSent, setFeedbackSent] = useState(false);
   const [catalogCapWarning, setCatalogCapWarning] = useState<string | null>(null);
   const [lastActionError, setLastActionError] = useState<string | null>(null);
   const [unreadReplyCount, setUnreadReplyCount] = useState<number>(0);
@@ -293,7 +282,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setCatalogPresetCompanyId(null);
     setCatalogCapWarning(null);
     setLastActionError(null);
-    setFeedbackSent(false);
   }, []);
 
   const reorderCompanies = useCallback(
@@ -540,47 +528,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [applyRemoteState, refreshGroupSummary]
   );
 
-  const stepShares = useCallback(
-    (id: CompanyId, delta: number) => {
-      const c = getCompanyVisualProfile(id);
-      const current = holdings[id] || c.stepShares;
-      const nextVal = Math.max(Math.max(MIN_PUNCH_SHARES, c.stepShares), current + delta * c.stepShares);
-      setHoldings((prev) => ({ ...prev, [id]: nextVal }));
-      apiRequest<PersistedGroupData>({
-        path: '/api/v1/holdings/shares',
-        method: 'POST',
-        data: { companyId: id, shares: nextVal },
-      })
-        .then((remote) => {
-          applyRemoteState(remote);
-          refreshGroupSummary();
-        })
-        .catch(() => {});
-    },
-    [holdings, applyRemoteState, refreshGroupSummary]
-  );
-
-  const setShares = useCallback(
-    (id: CompanyId, shares: number) => {
-      const cleanShares = Math.max(0, Math.round(shares));
-      setHoldings((prev) => ({ ...prev, [id]: cleanShares }));
-      if (sharesTimerRef.current) clearTimeout(sharesTimerRef.current);
-      sharesTimerRef.current = setTimeout(() => {
-        apiRequest<PersistedGroupData>({
-          path: '/api/v1/holdings/shares',
-          method: 'POST',
-          data: { companyId: id, shares: cleanShares },
-        })
-          .then((remote) => {
-            applyRemoteState(remote);
-            refreshGroupSummary();
-          })
-          .catch(() => {});
-      }, 220);
-    },
-    [applyRemoteState, refreshGroupSummary]
-  );
-
   const saveShares = useCallback(
     async (id: CompanyId, shares: number): Promise<boolean> => {
       const cleanShares = Math.max(0, Math.round(shares));
@@ -606,10 +553,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [applyRemoteState, refreshGroupSummary]
   );
 
-  const sendFeedback = useCallback(() => {
-    setFeedbackSent(true);
-  }, []);
-
   const value: GroupContextValue = {
     order,
     holdings,
@@ -620,7 +563,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     punchHistory,
     totalPunchCapacity,
     remainingPunches,
-    feedbackSent,
     catalogCapWarning,
     lastActionError,
     unreadReplyCount,
@@ -651,10 +593,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     addCompany,
     removeCompany,
     getActivePunchInfo,
-    stepShares,
-    setShares,
     saveShares,
-    sendFeedback,
     revealUnboxNow,
     cancelPendingPunch,
     finishUnbox,

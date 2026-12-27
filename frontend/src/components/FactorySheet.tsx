@@ -31,7 +31,6 @@ export const FactorySheet: React.FC = () => {
     openSheetId,
     closeSheet,
     order,
-    list,
     holdings,
     catalogCompanies,
     getComputedCompany,
@@ -44,14 +43,12 @@ export const FactorySheet: React.FC = () => {
     catalogPresetCompanyId,
     markFeedbacksRead,
     setUnreadReplyCount,
-    feedbackSent,
     buyPunchPack,
     addCompany,
     removeCompany,
     getActivePunchInfo,
     saveShares,
     openSheet,
-    sendFeedback,
     punchBusy,
   } = useGroupStore();
 
@@ -67,7 +64,6 @@ export const FactorySheet: React.FC = () => {
   const [pendingAddId, setPendingAddId] = useState<CompanyId | null>(null);
   const [addSharesText, setAddSharesText] = useState<string>('');
   const [addReason, setAddReason] = useState<string>('');
-  const [catalogNotice, setCatalogNotice] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [searchResults, setSearchResults] = useState<BackendCompany[]>([]);
   const [searching, setSearching] = useState<boolean>(false);
@@ -96,14 +92,12 @@ export const FactorySheet: React.FC = () => {
       setAddReason('');
       setSearchQuery('');
       setSearchResults([]);
-      setCatalogNotice('');
     } else if (catalogPresetCompanyId) {
       setPendingAddId(catalogPresetCompanyId);
       setAddSharesText(String(COMPANIES[catalogPresetCompanyId]?.stepShares ?? 100));
       setAddReason('');
       setSearchQuery('');
       setSearchResults([]);
-      setCatalogNotice('');
     }
   }, [openSheetId, catalogPresetCompanyId]);
 
@@ -270,12 +264,6 @@ export const FactorySheet: React.FC = () => {
             </View>
           )}
 
-          {catalogNotice && (
-            <View className='crt-io-log' style={{ marginTop: '6px' }}>
-              <Text>OK &gt; {catalogNotice}</Text>
-            </View>
-          )}
-
           {/* 终端输入行 */}
             <View className='crt-search-prompt'>
               <Text className='crt-io-tag'>$ FIND &gt;</Text>
@@ -286,7 +274,6 @@ export const FactorySheet: React.FC = () => {
                 onInput={(e) => {
                   setSearchQuery(e.detail.value || '');
                   setPendingAddId(null);
-                  setCatalogNotice('');
                 }}
               />
               {trimmedQuery && (
@@ -363,7 +350,6 @@ export const FactorySheet: React.FC = () => {
                               }`}
                               onClick={() => {
                                 if (punchBusy) return;
-                                setCatalogNotice('');
                                 if (isExpanding) {
                                   setPendingAddId(null);
                                 } else {
@@ -644,7 +630,6 @@ export const FactorySheet: React.FC = () => {
                       });
                       setFbContent('');
                       setFbMsg('已投入总部信箱，开发者喝着咖啡看');
-                      sendFeedback();
                       const refreshed = await apiRequest<BackendFeedbackListResponse>({
                         path: '/api/v1/feedbacks',
                         method: 'GET',
@@ -678,10 +663,8 @@ export const FactorySheet: React.FC = () => {
                 {fbError && (
                   <View className='hq-toast hq-toast-error'>{fbError}</View>
                 )}
-                {(fbMsg || (!fbError && feedbackSent)) && (
-                  <View className='hq-toast'>
-                    {fbMsg || '已投入总部信箱，开发者喝着咖啡看'}
-                  </View>
+                {fbMsg && !fbError && (
+                  <View className='hq-toast'>{fbMsg}</View>
                 )}
               </>
             ) : (
