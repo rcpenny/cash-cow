@@ -21,7 +21,7 @@ function formatMiniUnit(c: ComputedCompany): string {
 }
 
 export const CabinetGrid: React.FC = () => {
-  const { list, justAddedId, openSheet, reorderCompanies } = useGroupStore();
+  const { list, justAddedId, remainingPunches, openSheet, reorderCompanies } = useGroupStore();
 
   const [draggedId, setDraggedId] = useState<CompanyId | null>(null);
   const [dragOverId, setDragOverId] = useState<CompanyId | null>(null);
@@ -35,7 +35,10 @@ export const CabinetGrid: React.FC = () => {
           onClick={() => openSheet('__company_catalog__')}
         >
           <Text className='cartridge-add-plus'>+</Text>
-          <Text className='cartridge-add-label'>添加公司</Text>
+          <Text className='cartridge-add-label'>打孔收录新公司</Text>
+          <Text className='cartridge-add-sub'>
+            {remainingPunches > 0 ? `先打一孔 · 余 ${remainingPunches} 孔` : '先去上方扩容孔位'}
+          </Text>
         </View>
       </View>
     );
@@ -106,7 +109,7 @@ export const CabinetGrid: React.FC = () => {
               {/* 卡匣主体：1-bit 像素小奶牛公仔 + 公司名与代码 */}
               <View className='cartridge-mid'>
                 <View className='cartridge-icon-well'>
-                  <PixelCowIcon companyId={item.id} sector={sectorKey} size={28} />
+                  <PixelCowIcon companyId={item.id} sector={sectorKey} size={32} />
                 </View>
                 <View className='cartridge-title-col'>
                   <Text className='cartridge-name'>{item.name}</Text>
@@ -123,13 +126,16 @@ export const CabinetGrid: React.FC = () => {
           );
         })}
 
-        {/* 末尾添加卡槽：奇数个占同行右侧空位，偶数个自动新起一行 */}
+        {/* 末尾打孔卡槽：奇数个占同行右侧空位，偶数个自动新起一行 */}
         <View
           className={`cartridge-add ${list.length % 2 === 0 ? 'is-full-row' : ''}`}
           onClick={() => openSheet('__company_catalog__')}
         >
           <Text className='cartridge-add-plus'>+</Text>
-          <Text className='cartridge-add-label'>添加公司</Text>
+          <Text className='cartridge-add-label'>打孔收录</Text>
+          <Text className='cartridge-add-sub'>
+            {remainingPunches > 0 ? `先打一孔 · 余 ${remainingPunches} 孔` : '孔位已满 · 去扩容'}
+          </Text>
         </View>
       </View>
     </View>
