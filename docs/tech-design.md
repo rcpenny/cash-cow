@@ -59,7 +59,7 @@ flowchart LR
 | GET | `/api/v1/admin/feedbacks` | 开发者拉取全部反馈（`X-Admin-Token` 鉴权） |
 | POST | `/api/v1/admin/feedbacks/reply` | 开发者回复反馈并更新状态（`X-Admin-Token` 鉴权） |
 | GET | `/admin/feedbacks` | 内置 Snow White 单页开发者许愿回信工作台 |
-| GET | `/api/v1/events` | 持仓公司（`shares > 0`）已发布经营电报（含个人落袋/增厚测算） |
+| GET | `/api/v1/events` | 持仓公司（`shares > 0`）最近 14 天内已发布经营电报（支持 `?days=1..14`，含个人落袋/增厚测算） |
 | POST | `/api/v1/admin/cron/run` | 云托管定时触发器入口（`X-Admin-Token` 鉴权，`{"job":"..."}`） |
 
 ## 五、数据表

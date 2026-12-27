@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"cashcow-backend/internal/domain/consts"
 	"cashcow-backend/internal/domain/summary"
@@ -370,6 +371,9 @@ func TestListEvents(t *testing.T) {
 		t.Fatalf("init store: %v", err)
 	}
 	api := NewAPI(st)
+	api.now = func() time.Time {
+		return time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/events", api.ListEvents)
 	mux.HandleFunc("POST /api/v1/holdings/shares", api.UpdateShares)
@@ -382,20 +386,21 @@ func TestListEvents(t *testing.T) {
 		return rec
 	}
 
-	// 1. Default user holds moutai (900) and midea (3000) -> gets all 6 published seed events
+	// 1. Default 14-day window (2026-12-14 .. 2026-12-27): returns 3 recent events, excludes older ones
 	rec := getEvents("")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
 	}
 	var resp struct {
-		Events []model.EventFeedItem `json:"events"`
-		Total  int                   `json:"total"`
+		Events     []model.EventFeedItem `json:"events"`
+		Total      int                   `json:"total"`
+		WindowDays int                   `json:"windowDays"`
 	}
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode events: %v", err)
 	}
-	if resp.Total != 6 || len(resp.Events) != 6 {
-		t.Fatalf("expected 6 events, got total=%d len=%d", resp.Total, len(resp.Events))
+	if resp.WindowDays != 14 || resp.Total != 3 || len(resp.Events) != 3 {
+		t.Fatalf("expected 3 events in 14-day window, got windowDays=%d total=%d len=%d", resp.WindowDays, resp.Total, len(resp.Events))
 	}
 	// Verify descending eventDate order & personalized impact text
 	if resp.Events[0].EventDate != "2026-12-24" || resp.Events[0].CompanyID != "midea" {
@@ -408,7 +413,30 @@ func TestListEvents(t *testing.T) {
 		t.Fatalf("expected formatted yuan impact text, got: %q", resp.Events[1].UserImpactText)
 	}
 
-	// 2. Category filter: ?category=capital -> 2 events (moutai dividend + midea buyback)
+	// 2. ?days=30 is strictly capped at 14 days; ?days=7 narrows window to 1 event; ?days=0 -> 400
+	rec = getEvents("?days=30")
+	resp.Events = nil
+	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+		t.Fatalf("decode days=30: %v", err)
+	}
+	if resp.WindowDays != 14 || resp.Total != 3 {
+		t.Fatalf("expected days=30 capped to 14 (3 events), got windowDays=%d total=%d", resp.WindowDays, resp.Total)
+	}
+
+	rec = getEvents("?days=7")
+	resp.Events = nil
+	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+		t.Fatalf("decode days=7: %v", err)
+	}
+	if resp.WindowDays != 7 || resp.Total != 1 || resp.Events[0].EventDate != "2026-12-24" {
+		t.Fatalf("expected days=7 to return 1 event on 2026-12-24, got windowDays=%d total=%d events=%+v", resp.WindowDays, resp.Total, resp.Events)
+	}
+
+	if rec := getEvents("?days=0"); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for days=0, got %d", rec.Code)
+	}
+
+	// 3. Category filter: ?category=capital -> 1 event in 14-day window (moutai 2026-12-18 dividend)
 	rec = getEvents("?category=capital")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200 for capital filter, got %d", rec.Code)
@@ -417,16 +445,16 @@ func TestListEvents(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode filtered events: %v", err)
 	}
-	if resp.Total != 2 {
-		t.Fatalf("expected 2 capital events, got %d", resp.Total)
+	if resp.Total != 1 {
+		t.Fatalf("expected 1 capital event in 14-day window, got %d", resp.Total)
 	}
 
-	// 3. Invalid category -> 400
+	// 4. Invalid category -> 400
 	if rec := getEvents("?category=watch"); rec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 for invalid category watch, got %d", rec.Code)
 	}
 
-	// 4. Clearing moutai to 0 shares excludes moutai events (only midea's 3 remain)
+	// 5. Clearing moutai to 0 shares excludes moutai events (only midea's 1 recent event remains)
 	clearBody := strings.NewReader(`{"companyId":"moutai","shares":0}`)
 	clearReq := httptest.NewRequest(http.MethodPost, "/api/v1/holdings/shares", clearBody)
 	clearRec := httptest.NewRecorder()
@@ -440,8 +468,8 @@ func TestListEvents(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode after clear: %v", err)
 	}
-	if resp.Total != 3 {
-		t.Fatalf("expected 3 midea events after clearing moutai, got %d", resp.Total)
+	if resp.Total != 1 {
+		t.Fatalf("expected 1 midea event in 14-day window after clearing moutai, got %d", resp.Total)
 	}
 	for _, ev := range resp.Events {
 		if ev.CompanyID != "midea" {

@@ -20,14 +20,24 @@ import (
 	"cashcow-backend/internal/store"
 )
 
+const MaxEventWindowDays = 14
+
 type API struct {
 	mu         sync.Mutex
 	store      store.Store
 	adminToken string
+	now        func() time.Time
 }
 
 func NewAPI(st store.Store) *API {
-	return &API{store: st}
+	return &API{store: st, now: time.Now}
+}
+
+func (a *API) currentTime() time.Time {
+	if a.now != nil {
+		return a.now()
+	}
+	return time.Now()
 }
 
 func (a *API) SetAdminToken(token string) {
@@ -554,7 +564,7 @@ func (a *API) AdminReplyFeedback(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, updated)
 }
 
-// GET /api/v1/events — 返回当前用户持仓 > 0 公司的已发布经营动态（支持可选 ?category=capital|product|mgmt、?limit=）
+// GET /api/v1/events — 返回当前用户持仓 > 0 公司最近 14 天内的已发布经营动态（支持可选 ?category=capital|product|mgmt、?days=1..14、?limit=）
 func (a *API) ListEvents(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	category := strings.ToLower(strings.TrimSpace(query.Get("category")))
@@ -562,6 +572,20 @@ func (a *API) ListEvents(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid category parameter"})
 		return
 	}
+
+	days := MaxEventWindowDays
+	if rawDays := strings.TrimSpace(query.Get("days")); rawDays != "" {
+		v, err := strconv.Atoi(rawDays)
+		if err != nil || v <= 0 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid days parameter"})
+			return
+		}
+		if v > MaxEventWindowDays {
+			v = MaxEventWindowDays
+		}
+		days = v
+	}
+	cutoffDate := a.currentTime().AddDate(0, 0, -(days - 1)).Format("2006-01-02")
 
 	limit := 30
 	if rawLimit := strings.TrimSpace(query.Get("limit")); rawLimit != "" {
@@ -613,6 +637,9 @@ func (a *API) ListEvents(w http.ResponseWriter, r *http.Request) {
 	matched := make([]model.EventFeedItem, 0, len(allEvents))
 	for _, ev := range allEvents {
 		if ev.Status != model.EventStatusPublished {
+			continue
+		}
+		if ev.EventDate < cutoffDate {
 			continue
 		}
 		shares := st.Holdings[ev.CompanyID]
@@ -682,8 +709,9 @@ func (a *API) ListEvents(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"events": matched,
-		"total":  total,
+		"events":     matched,
+		"total":      total,
+		"windowDays": days,
 	})
 }
 
