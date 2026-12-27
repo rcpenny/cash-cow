@@ -112,27 +112,6 @@ export function MacSegmented<T extends string>({
   );
 }
 
-interface MacStepperProps {
-  value: string | number;
-  onMinus: () => void;
-  onPlus: () => void;
-}
-
-/** 经典 Macintosh 方形键帽 + 内凹白底数值槽步进器 */
-export const MacStepper: React.FC<MacStepperProps> = ({ value, onMinus, onPlus }) => (
-  <View className='mac-stepper'>
-    <View className='mac-step-key' onClick={onMinus}>
-      <Text>−</Text>
-    </View>
-    <View className='mac-inset-val'>
-      <Text>{value}</Text>
-    </View>
-    <View className='mac-step-key' onClick={onPlus}>
-      <Text>+</Text>
-    </View>
-  </View>
-);
-
 interface MacTerminalProps {
   title: string;
   badge: string;

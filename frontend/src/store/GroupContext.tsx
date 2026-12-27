@@ -1,18 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getCompanyVisualProfile } from '@/domain/catalog';
-import { buildComputedCompanyFromApi, getSignedDividend2026 } from '@/domain/calculator';
-import {
-  DEFAULT_LIFE_BILLS,
-  DEMO_REINVEST_PRICE,
-  type LifeBill,
-} from '@/domain/frogWorld';
+import { buildComputedCompanyFromApi } from '@/domain/calculator';
 import type {
   BackendCompany,
   BackendHoldingSummaryItem,
   CompaniesCatalogResponse,
   CompanyId,
   ComputedCompany,
-  FeedFilter,
   HoldingGroupSummaryResponse,
   HomeMode,
   PersistedGroupData,
@@ -52,27 +46,15 @@ interface GroupContextValue {
   activeTab: TabKey;
   homeMode: HomeMode;
   openSheetId: SheetTarget;
-  signedChecks: Set<string>;
-  signedBuybacks: Set<CompanyId>;
-  readEvents: Set<string>;
-  feedFilter: FeedFilter;
   punchHistory: PunchRecord[];
   totalPunchCapacity: number;
   remainingPunches: number;
   feedbackSent: boolean;
   catalogCapWarning: string | null;
-  pokedId: CompanyId | null;
-  pokeText: string;
-  freshStampId: string | null;
   unboxId: CompanyId | null;
   unboxPhase: 'idle' | 'shaking' | 'revealed';
   pendingPunch: PendingPunch | null;
   justAddedId: CompanyId | null;
-  // 奥马哈金库（复投养新牛 / 实业替我买单）
-  signedTotal2026: number;
-  vaultSpent: number;
-  vaultAvailable: number;
-  lifeBills: LifeBill[];
   backendStatus: 'connecting' | 'online' | 'offline';
   catalogCompanies: BackendCompany[];
   groupSummary: HoldingGroupSummaryResponse | null;
@@ -84,12 +66,6 @@ interface GroupContextValue {
   openSheet: (target: SheetTarget) => void;
   closeSheet: () => void;
   reorderCompanies: (fromId: CompanyId, toId: CompanyId) => void;
-  pokeToy: (id: CompanyId) => void;
-  clearPoke: () => void;
-  toggleSignCheck: (checkId: string) => void;
-  toggleSignBuyback: (id: CompanyId) => void;
-  toggleReadEvent: (eventId: string) => void;
-  setFeedFilter: (filter: FeedFilter) => void;
   buyPunchPack: () => Promise<void>;
   addCompany: (id: CompanyId, opts?: { shares?: number; reason?: string }) => Promise<boolean>;
   removeCompany: (id: CompanyId) => Promise<boolean>;
@@ -101,10 +77,6 @@ interface GroupContextValue {
   revealUnboxNow: () => void;
   cancelPendingPunch: () => void;
   finishUnbox: () => void;
-  reinvestDividend: (targetId: CompanyId, amount: number) => number;
-  payLifeBill: (billId: string, sponsorId?: CompanyId) => boolean;
-  addCustomBill: (title: string, annualAmount: number) => void;
-  quickSignOneDividend: () => void;
 }
 
 const GroupContext = createContext<GroupContextValue | null>(null);
@@ -112,13 +84,8 @@ const GroupContext = createContext<GroupContextValue | null>(null);
 export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [order, setOrder] = useState<CompanyId[]>([]);
   const [holdings, setHoldings] = useState<Record<CompanyId, number>>(() => buildEmptyHoldings());
-  const [signedChecks, setSignedChecks] = useState<Set<string>>(() => new Set());
-  const [signedBuybacks, setSignedBuybacks] = useState<Set<CompanyId>>(() => new Set());
-  const [readEvents, setReadEvents] = useState<Set<string>>(() => new Set());
   const [totalPunchCapacity, setTotalPunchCapacity] = useState<number>(FREE_PUNCH_SLOTS);
   const [punchHistory, setPunchHistory] = useState<PunchRecord[]>([]);
-  const [vaultSpent, setVaultSpent] = useState<number>(0);
-  const [lifeBills, setLifeBills] = useState<LifeBill[]>(DEFAULT_LIFE_BILLS);
   const [backendStatus, setBackendStatus] = useState<'connecting' | 'online' | 'offline'>('connecting');
   const [catalogCompanies, setCatalogCompanies] = useState<BackendCompany[]>([]);
   const [fxRates, setFxRates] = useState<Record<string, number>>({});
@@ -131,16 +98,9 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [activeTab, setActiveTabState] = useState<TabKey>('home');
   const [homeMode, setHomeMode] = useState<HomeMode>('map');
   const [openSheetId, setOpenSheetId] = useState<SheetTarget>(null);
-  const [feedFilter, setFeedFilter] = useState<FeedFilter>('all');
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [catalogCapWarning, setCatalogCapWarning] = useState<string | null>(null);
 
-  const [pokedId, setPokedId] = useState<CompanyId | null>(null);
-  const [pokeText, setPokeText] = useState('');
-  const pokeIndexRef = useRef<Partial<Record<CompanyId, number>>>({});
-  const pokeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const [freshStampId, setFreshStampId] = useState<string | null>(null);
   const [unboxId, setUnboxId] = useState<CompanyId | null>(null);
   const [unboxPhase, setUnboxPhase] = useState<'idle' | 'shaking' | 'revealed'>('idle');
   const [pendingPunch, setPendingPunch] = useState<PendingPunch | null>(null);
@@ -250,19 +210,11 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [order, getComputedCompany]
   );
 
-  const signedTotal2026 = useMemo(
-    () => getSignedDividend2026(list, signedChecks),
-    [list, signedChecks]
-  );
-  const vaultAvailable = Math.max(0, Math.round(signedTotal2026 - vaultSpent));
-
   const setActiveTab = useCallback((tab: TabKey) => {
     setActiveTabState(tab);
-    setPokedId(null);
   }, []);
 
   const openSheet = useCallback((target: SheetTarget) => {
-    setPokedId(null);
     setOpenSheetId(target);
   }, []);
 
@@ -294,75 +246,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     },
     [applyRemoteState]
   );
-
-  const clearPoke = useCallback(() => {
-    if (pokeTimerRef.current) clearTimeout(pokeTimerRef.current);
-    setPokedId(null);
-  }, []);
-
-  const pokeToy = useCallback(
-    (id: CompanyId) => {
-      if (pokedId === id) {
-        if (pokeTimerRef.current) clearTimeout(pokeTimerRef.current);
-        setPokedId(null);
-        setOpenSheetId(id);
-        return;
-      }
-      const computed = getComputedCompany(id);
-      const lines = computed.pokeLines;
-      const idx = (pokeIndexRef.current[id] || 0) % lines.length;
-      pokeIndexRef.current[id] = idx + 1;
-      setPokedId(id);
-      setPokeText(lines[idx](computed));
-      triggerHaptic('light');
-      if (pokeTimerRef.current) clearTimeout(pokeTimerRef.current);
-      pokeTimerRef.current = setTimeout(() => {
-        setPokedId((curr) => (curr === id ? null : curr));
-      }, 3800);
-    },
-    [pokedId, holdings]
-  );
-
-  const toggleSignCheck = useCallback((checkId: string) => {
-    setSignedChecks((prev) => {
-      const next = new Set(prev);
-      if (next.has(checkId)) {
-        next.delete(checkId);
-      } else {
-        next.add(checkId);
-        triggerHaptic('heavy');
-        const key = `div:${checkId}`;
-        setFreshStampId(key);
-        setTimeout(() => setFreshStampId((curr) => (curr === key ? null : curr)), 700);
-      }
-      return next;
-    });
-  }, []);
-
-  const toggleSignBuyback = useCallback((id: CompanyId) => {
-    setSignedBuybacks((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-        triggerHaptic('heavy');
-        const key = `bb:${id}`;
-        setFreshStampId(key);
-        setTimeout(() => setFreshStampId((curr) => (curr === key ? null : curr)), 700);
-      }
-      return next;
-    });
-  }, []);
-
-  const toggleReadEvent = useCallback((eventId: string) => {
-    setReadEvents((prev) => {
-      const next = new Set(prev);
-      if (next.has(eventId)) next.delete(eventId);
-      else next.add(eventId);
-      return next;
-    });
-  }, []);
 
   const buyPunchPack = useCallback(async () => {
     setPunchBusy(true);
@@ -649,76 +532,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setFeedbackSent(true);
   }, []);
 
-  const reinvestDividend = useCallback(
-    (targetId: CompanyId, amount: number): number => {
-      const spend = Math.min(amount, vaultAvailable);
-      if (spend <= 0) return 0;
-      const unitPrice = DEMO_REINVEST_PRICE[targetId] || 100;
-      const addedShares = Math.max(1, Math.round(spend / unitPrice));
-      setHoldings((prev) => ({
-        ...prev,
-        [targetId]: (prev[targetId] || 0) + addedShares,
-      }));
-      setVaultSpent((prev) => prev + spend);
-      triggerHaptic('heavy');
-      return addedShares;
-    },
-    [vaultAvailable]
-  );
-
-  const payLifeBill = useCallback(
-    (billId: string, sponsorId?: CompanyId): boolean => {
-      const bill = lifeBills.find((b) => b.id === billId);
-      if (!bill) return false;
-      const remain = Math.max(0, bill.annualAmount - bill.paidAmount);
-      if (remain <= 0 || vaultAvailable <= 0) return false;
-      const payNow = Math.min(remain, vaultAvailable);
-      setLifeBills((prev) =>
-        prev.map((b) =>
-          b.id === billId
-            ? {
-                ...b,
-                paidAmount: b.paidAmount + payNow,
-                paidByCompany: sponsorId || order[0],
-              }
-            : b
-        )
-      );
-      setVaultSpent((prev) => prev + payNow);
-      triggerHaptic('heavy');
-      return true;
-    },
-    [lifeBills, vaultAvailable, order]
-  );
-
-  const addCustomBill = useCallback((title: string, annualAmount: number) => {
-    const cleanTitle = title.trim();
-    if (!cleanTitle || annualAmount <= 0) return;
-    setLifeBills((prev) => [
-      {
-        id: `bill-${Date.now()}`,
-        title: cleanTitle,
-        emoji: '🧾',
-        annualAmount: Math.round(annualAmount),
-        paidAmount: 0,
-      },
-      ...prev,
-    ]);
-    triggerHaptic('light');
-  }, []);
-
-  const quickSignOneDividend = useCallback(() => {
-    for (const c of list) {
-      for (let i = 0; i < c.payoutMonths.length; i++) {
-        const key = `${c.id}-${i}`;
-        if (!signedChecks.has(key)) {
-          toggleSignCheck(key);
-          return;
-        }
-      }
-    }
-  }, [list, signedChecks, toggleSignCheck]);
-
   const value: GroupContextValue = {
     order,
     holdings,
@@ -726,26 +539,15 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     activeTab,
     homeMode,
     openSheetId,
-    signedChecks,
-    signedBuybacks,
-    readEvents,
-    feedFilter,
     punchHistory,
     totalPunchCapacity,
     remainingPunches,
     feedbackSent,
     catalogCapWarning,
-    pokedId,
-    pokeText,
-    freshStampId,
     unboxId,
     unboxPhase,
     pendingPunch,
     justAddedId,
-    signedTotal2026,
-    vaultSpent,
-    vaultAvailable,
-    lifeBills,
     backendStatus,
     catalogCompanies,
     groupSummary,
@@ -756,12 +558,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     openSheet,
     closeSheet,
     reorderCompanies,
-    pokeToy,
-    clearPoke,
-    toggleSignCheck,
-    toggleSignBuyback,
-    toggleReadEvent,
-    setFeedFilter,
     buyPunchPack,
     addCompany,
     removeCompany,
@@ -773,10 +569,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     revealUnboxNow,
     cancelPendingPunch,
     finishUnbox,
-    reinvestDividend,
-    payLifeBill,
-    addCustomBill,
-    quickSignOneDividend,
   };
 
   return <GroupContext.Provider value={value}>{children}</GroupContext.Provider>;
