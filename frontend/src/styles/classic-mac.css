@@ -1359,7 +1359,8 @@ body {
   flex-shrink: 0;
 }
 
-.sub-meta-row > :last-child {
+.sub-meta-row > text:last-child,
+.sub-meta-row > view:last-child {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
