@@ -38,14 +38,18 @@ function getTabIconUri(tab: TabKey, active: boolean): string {
       ${active ? '<path d="M9.6 13.2 C9.6 15.2 10.4 16.8 11.4 17.8" stroke="#f6e7c8" stroke-width="1.25" stroke-linecap="round" opacity="0.75"/>' : ''}
     `;
   } else if (tab === 'treasury') {
-    // 动态：橡叶电报（橡树生长的脉动与集团经营信号）
-    const leafFill = active ? '#286c43' : 'none';
+    // 动态：破土发芽的橡树嫩苗（种子 → 萌芽动态 → 参天橡树）
+    const leafLFill = active ? '#286c43' : 'none';
+    const leafRFill = active ? '#3c8c58' : 'none';
+    const soilFill = active ? '#c89b52' : 'none';
     body = `
-      <path d="M5.4 19.2 C5.4 12.2 9.8 6.4 17.6 4.8 C17.4 12.4 13.4 17.8 6.8 18.6 Z" fill="${leafFill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M5.4 19.2 C9.2 15.4 12.6 11.6 16.2 6.6" stroke="${active ? '#f6f3ec' : stroke}" stroke-width="1.35" stroke-linecap="round"/>
-      <path d="M9.8 14.4 L13.4 13.8 M11.8 11.6 L14.8 10.8 M10.2 13.2 L9.8 9.8" stroke="${active ? '#f6f3ec' : stroke}" stroke-width="1.15" stroke-linecap="round"/>
-      <path d="M18.6 13.2 A3.8 3.8 0 0 1 18.6 18.2" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round" fill="none"/>
-      <circle cx="16.4" cy="15.8" r="1.35" fill="${active ? '#d4382c' : stroke}"/>
+      <path d="M5.2 19.6 C7.4 17.8 16.6 17.8 18.8 19.6 Z" fill="${soilFill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <line x1="4.2" y1="19.8" x2="19.8" y2="19.8" stroke="${stroke}" stroke-width="1.35" stroke-linecap="round"/>
+      <path d="M12 18.2 V9.6" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>
+      <path d="M12 13.8 C8.4 13.8 5 11.4 4.6 7.4 C8.2 7.2 11.2 9.4 12 13.8 Z" fill="${leafLFill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M12 12.2 C15.6 12.2 19 9.8 19.4 5.8 C15.8 5.6 12.8 7.8 12 12.2 Z" fill="${leafRFill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M12 13.4 L7.2 9.4 M12 11.8 L16.8 7.8" stroke="${active ? '#e6f0e8' : stroke}" stroke-width="1.05" stroke-linecap="round"/>
+      ${active ? '<circle cx="12" cy="4.4" r="1.4" fill="#d4382c"/>' : '<circle cx="12" cy="4.4" r="1.1" fill="none" stroke="' + stroke + '" stroke-width="1.2"/>'}
     `;
   } else {
     // 总部：参天橡树（橡树俱乐部 · 扎根深土、枝繁叶茂）
