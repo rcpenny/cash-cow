@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text } from '@tarojs/components';
 import { fmtExact } from '@/domain/calculator';
 import { UNBOX_REGRET_MS, useGroupStore } from '@/store/GroupContext';
-import { ToyFigure } from './ToyFigure';
+import { PixelCowIcon, resolvePixelCowSector } from './PixelCowIcon';
 import { MacButton, MacDoubleRule, MacProgressBar } from './MacPrimitives';
 
 export const UnboxModal: React.FC = () => {
@@ -108,7 +108,11 @@ export const UnboxModal: React.FC = () => {
               </View>
               <MacDoubleRule className='mac-alert-rule' />
               <View className='unbox-toy-hero'>
-                <ToyFigure id={c.id} showFx={false} />
+                <PixelCowIcon
+                  companyId={c.id}
+                  sector={resolvePixelCowSector(c.sector, c.physical.type)}
+                  size={76}
+                />
               </View>
               <View className='unbox-title'>{c.alias}</View>
               <View className='unbox-code-pill'>

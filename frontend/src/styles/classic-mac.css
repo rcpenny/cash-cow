@@ -113,10 +113,12 @@ body {
   transition: color 0.16s ease, transform 0.12s ease;
 }
 
-.tab-item svg {
+.tab-item svg,
+.tab-item .tab-icon-img {
   width: 21px;
   height: 21px;
   stroke-width: 1.7;
+  display: block;
 }
 
 .tab-item.active {
