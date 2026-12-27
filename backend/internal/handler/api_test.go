@@ -2,6 +2,7 @@ package handler
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 
 	"cashcow-backend/internal/domain/consts"
 	"cashcow-backend/internal/domain/summary"
+	"cashcow-backend/internal/jobs"
 	"cashcow-backend/internal/middleware"
 	"cashcow-backend/internal/model"
 	"cashcow-backend/internal/store"
@@ -600,5 +602,57 @@ func TestFeedbackReplyFlow(t *testing.T) {
 	h.ServeHTTP(pageRec, pageReq)
 	if pageRec.Code != http.StatusOK || !strings.Contains(pageRec.Body.String(), "开发者许愿回信台") {
 		t.Fatalf("expected admin HTML page, got %d", pageRec.Code)
+	}
+}
+
+type stubCronJob struct {
+	name string
+	runs int
+}
+
+func (s *stubCronJob) Name() string { return s.name }
+func (s *stubCronJob) Run(_ context.Context) error {
+	s.runs++
+	return nil
+}
+
+func TestAdminRunCron(t *testing.T) {
+	st, err := store.NewLocalJSONStore(t.TempDir())
+	if err != nil {
+		t.Fatalf("init store: %v", err)
+	}
+	job := &stubCronJob{name: "stub_sync"}
+	api := NewAPI(st)
+	api.SetAdminToken("cron-secret")
+	api.SetCronRegistry(jobs.NewRegistry(job))
+
+	mux := http.NewServeMux()
+	api.RegisterRoutes(mux)
+	h := middleware.Auth(false, "dev-openid-local")(mux)
+
+	// 1. Missing/invalid admin token -> 403
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/admin/cron/run", strings.NewReader(`{"job":"stub_sync"}`))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 without admin token, got %d", rec.Code)
+	}
+
+	// 2. Missing job name -> 400 with available list
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/admin/cron/run", strings.NewReader(`{}`))
+	req.Header.Set("X-Admin-Token", "cron-secret")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "stub_sync") {
+		t.Fatalf("expected 400 with available jobs, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// 3. Valid job -> 200 and executes job
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/admin/cron/run", strings.NewReader(`{"job":"stub_sync"}`))
+	req.Header.Set("X-Admin-Token", "cron-secret")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || job.runs != 1 {
+		t.Fatalf("expected 200 and runs=1, got code=%d runs=%d body=%s", rec.Code, job.runs, rec.Body.String())
 	}
 }

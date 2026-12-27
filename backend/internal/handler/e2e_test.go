@@ -3,7 +3,6 @@ package handler
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"io"
 	"math/big"
 	"net/http"
@@ -20,21 +19,7 @@ import (
 
 func buildFullRouter(api *API) *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/v1/health", api.Health)
-	mux.HandleFunc("GET /api/v1/companies", api.ListCompanies)
-	mux.HandleFunc("GET /api/v1/bootstrap", api.Bootstrap)
-	mux.HandleFunc("GET /api/v1/holdings/summary", api.GetHoldingsSummary)
-	mux.HandleFunc("POST /api/v1/punches", api.PunchCompany)
-	mux.HandleFunc("POST /api/v1/holdings/shares", api.UpdateShares)
-	mux.HandleFunc("POST /api/v1/holdings/order", api.ReorderHoldings)
-	mux.HandleFunc("POST /api/v1/orders/punch-pack", api.BuyPunchPack)
-	mux.HandleFunc("POST /api/v1/feedbacks", api.CreateFeedback)
-	mux.HandleFunc("GET /api/v1/feedbacks", api.ListMyFeedbacks)
-	mux.HandleFunc("POST /api/v1/feedbacks/read", api.MarkFeedbacksRead)
-	mux.HandleFunc("GET /api/v1/admin/feedbacks", api.AdminListFeedbacks)
-	mux.HandleFunc("POST /api/v1/admin/feedbacks/reply", api.AdminReplyFeedback)
-	mux.HandleFunc("GET /admin/feedbacks", api.AdminFeedbackPage)
-	mux.HandleFunc("GET /api/v1/events", api.ListEvents)
+	api.RegisterRoutes(mux)
 	return mux
 }
 
@@ -586,6 +571,3 @@ func TestE2EProdAuthRejectsDevOpenID(t *testing.T) {
 		t.Fatalf("expected 200 for admin feedbacks with valid token, got %d", code)
 	}
 }
-
-// Keep fmt imported check satisfied if future diagnostics use it
-var _ = fmt.Sprintf

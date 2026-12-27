@@ -99,6 +99,22 @@ func (s *LocalJSONStore) GetOrInit(openID string) (*model.UserState, error) {
 	return st, nil
 }
 
+func writeJSONFileAtomic(path string, v any) error {
+	data, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
+}
+
 func (s *LocalJSONStore) Save(openID string, state *model.UserState) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -106,16 +122,7 @@ func (s *LocalJSONStore) Save(openID string, state *model.UserState) error {
 	normalizeUserState(openID, state)
 	state.UpdatedAt = time.Now().Format(time.RFC3339)
 
-	data, err := json.MarshalIndent(state, "", "  ")
-	if err != nil {
-		return err
-	}
-	p := s.filePath(openID)
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, p)
+	return writeJSONFileAtomic(s.filePath(openID), state)
 }
 
 func (s *LocalJSONStore) feedbacksFilePath() string {
@@ -163,16 +170,7 @@ func (s *LocalJSONStore) loadFeedbacksLocked() []storedFeedback {
 }
 
 func (s *LocalJSONStore) saveFeedbacksLocked(list []storedFeedback) error {
-	data, err := json.MarshalIndent(list, "", "  ")
-	if err != nil {
-		return err
-	}
-	p := s.feedbacksFilePath()
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, p)
+	return writeJSONFileAtomic(s.feedbacksFilePath(), list)
 }
 
 // CreateFeedback 写入一条用户反馈，同一 openID 每个自然日最多 1 条。
@@ -335,16 +333,7 @@ func (s *LocalJSONStore) SaveFXRates(rates []model.FXRate) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	data, err := json.MarshalIndent(rates, "", "  ")
-	if err != nil {
-		return err
-	}
-	p := s.fxRatesFilePath()
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, p)
+	return writeJSONFileAtomic(s.fxRatesFilePath(), rates)
 }
 
 func (s *LocalJSONStore) companiesFilePath() string {
@@ -378,18 +367,8 @@ func (s *LocalJSONStore) SaveCompanies(companies []model.Company) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	data, err := json.MarshalIndent(companies, "", "  ")
-	if err != nil {
-		return err
-	}
-	p := s.companiesFilePath()
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, p)
+	return writeJSONFileAtomic(s.companiesFilePath(), companies)
 }
-
 
 func (s *LocalJSONStore) eventsFilePath() string {
 	return filepath.Join(s.dataDir, "company_events.json")
@@ -414,14 +393,5 @@ func (s *LocalJSONStore) SaveCompanyEvents(events []model.CompanyEvent) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	data, err := json.MarshalIndent(events, "", "  ")
-	if err != nil {
-		return err
-	}
-	p := s.eventsFilePath()
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, p)
+	return writeJSONFileAtomic(s.eventsFilePath(), events)
 }

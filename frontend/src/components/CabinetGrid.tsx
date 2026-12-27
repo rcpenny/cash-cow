@@ -1,25 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { View, Text } from '@tarojs/components';
-import { fmtCompact } from '@/domain/calculator';
 import { MAX_ACTIVE_SLOTS, useGroupStore } from '@/store/GroupContext';
 import { triggerHaptic } from '@/platform/haptic';
-import type { CompanyId, ComputedCompany } from '@/domain/types';
+import type { CompanyId } from '@/domain/types';
 import {
   PixelCowIcon,
   resolvePixelCowSector,
   SECTOR_LED_COLOR,
 } from './PixelCowIcon';
-
-function formatMiniUnit(c: ComputedCompany): string {
-  const val = Math.round(c.physicalVal);
-  if (c.physical.type === 'bank') {
-    return `¥${val.toLocaleString()}万贷`;
-  }
-  if (val >= 10000) {
-    return `${(val / 10000).toFixed(1)}万${c.physical.shortUnit}`;
-  }
-  return `${val.toLocaleString()} ${c.physical.shortUnit}`;
-}
 
 export const CabinetGrid: React.FC = () => {
   const {
@@ -163,21 +151,31 @@ export const CabinetGrid: React.FC = () => {
                 <View className='cartridge-led' style={{ backgroundColor: ledColor }} />
               </View>
 
-              {/* 卡匣主体：1-bit 像素小奶牛公仔 + 公司名与代码 */}
-              <View className='cartridge-mid'>
-                <View className='cartridge-icon-well'>
-                  <PixelCowIcon companyId={item.id} sector={sectorKey} size={32} />
+              {/* 卡匣主体：盲盒藏品展示窗（大尺寸品牌色珐琅徽标 + 底座投影） */}
+              <View className='cartridge-stage'>
+                <View className='cartridge-figure'>
+                  <PixelCowIcon companyId={item.id} sector={sectorKey} size={56} />
                 </View>
-                <View className='cartridge-title-col'>
-                  <Text className='cartridge-name'>{item.name}</Text>
-                  <Text className='cartridge-code'>{item.code}</Text>
-                </View>
+                <View className='cartridge-pedestal' />
               </View>
 
-              {/* 卡匣底部：迷你内凹 LCD 读数条 */}
-              <View className='cartridge-lcd'>
-                <Text className='cartridge-lcd-div'>{fmtCompact(item.dividend)}</Text>
-                <Text className='cartridge-lcd-unit'>{formatMiniUnit(item)}</Text>
+              {/* 藏品铭牌：公司名 + 专属实业称号 */}
+              <View className='cartridge-caption'>
+                <Text className='cartridge-name'>{item.name}</Text>
+                <Text className='cartridge-alias'>{item.alias || item.sector}</Text>
+              </View>
+
+              {/* 底部藏品签：系列标签 + 在岗状态（具体数字收进巡视抽屉） */}
+              <View className='cartridge-foot'>
+                <Text className='cartridge-series'>{item.sector}</Text>
+                <View className='cartridge-status'>
+                  <View
+                    className={`cartridge-status-dot ${item.shares > 0 ? 'is-live' : 'is-empty'}`}
+                  />
+                  <Text className='cartridge-status-text'>
+                    {item.shares > 0 ? '开工中' : '已占孔'}
+                  </Text>
+                </View>
               </View>
             </View>
           );

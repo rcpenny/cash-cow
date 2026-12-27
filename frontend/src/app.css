@@ -42,9 +42,6 @@ body,
 body {
   margin: 0;
   padding: 0;
-}
-
-body {
   background: radial-gradient(circle at 50% 0%, #f7f8fb 0%, var(--outer-bg) 75%);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -343,10 +340,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.funnel-meta strong {
-  color: var(--ink);
-}
-
 .funnel-track {
   height: 7px;
   border-radius: 999px;
@@ -405,11 +398,6 @@ body {
   transition: color 0.2s ease;
 }
 
-.tab-item svg {
-  width: 22px;
-  height: 22px;
-}
-
 .tab-item.active {
   color: var(--brand-red);
 }
@@ -426,14 +414,6 @@ body {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 10px;
-}
-
-.hq-section-title h3 {
-  font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--ink);
-  margin: 0;
 }
 
 .hq-sheet-body {
@@ -575,10 +555,6 @@ body {
   box-shadow: 0 6px 0 var(--brand-navy), 0 22px 44px rgba(0, 0, 0, 0.28);
 }
 
-.unbox-card.shaking {
-  cursor: pointer;
-}
-
 .unbox-title {
   font-family: var(--font-display);
   font-size: 20px;
@@ -614,10 +590,6 @@ body {
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--ink-secondary);
-}
-
-.unbox-summary strong {
-  color: var(--ink);
 }
 
 @media (max-width: 480px) {
@@ -747,10 +719,6 @@ body {
 
 .group-fin-v.green {
   color: #15803d;
-}
-
-.group-fin-v.warn {
-  color: var(--brand-red);
 }
 
 .unbox-regret-actions {

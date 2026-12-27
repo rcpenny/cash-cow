@@ -43,6 +43,41 @@ func NormalizeMySQLDSN(rawDSN string) (string, error) {
 	return cfg.FormatDSN(), nil
 }
 
+func configurePool(db *sql.DB) {
+	db.SetMaxOpenConns(16)
+	db.SetMaxIdleConns(8)
+	db.SetConnMaxLifetime(5 * time.Minute)
+}
+
+func nullStringFromPtr(p *string) sql.NullString {
+	if p == nil {
+		return sql.NullString{}
+	}
+	return sql.NullString{String: *p, Valid: true}
+}
+
+func nullStringFromTrimmedPtr(p *string, upper bool) sql.NullString {
+	if p == nil {
+		return sql.NullString{}
+	}
+	v := strings.TrimSpace(*p)
+	if v == "" {
+		return sql.NullString{}
+	}
+	if upper {
+		v = strings.ToUpper(v)
+	}
+	return sql.NullString{String: v, Valid: true}
+}
+
+func ptrFromNullString(ns sql.NullString) *string {
+	if !ns.Valid {
+		return nil
+	}
+	v := ns.String
+	return &v
+}
+
 // NewMySQLStore opens a MySQL 8.0 connection pool, runs embedded DDL migrations,
 // and idempotently seeds default public catalog/fx/event records if empty.
 func NewMySQLStore(rawDSN string) (*MySQLStore, error) {
@@ -55,9 +90,7 @@ func NewMySQLStore(rawDSN string) (*MySQLStore, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open mysql failed: %w", err)
 	}
-	db.SetMaxOpenConns(16)
-	db.SetMaxIdleConns(8)
-	db.SetConnMaxLifetime(5 * time.Minute)
+	configurePool(db)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -73,9 +106,7 @@ func NewMySQLStore(rawDSN string) (*MySQLStore, error) {
 			if err != nil {
 				return nil, fmt.Errorf("re-open mysql failed: %w", err)
 			}
-			db.SetMaxOpenConns(16)
-			db.SetMaxIdleConns(8)
-			db.SetConnMaxLifetime(5 * time.Minute)
+			configurePool(db)
 			if pingErr := db.PingContext(ctx); pingErr != nil {
 				_ = db.Close()
 				return nil, fmt.Errorf("ping mysql after create database failed: %w", pingErr)
@@ -364,11 +395,7 @@ func (s *MySQLStore) Save(openID string, state *model.UserState) error {
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err != nil {
-			_ = tx.Rollback()
-		}
-	}()
+	defer func() { _ = tx.Rollback() }()
 
 	var userID uint64
 	err = tx.QueryRow(`SELECT user_id FROM users WHERE openid = ? FOR UPDATE`, openID).Scan(&userID)
@@ -378,19 +405,17 @@ func (s *MySQLStore) Save(openID string, state *model.UserState) error {
 			openID, state.PunchCapacity,
 		)
 		if iErr != nil {
-			err = iErr
-			return err
+			return iErr
 		}
 		lastID, lErr := res.LastInsertId()
 		if lErr != nil {
-			err = lErr
-			return err
+			return lErr
 		}
 		userID = uint64(lastID)
 	} else if err != nil {
 		return err
 	} else {
-		if _, err = tx.Exec(
+		if _, err := tx.Exec(
 			`UPDATE users SET punch_capacity = ? WHERE user_id = ?`,
 			state.PunchCapacity, userID,
 		); err != nil {
@@ -572,8 +597,11 @@ func (s *MySQLStore) ReplyFeedback(id uint64, replyContent, status string) (*mod
 	if affected == 0 {
 		// Verify existence in case replyContent & status were identical.
 		var exists int
-		if qErr := s.db.QueryRow(`SELECT 1 FROM user_feedbacks WHERE id = ?`, id).Scan(&exists); errors.Is(qErr, sql.ErrNoRows) {
-			return nil, ErrFeedbackNotFound
+		if qErr := s.db.QueryRow(`SELECT 1 FROM user_feedbacks WHERE id = ?`, id).Scan(&exists); qErr != nil {
+			if errors.Is(qErr, sql.ErrNoRows) {
+				return nil, ErrFeedbackNotFound
+			}
+			return nil, qErr
 		}
 	}
 
@@ -668,17 +696,13 @@ func (s *MySQLStore) SaveFXRates(rates []model.FXRate) error {
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err != nil {
-			_ = tx.Rollback()
-		}
-	}()
+	defer func() { _ = tx.Rollback() }()
 
 	for _, r := range rates {
 		if strings.EqualFold(r.Currency, "CNY") {
 			continue
 		}
-		if _, err = tx.Exec(
+		if _, err := tx.Exec(
 			`INSERT INTO fx_rates (currency, rate_to_cny)
 			 VALUES (?, ?)
 			 ON DUPLICATE KEY UPDATE rate_to_cny = VALUES(rate_to_cny)`,
@@ -693,7 +717,7 @@ func (s *MySQLStore) SaveFXRates(rates []model.FXRate) error {
 func (s *MySQLStore) GetCompanies() ([]model.Company, error) {
 	rows, err := s.db.Query(
 		`SELECT id, code, name, alias, sector, sub_sector, total_shares,
-		        report_currency, ttm_revenue, ttm_gross_margin, ttm_net_profit,
+		        report_currency, ttm_revenue, ttm_gross_margin, ttm_roic, ttm_roe, ttm_net_profit,
 		        ttm_free_cash_flow, ttm_owner_earnings, dividend_currency,
 		        ttm_dividend, ttm_updated_quarter, employee_cnt, physical_json,
 		        admission_note, is_cash_cow
@@ -712,6 +736,8 @@ func (s *MySQLStore) GetCompanies() ([]model.Company, error) {
 			sectorVal   uint8
 			subSecVal   uint16
 			grossMargin sql.NullString
+			roic        sql.NullString
+			roe         sql.NullString
 			fcf         sql.NullString
 			ownerEarn   sql.NullString
 			empCnt      sql.NullInt64
@@ -720,7 +746,7 @@ func (s *MySQLStore) GetCompanies() ([]model.Company, error) {
 		)
 		if err := rows.Scan(
 			&c.ID, &c.Code, &c.Name, &c.Alias, &sectorVal, &subSecVal, &c.TotalShares,
-			&c.ReportCurrency, &c.TTMRevenue, &grossMargin, &c.TTMNetProfit,
+			&c.ReportCurrency, &c.TTMRevenue, &grossMargin, &roic, &roe, &c.TTMNetProfit,
 			&fcf, &ownerEarn, &c.DividendCurrency,
 			&c.TTMDividend, &c.TTMUpdatedQuarter, &empCnt, &physRaw,
 			&c.AdmissionNote, &isCow,
@@ -731,14 +757,10 @@ func (s *MySQLStore) GetCompanies() ([]model.Company, error) {
 		c.SectorName = c.Sector.Name()
 		c.SubSector = consts.SubSector(subSecVal)
 		c.SubSectorName = c.SubSector.Name()
-		if grossMargin.Valid {
-			v := grossMargin.String
-			c.TTMGrossMargin = &v
-		}
-		if fcf.Valid {
-			v := fcf.String
-			c.TTMFreeCashFlow = &v
-		}
+		c.TTMGrossMargin = ptrFromNullString(grossMargin)
+		c.TTMROIC = ptrFromNullString(roic)
+		c.TTMROE = ptrFromNullString(roe)
+		c.TTMFreeCashFlow = ptrFromNullString(fcf)
 		if ownerEarn.Valid {
 			c.TTMOwnerEarnings = ownerEarn.String
 		} else {
@@ -770,21 +792,13 @@ func (s *MySQLStore) SaveCompanies(companies []model.Company) error {
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err != nil {
-			_ = tx.Rollback()
-		}
-	}()
+	defer func() { _ = tx.Rollback() }()
 
 	for _, c := range companies {
-		var grossMargin sql.NullString
-		if c.TTMGrossMargin != nil {
-			grossMargin = sql.NullString{String: *c.TTMGrossMargin, Valid: true}
-		}
-		var fcf sql.NullString
-		if c.TTMFreeCashFlow != nil {
-			fcf = sql.NullString{String: *c.TTMFreeCashFlow, Valid: true}
-		}
+		grossMargin := nullStringFromPtr(c.TTMGrossMargin)
+		roic := nullStringFromPtr(c.TTMROIC)
+		roe := nullStringFromPtr(c.TTMROE)
+		fcf := nullStringFromPtr(c.TTMFreeCashFlow)
 		var empCnt sql.NullInt64
 		if c.EmployeeCnt != nil {
 			empCnt = sql.NullInt64{Int64: int64(*c.EmployeeCnt), Valid: true}
@@ -797,10 +811,10 @@ func (s *MySQLStore) SaveCompanies(companies []model.Company) error {
 		if _, err = tx.Exec(
 			`INSERT INTO companies (
 			    id, code, name, alias, sector, sub_sector, total_shares,
-			    report_currency, ttm_revenue, ttm_gross_margin, ttm_net_profit,
+			    report_currency, ttm_revenue, ttm_gross_margin, ttm_roic, ttm_roe, ttm_net_profit,
 			    ttm_free_cash_flow, dividend_currency, ttm_dividend, ttm_updated_quarter,
 			    employee_cnt, physical_json, admission_note, is_cash_cow
-			 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 			 ON DUPLICATE KEY UPDATE
 			    code = VALUES(code),
 			    name = VALUES(name),
@@ -811,6 +825,8 @@ func (s *MySQLStore) SaveCompanies(companies []model.Company) error {
 			    report_currency = VALUES(report_currency),
 			    ttm_revenue = VALUES(ttm_revenue),
 			    ttm_gross_margin = VALUES(ttm_gross_margin),
+			    ttm_roic = VALUES(ttm_roic),
+			    ttm_roe = VALUES(ttm_roe),
 			    ttm_net_profit = VALUES(ttm_net_profit),
 			    ttm_free_cash_flow = VALUES(ttm_free_cash_flow),
 			    dividend_currency = VALUES(dividend_currency),
@@ -821,7 +837,7 @@ func (s *MySQLStore) SaveCompanies(companies []model.Company) error {
 			    admission_note = VALUES(admission_note),
 			    is_cash_cow = VALUES(is_cash_cow)`,
 			c.ID, c.Code, c.Name, c.Alias, uint8(c.Sector), uint16(c.SubSector), c.TotalShares,
-			c.ReportCurrency, c.TTMRevenue, grossMargin, c.TTMNetProfit,
+			c.ReportCurrency, c.TTMRevenue, grossMargin, roic, roe, c.TTMNetProfit,
 			fcf, c.DividendCurrency, c.TTMDividend, c.TTMUpdatedQuarter,
 			empCnt, string(physBytes), c.AdmissionNote, c.IsCashCow,
 		); err != nil {
@@ -859,18 +875,9 @@ func (s *MySQLStore) GetCompanyEvents() ([]model.CompanyEvent, error) {
 		); err != nil {
 			return nil, err
 		}
-		if divPS.Valid {
-			v := divPS.String
-			ev.DividendPerShare = &v
-		}
-		if divCcy.Valid {
-			v := divCcy.String
-			ev.DividendCurrency = &v
-		}
-		if buyback.Valid {
-			v := buyback.String
-			ev.BuybackCancelPct = &v
-		}
+		ev.DividendPerShare = ptrFromNullString(divPS)
+		ev.DividendCurrency = ptrFromNullString(divCcy)
+		ev.BuybackCancelPct = ptrFromNullString(buyback)
 		out = append(out, ev)
 	}
 	if err := rows.Err(); err != nil {
@@ -887,28 +894,15 @@ func (s *MySQLStore) SaveCompanyEvents(events []model.CompanyEvent) error {
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err != nil {
-			_ = tx.Rollback()
-		}
-	}()
+	defer func() { _ = tx.Rollback() }()
 
 	for _, ev := range events {
-		var divPS sql.NullString
-		if ev.DividendPerShare != nil && strings.TrimSpace(*ev.DividendPerShare) != "" {
-			divPS = sql.NullString{String: strings.TrimSpace(*ev.DividendPerShare), Valid: true}
-		}
-		var divCcy sql.NullString
-		if ev.DividendCurrency != nil && strings.TrimSpace(*ev.DividendCurrency) != "" {
-			divCcy = sql.NullString{String: strings.ToUpper(strings.TrimSpace(*ev.DividendCurrency)), Valid: true}
-		}
-		var buyback sql.NullString
-		if ev.BuybackCancelPct != nil && strings.TrimSpace(*ev.BuybackCancelPct) != "" {
-			buyback = sql.NullString{String: strings.TrimSpace(*ev.BuybackCancelPct), Valid: true}
-		}
+		divPS := nullStringFromTrimmedPtr(ev.DividendPerShare, false)
+		divCcy := nullStringFromTrimmedPtr(ev.DividendCurrency, true)
+		buyback := nullStringFromTrimmedPtr(ev.BuybackCancelPct, false)
 		var srcURL sql.NullString
-		if strings.TrimSpace(ev.SourceURL) != "" {
-			srcURL = sql.NullString{String: strings.TrimSpace(ev.SourceURL), Valid: true}
+		if v := strings.TrimSpace(ev.SourceURL); v != "" {
+			srcURL = sql.NullString{String: v, Valid: true}
 		}
 		status := ev.Status
 		if status == "" {

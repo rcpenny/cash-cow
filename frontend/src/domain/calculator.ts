@@ -68,6 +68,14 @@ export function buildComputedCompanyFromApi(
     const ratio = holding.totalShares > 0 ? holding.shares / holding.totalShares : 0;
     const revCny = Number(holding.revenueCny) || 0;
     const grossMargin = holding.grossMarginPct !== null ? Number(holding.grossMarginPct) / 100 : 0;
+    const roic =
+      holding.roicPct !== undefined && holding.roicPct !== null
+        ? Number(holding.roicPct) / 100
+        : visual.roic ?? null;
+    const roe =
+      holding.roePct !== undefined && holding.roePct !== null
+        ? Number(holding.roePct) / 100
+        : visual.roe ?? null;
     return {
       ...visual,
       code: holding.code || visual.code,
@@ -76,6 +84,8 @@ export function buildComputedCompanyFromApi(
       sector: holding.subSectorName || holding.sectorName || visual.sector,
       totalShares: holding.totalShares || visual.totalShares,
       grossMargin,
+      roic,
+      roe,
       physical: {
         ...visual.physical,
         unitName: pj?.unitName || visual.physical.unitName,
@@ -113,6 +123,14 @@ export function buildComputedCompanyFromApi(
       company.ttmGrossMargin !== undefined && company.ttmGrossMargin !== null
         ? Number(company.ttmGrossMargin)
         : 0;
+    const roic =
+      company.ttmRoic !== undefined && company.ttmRoic !== null
+        ? Number(company.ttmRoic)
+        : visual.roic ?? null;
+    const roe =
+      company.ttmRoe !== undefined && company.ttmRoe !== null
+        ? Number(company.ttmRoe)
+        : visual.roe ?? null;
     const totalOutput = pj?.totalOutput ?? visual.physical.totalOutput;
     return {
       ...visual,
@@ -122,7 +140,8 @@ export function buildComputedCompanyFromApi(
       sector: company.subSectorName || company.sectorName || visual.sector,
       totalShares,
       grossMargin,
-      admission: company.admissionNote || visual.admission,
+      roic,
+      roe,
       physical: {
         ...visual.physical,
         unitName: pj?.unitName || visual.physical.unitName,

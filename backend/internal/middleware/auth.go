@@ -39,7 +39,7 @@ func Auth(allowDev bool, defaultOpenID string) func(http.Handler) http.Handler {
 				openID = defaultOpenID
 			}
 			if openID == "" {
-				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
 				w.WriteHeader(http.StatusUnauthorized)
 				_, _ = w.Write([]byte(`{"error":"missing X-WX-OPENID"}`))
 				return
