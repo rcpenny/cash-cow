@@ -65,6 +65,7 @@ cd frontend && npm install && npm run build:h5  # H5 构建（小程序用 npm r
 | [ux-design.md](./docs/ux-design.md) | 视觉与交互规范 |
 | [tech-design.md](./docs/tech-design.md) | 技术架构、接口、数据表 |
 | [whats-next.md](./docs/whats-next.md) | 路线图 |
+| [test.md](./docs/test.md) | 测试、验收与质量门禁规范 |
 | [core-21-shareholder-return.md](./docs/core-21-shareholder-return.md) | 21 家核心资产近 5 年每股分红+回购记录 |
 | [legal.md](./docs/legal.md) | 合规与隐私 |
 | [dev-log.md](./docs/dev-log.md) | 开发日志 |
