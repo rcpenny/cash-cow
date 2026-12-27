@@ -27,10 +27,10 @@
 | 低饱和钴蓝 `--brand-navy` | `#224C80` | 关键数值、新增/买回、可打孔空槽 |
 | 状态绿 `--green` | `#328546` | CRT 电源灯、分红率、成功回执 |
 
-- **原创硬件微标**：CRT 左下角凹槽与顶栏统一采用 **OAKTREE CLUB 1984 黑白木刻参天橡树微标**（`app-resource/oaktree-club-logo.jpg`），零商标风险；另有手绘彩色橡树种子（`app-resource/oaktree-seed-emblem.jpg`）留作后续 UI 装饰元素。
-- **30 家公司品牌色珐琅徽标（`PixelCowIcon.tsx`）**：统一 `24×24` 圆角珐琅底板 + 顶部微高光，按各公司真实品牌色配色（原创产品/行业几何意象，不复刻官方商标），通过 `svgToDataUri` + `<Image>` 跨端渲染。
+- **原创硬件微标**：顶栏采用透明底 **OAKTREE CLUB 1984 黑白木刻参天橡树微标**（`oaktree-club-emblem.png`），CRT 主机下巴采用透明底 **彩色刺绣橡果种子微标**（`oaktree-seed-emblem.png`），零方框、零商标风险。
+- **公司品牌色珐琅徽标（`PixelCowIcon.tsx`）**：统一 `24×24` 圆角珐琅底板 + 顶部微高光，按各公司真实品牌色配色（原创产品/行业几何意象，不复刻官方商标），通过 `svgToDataUri` + `<Image>` 跨端渲染。
 - **排印体系**：正文、大数字与标题统一用 **`Inter + PingFang SC`**（开启 `tabular-nums` 等宽数字），眉标、黑底标签、股票代码、编号与日期用 **`IBM Plex Mono / SF Mono`**（SIL OFL 1.1 免费商用，兼顾清晰度与小程序零包体负担）。
-- **备选展示/语录字体 — 得意黑（`Smiley Sans`）**：窄体微微右倾（人文无衬线斜体，纪录片字幕/书院语录质感，SIL OFL 1.1 免费可商用，GitHub: `atelier-anchor/smiley-sans`）。后续可用于**总部巴菲特/芒格语录条、晒单长图主标题、年度股东信海报**等点睛场景；微信小程序端不打进主包，通过 `Taro.loadFontFace` 走 CDN 异步加载（或按常用字做 WOFF2 子集化）。
+- **备选字体归档（暂不启用） — 得意黑（`Smiley Sans`）**：窄体微微右倾（人文无衬线斜体，SIL OFL 1.1 免费可商用，GitHub: `atelier-anchor/smiley-sans`）。当前阶段暂不引入，仅留档备选；若未来用于语录条或年度海报，小程序端可通过 `Taro.loadFontFace` 走 CDN 异步加载。
 
 ---
 
