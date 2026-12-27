@@ -13,8 +13,6 @@ import type {
 import {
   MAX_ACTIVE_SLOTS,
   MAX_HOLDING_SHARES,
-  PACK_PRICE_CNY,
-  PACK_PUNCH_SIZE,
   useGroupStore,
 } from '@/store/GroupContext';
 import { PixelCowIcon, resolvePixelCowSector } from './PixelCowIcon';
@@ -35,7 +33,6 @@ export const FactorySheet: React.FC = () => {
     catalogCompanies,
     getComputedCompany,
     punchHistory,
-    totalPunchCapacity,
     remainingPunches,
     catalogCapWarning,
     lastActionError,
@@ -43,7 +40,6 @@ export const FactorySheet: React.FC = () => {
     catalogPresetCompanyId,
     markFeedbacksRead,
     setUnreadReplyCount,
-    buyPunchPack,
     addCompany,
     removeCompany,
     getActivePunchInfo,
@@ -245,7 +241,7 @@ export const FactorySheet: React.FC = () => {
       return (
         <MacTerminal
           title='FIND // 严选名录检索'
-          badge={`OPEN ${remainingPunches}/${totalPunchCapacity}`}
+          badge={`OPEN ${remainingPunches}/${MAX_ACTIVE_SLOTS}`}
           ventsCount={20}
           className='crt-search-terminal'
         >
@@ -254,13 +250,6 @@ export const FactorySheet: React.FC = () => {
               <View className='crt-io-warn-head'>
                 <Text>! {catalogCapWarning}</Text>
               </View>
-              {remainingPunches <= 0 && totalPunchCapacity < MAX_ACTIVE_SLOTS && (
-                <View className='crt-io-actions'>
-                  <View className='crt-cmd-btn is-primary' onClick={() => buyPunchPack()}>
-                    <Text>¥{PACK_PRICE_CNY} 解锁 {PACK_PUNCH_SIZE} 个卡槽（演示） ▸</Text>
-                  </View>
-                </View>
-              )}
             </View>
           )}
 
@@ -397,8 +386,8 @@ export const FactorySheet: React.FC = () => {
                                 {alreadyPunched
                                   ? '免耗新孔，保存即入柜'
                                   : parsedShares > 0
-                                    ? `第 ${String(punchHistory.length + 1).padStart(2, '0')} 孔 · 5 秒内可撤`
-                                    : `第 ${String(punchHistory.length + 1).padStart(2, '0')} 孔 (0 股占席) · 5 秒内可撤`}
+                                    ? `第 ${String(punchHistory.length + 1).padStart(2, '0')} 孔 · 永久占位`
+                                    : `第 ${String(punchHistory.length + 1).padStart(2, '0')} 孔 (0 股占席) · 永久占位`}
                               </Text>
                               <View
                                 className={`crt-cmd-btn is-primary ${punchBusy ? 'is-disabled' : ''}`}

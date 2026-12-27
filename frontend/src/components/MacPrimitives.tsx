@@ -58,24 +58,6 @@ export const MacButton: React.FC<MacButtonProps> = ({
   return btn;
 };
 
-/** 1984 Apple 说明书 / Classic Mac 标志性双细横线 */
-export const MacDoubleRule: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <View className={`mac-double-rule-thin ${className}`.trim()} />
-);
-
-/** 经典 Macintosh 凹槽斜纹进度条（替代圆角胶囊条） */
-export const MacProgressBar: React.FC<{ percent: number; className?: string }> = ({
-  percent,
-  className = '',
-}) => {
-  const clamped = Math.max(0, Math.min(100, percent));
-  return (
-    <View className={`mac-progress-trough ${className}`.trim()}>
-      <View className='mac-progress-fill' style={{ width: `${clamped}%` }} />
-    </View>
-  );
-};
-
 interface MacSegmentedOption<T extends string> {
   value: T;
   label: string;

@@ -7,7 +7,6 @@ import { HomeView } from '@/views/HomeView';
 import { TimelineView } from '@/views/TimelineView';
 import { HqView } from '@/views/HqView';
 import { FactorySheet } from '@/components/FactorySheet';
-import { UnboxModal } from '@/components/UnboxModal';
 import { svgToDataUri } from '@/platform/svgDataUri';
 import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
 
@@ -110,7 +109,7 @@ export default function IndexPage() {
             <View className='dot-live' />
             <Text>OAKTREE CLUB // PERSONAL HOLDING WORKSTATION</Text>
           </View>
-          <Text className='preview-hint'>SYS 1984 · 橡树俱乐部 · 拖动展格排序</Text>
+          <Text className='preview-hint'>SYS 1984 · 橡树俱乐部</Text>
         </View>
       )}
 
@@ -159,9 +158,8 @@ export default function IndexPage() {
             {activeTab === 'hq' && <HqView />}
           </View>
 
-          {/* 底部弹窗 Sheet 与入柜拆盲盒弹层 */}
+          {/* 底部弹窗 Sheet */}
           <FactorySheet />
-          <UnboxModal />
 
           {/* 底部 3-Tab 导航栏 */}
           <View className='tabbar'>

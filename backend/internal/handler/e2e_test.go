@@ -116,7 +116,7 @@ func TestE2EFullUserLifecycle(t *testing.T) {
 		t.Fatalf("restore moutai shares failed: %d %s", code, string(raw))
 	}
 
-	// 2. Bootstrap fresh user (4 demo holdings, 4 punches, 8 capacity)
+	// 2. Bootstrap fresh user (4 demo holdings, 4 punches, full 20-hole capacity)
 	code, raw = doHTTP(t, client, http.MethodGet, srv.URL+"/api/v1/bootstrap", userHeaders, nil)
 	if code != http.StatusOK {
 		t.Fatalf("bootstrap failed: code=%d body=%s", code, string(raw))
@@ -125,7 +125,7 @@ func TestE2EFullUserLifecycle(t *testing.T) {
 	if err := json.Unmarshal(raw, &boot); err != nil {
 		t.Fatalf("decode bootstrap: %v", err)
 	}
-	if boot.OpenID != "e2e-journey-user" || boot.PunchCapacity != 8 || len(boot.PunchHistory) != 4 || len(boot.Holdings) != 4 {
+	if boot.OpenID != "e2e-journey-user" || boot.PunchCapacity != model.MaxPunchSlots || len(boot.PunchHistory) != 4 || len(boot.Holdings) != 4 {
 		t.Fatalf("unexpected initial bootstrap state: %+v", boot)
 	}
 
@@ -333,7 +333,7 @@ func TestE2EFullUserLifecycle(t *testing.T) {
 		}
 	}
 
-	// 10. Punch-pack expansion and 20-hole hard cap
+	// 10. All 20 holes directly punchable with no paywall, and 20-hole hard cap enforced
 	allCompanies := model.DefaultCompanies()
 	punched := map[string]bool{}
 	for _, p := range afterBuyback.PunchHistory {
@@ -345,45 +345,8 @@ func TestE2EFullUserLifecycle(t *testing.T) {
 			unpunched = append(unpunched, c.ID)
 		}
 	}
-	// Fill remaining 3 slots of capacity 8 -> 6th, 7th, 8th succeed
-	for i := 0; i < 3; i++ {
-		code, raw = doHTTP(t, client, http.MethodPost, srv.URL+"/api/v1/punches", userHeaders, map[string]any{
-			"companyId": unpunched[i],
-		})
-		if code != http.StatusOK {
-			t.Fatalf("punch %s (#%d) failed: code=%d body=%s", unpunched[i], i+6, code, string(raw))
-		}
-	}
-	// 9th punch exceeds capacity 8 -> 402 Payment Required
-	code, _ = doHTTP(t, client, http.MethodPost, srv.URL+"/api/v1/punches", userHeaders, map[string]any{
-		"companyId": unpunched[3],
-	})
-	if code != http.StatusPaymentRequired {
-		t.Fatalf("expected 402 when capacity 8 is full, got %d", code)
-	}
-	// Expand capacity to 20 (+4 x 3 batches)
-	code, raw = doHTTP(t, client, http.MethodPost, srv.URL+"/api/v1/orders/punch-pack", userHeaders, map[string]any{
-		"batches": 3,
-		"mockPay": true,
-	})
-	if code != http.StatusOK {
-		t.Fatalf("punch-pack expansion failed: code=%d body=%s", code, string(raw))
-	}
-	var expanded model.UserState
-	_ = json.Unmarshal(raw, &expanded)
-	if expanded.PunchCapacity != 20 {
-		t.Fatalf("expected punchCapacity=20, got %d", expanded.PunchCapacity)
-	}
-	// Extra pack at 20 returns 409
-	code, _ = doHTTP(t, client, http.MethodPost, srv.URL+"/api/v1/orders/punch-pack", userHeaders, map[string]any{
-		"batches": 1,
-		"mockPay": true,
-	})
-	if code != http.StatusConflict {
-		t.Fatalf("expected 409 for pack beyond 20-hole cap, got %d", code)
-	}
-	// Fill holes 9..20 (12 more companies)
-	for i := 3; i < 15; i++ {
+	// Fill holes 6..20 (15 more companies) directly without any paywall or pack purchase
+	for i := 0; i < 15; i++ {
 		code, raw = doHTTP(t, client, http.MethodPost, srv.URL+"/api/v1/punches", userHeaders, map[string]any{
 			"companyId": unpunched[i],
 		})

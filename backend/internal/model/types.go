@@ -41,25 +41,6 @@ type FXRate struct {
 	UpdatedAt string `json:"updatedAt,omitempty"`
 }
 
-// User 对应 003_users.sql
-type User struct {
-	UserID        uint64 `json:"userId"`
-	OpenID        string `json:"openId"`
-	UnionID       string `json:"unionId,omitempty"`
-	PunchCapacity uint32 `json:"punchCapacity"`
-	CreatedAt     string `json:"createdAt,omitempty"`
-	UpdatedAt     string `json:"updatedAt,omitempty"`
-}
-
-// UserHolding 对应 004_user_holdings.sql
-type UserHolding struct {
-	UserID    uint64 `json:"userId"`
-	CompanyID string `json:"companyId"`
-	Shares    uint64 `json:"shares"`
-	CreatedAt string `json:"createdAt,omitempty"`
-	UpdatedAt string `json:"updatedAt,omitempty"`
-}
-
 const (
 	FeedbackCategoryWishlist   = "wishlist"
 	FeedbackCategorySuggestion = "suggestion"
@@ -101,8 +82,6 @@ type UserFeedback struct {
 }
 
 const (
-	FreePunchSlots    uint32 = 4
-	PackPunchSize     uint32 = 4
 	MaxPunchSlots     uint32 = 20
 	MaxBuyReasonRunes        = 140
 )
@@ -484,7 +463,7 @@ func DefaultUserState(openID, now string) *UserState {
 	return &UserState{
 		UserID:        1,
 		OpenID:        openID,
-		PunchCapacity: 8,
+		PunchCapacity: MaxPunchSlots,
 		Order:         order,
 		Holdings:      holdings,
 		PunchHistory:  punches,

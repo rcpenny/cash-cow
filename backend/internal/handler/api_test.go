@@ -33,7 +33,6 @@ func setupTestServer(t *testing.T) http.Handler {
 	mux.HandleFunc("POST /api/v1/punches", api.PunchCompany)
 	mux.HandleFunc("POST /api/v1/holdings/shares", api.UpdateShares)
 	mux.HandleFunc("POST /api/v1/holdings/order", api.ReorderHoldings)
-	mux.HandleFunc("POST /api/v1/orders/punch-pack", api.BuyPunchPack)
 	mux.HandleFunc("POST /api/v1/feedbacks", api.CreateFeedback)
 	return middleware.Auth(true, "test-openid")(mux)
 }
@@ -140,9 +139,9 @@ func TestCompaniesSearchAndFilter(t *testing.T) {
 func TestPunchCardLifecycle(t *testing.T) {
 	h := setupTestServer(t)
 
-	// 1. Default bootstrap returns 4 demo A-share holdings + 4 punches + capacity 8
+	// 1. Default bootstrap returns 4 demo A-share holdings + 4 punches + full 20-hole capacity
 	rec, st := doStateReq(t, h, http.MethodGet, "/api/v1/bootstrap", nil)
-	if rec.Code != http.StatusOK || len(st.Holdings) != 4 || len(st.PunchHistory) != 4 || st.PunchCapacity != 8 {
+	if rec.Code != http.StatusOK || len(st.Holdings) != 4 || len(st.PunchHistory) != 4 || st.PunchCapacity != model.MaxPunchSlots {
 		t.Fatalf("bootstrap failed: code=%d cap=%d punches=%d holdings=%v", rec.Code, st.PunchCapacity, len(st.PunchHistory), st.Holdings)
 	}
 
@@ -221,44 +220,14 @@ func TestPunchCardLifecycle(t *testing.T) {
 	if rec.Code != http.StatusOK || len(st.Order) != 5 || st.Order[0] != "cypc" {
 		t.Fatalf("reorder failed: code=%d order=%v", rec.Code, st.Order)
 	}
-
-	// 8. Buy punch pack expands capacity (+4) and caps at 20
-	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/orders/punch-pack", map[string]any{
-		"batches": 1,
-		"mockPay": false,
-	})
-	if rec.Code != http.StatusNotImplemented {
-		t.Fatalf("expected 501 when mockPay=false, got %d", rec.Code)
-	}
-	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/orders/punch-pack", map[string]any{
-		"batches": 1,
-		"mockPay": true,
-	})
-	if rec.Code != http.StatusOK || st.PunchCapacity != 12 {
-		t.Fatalf("buy punch pack failed: code=%d cap=%d", rec.Code, st.PunchCapacity)
-	}
-	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/orders/punch-pack", map[string]any{
-		"batches": 5,
-		"mockPay": true,
-	})
-	if rec.Code != http.StatusOK || st.PunchCapacity != 20 {
-		t.Fatalf("buy punch pack cap failed: code=%d cap=%d", rec.Code, st.PunchCapacity)
-	}
-	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/orders/punch-pack", map[string]any{
-		"batches": 1,
-		"mockPay": true,
-	})
-	if rec.Code != http.StatusConflict {
-		t.Fatalf("expected 409 when already at 20-slot cap, got %d", rec.Code)
-	}
 }
 
-func TestPunchCapacity402(t *testing.T) {
+func TestLegacyPunchCapacityUpgradesTo20WithoutPaywall(t *testing.T) {
 	st, err := store.NewLocalJSONStore(t.TempDir())
 	if err != nil {
 		t.Fatalf("init store: %v", err)
 	}
-	// Seed a user at 4/4 capacity
+	// Seed a user with legacy PunchCapacity: 4 (e.g. older JSON snapshot)
 	initState := &model.UserState{
 		UserID:        1,
 		OpenID:        "cap-user",
@@ -279,23 +248,12 @@ func TestPunchCapacity402(t *testing.T) {
 	api := NewAPI(st)
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/punches", api.PunchCompany)
-	mux.HandleFunc("POST /api/v1/orders/punch-pack", api.BuyPunchPack)
 	h := middleware.Auth(true, "cap-user")(mux)
 
-	// 5th punch returns 402
-	rec, _ := doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{"companyId": "gree"})
-	if rec.Code != http.StatusPaymentRequired {
-		t.Fatalf("expected 402 when punch capacity full, got %d", rec.Code)
-	}
-
-	// Buy 1 pack (+4 -> 8) then 5th punch succeeds
-	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/orders/punch-pack", map[string]any{"batches": 1, "mockPay": true})
-	if rec.Code != http.StatusOK {
-		t.Fatalf("buy pack failed: %d", rec.Code)
-	}
+	// 5th punch succeeds directly with no 402 paywall, capacity normalized to 20
 	rec, state := doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{"companyId": "gree"})
-	if rec.Code != http.StatusOK || len(state.PunchHistory) != 5 {
-		t.Fatalf("5th punch after pack failed: code=%d punches=%d", rec.Code, len(state.PunchHistory))
+	if rec.Code != http.StatusOK || len(state.PunchHistory) != 5 || state.PunchCapacity != model.MaxPunchSlots {
+		t.Fatalf("5th punch should succeed directly: code=%d punches=%d cap=%d", rec.Code, len(state.PunchHistory), state.PunchCapacity)
 	}
 }
 

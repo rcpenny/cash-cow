@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView } from '@tarojs/components';
+import { View, Text } from '@tarojs/components';
 import type { ComputedCompany } from '@/domain/types';
 import {
   computeGroupSummary,
@@ -7,7 +7,6 @@ import {
   fmtExact,
 } from '@/domain/calculator';
 import { useGroupStore } from '@/store/GroupContext';
-import { OWNER_QUOTES } from '@/domain/quotes';
 import { MacTerminal } from '@/components/MacPrimitives';
 
 interface MetricTipItem {
@@ -94,9 +93,6 @@ export const HqView: React.FC = () => {
     openSheet,
   } = useGroupStore();
 
-  const [rackProgress, setRackProgress] = useState<number>(0);
-  const [rackScrollTarget, setRackScrollTarget] = useState<number | undefined>(undefined);
-
   const holdingById = useMemo(() => {
     const map = new Map<string, (NonNullable<typeof groupSummary>['holdings'])[number]>();
     groupSummary?.holdings.forEach((h) => map.set(h.companyId, h));
@@ -128,10 +124,6 @@ export const HqView: React.FC = () => {
     ? Number(groupSummary.summary.monthlyDividendCny)
     : totalDiv2026 / 12;
   const [activeTip, setActiveTip] = useState<string | null>(null);
-  const [quoteIdx] = useState<number>(() =>
-    Math.floor(Math.random() * OWNER_QUOTES.length)
-  );
-  const currentQuote = OWNER_QUOTES[quoteIdx] || OWNER_QUOTES[0];
 
   const metricValues: Record<string, { text: string; tone?: string }> = groupSummary
     ? {
@@ -320,97 +312,25 @@ export const HqView: React.FC = () => {
                 </View>
               </View>
             )}
-
-            <View className='hq-crt-market-strip'>
-              <View className='hq-crt-market-quote'>
-                「{currentQuote.text}」
-                <View className='mac-cursor' />
-              </View>
-              <View className='hq-crt-market-meta'>
-                <Text>
-                  {currentQuote.author} · {currentQuote.source}
-                </Text>
-              </View>
-            </View>
           </MacTerminal>
         </View>
 
-        {/* 2. 横向可滑 3.5" 软盘架（左右居中箭头提示可横向滑动） */}
-        <View className='mac-floppy-section'>
-          <View
-            className={`mac-floppy-nav is-prev ${rackProgress <= 0.05 ? 'is-edge' : ''}`}
-            onClick={() => {
-              setRackScrollTarget((prev) => (prev === 0 ? 0.01 : 0));
-              setRackProgress(0);
-            }}
-          >
-            <Text className='mac-floppy-nav-icon'>‹</Text>
+        {/* 2. 页脚极简文字链 */}
+        <View className='hq-footer-links'>
+          <Text className='hq-footer-link' onClick={() => openSheet('__about_fund__')}>
+            初心与思路
+          </Text>
+          <Text className='hq-footer-sep'>·</Text>
+          <View className='hq-footer-link-wrap' onClick={() => openSheet('__about_feedback__')}>
+            <Text className='hq-footer-link'>
+              {unreadReplyCount > 0 ? '许愿 · 有回信' : '许愿与反馈'}
+            </Text>
+            {unreadReplyCount > 0 && <View className='hq-footer-unread-dot' />}
           </View>
-
-          <ScrollView
-            className='mac-floppy-rack'
-            scrollX
-            enableFlex
-            scrollWithAnimation
-            scrollLeft={rackScrollTarget}
-            showScrollbar={false}
-            onScroll={(e) => {
-              const detail = (e && e.detail) || {};
-              const sl = Number(detail.scrollLeft) || 0;
-              const sw = Number(detail.scrollWidth) || 0;
-              const maxScroll = Math.max(40, sw - 290);
-              const ratio = Math.max(0, Math.min(1, sl / maxScroll));
-              setRackProgress(ratio);
-            }}
-          >
-            <View className='mac-floppy-row'>
-              <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_fund__')}>
-                <View className='mac-disk-shutter'>
-                  <View className='mac-disk-shutter-slot' />
-                </View>
-                <View className='mac-disk-label'>
-                  <View className='mac-disk-stripe is-red' />
-                  <Text className='mac-disk-code'>DISK 01</Text>
-                  <Text className='mac-disk-name'>初心与思路</Text>
-                </View>
-              </View>
-              <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_feedback__')}>
-                <View className='mac-disk-shutter'>
-                  <View className='mac-disk-shutter-slot' />
-                </View>
-                <View className='mac-disk-label'>
-                  <View className='mac-disk-stripe is-green' />
-                  <View className='mac-disk-code-row'>
-                    <Text className='mac-disk-code'>DISK 02</Text>
-                    {unreadReplyCount > 0 && <View className='mac-disk-unread-dot' />}
-                  </View>
-                  <Text className='mac-disk-name'>
-                    {unreadReplyCount > 0 ? '许愿 · 有回信' : '许愿与反馈'}
-                  </Text>
-                </View>
-              </View>
-              <View className='mac-disk is-rack-item' onClick={() => openSheet('__about_compliance__')}>
-                <View className='mac-disk-shutter'>
-                  <View className='mac-disk-shutter-slot' />
-                </View>
-                <View className='mac-disk-label'>
-                  <View className='mac-disk-stripe is-navy' />
-                  <Text className='mac-disk-code'>DISK 03</Text>
-                  <Text className='mac-disk-name'>口径与底线</Text>
-                </View>
-              </View>
-            </View>
-          </ScrollView>
-
-          <View
-            className={`mac-floppy-nav is-next ${rackProgress >= 0.95 ? 'is-edge' : ''}`}
-            onClick={() => {
-              setRackScrollTarget((prev) => (prev === 180 ? 180.01 : 180));
-              setRackProgress(1);
-            }}
-          >
-            <Text className='mac-floppy-nav-icon'>›</Text>
-          </View>
+          <Text className='hq-footer-sep'>·</Text>
+          <Text className='hq-footer-link' onClick={() => openSheet('__about_compliance__')}>
+            口径与底线
+          </Text>
         </View>
       </View>
     </View>

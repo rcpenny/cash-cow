@@ -1,20 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text } from '@tarojs/components';
-import {
-  MAX_ACTIVE_SLOTS,
-  PACK_PRICE_CNY,
-  PACK_PUNCH_SIZE,
-  useGroupStore,
-} from '@/store/GroupContext';
-import { MacButton, MacTerminal } from './MacPrimitives';
+import { MAX_ACTIVE_SLOTS, useGroupStore } from '@/store/GroupContext';
+import { MacTerminal } from './MacPrimitives';
 
 export const PunchCardBanner: React.FC = () => {
   const {
     punchHistory,
-    totalPunchCapacity,
     remainingPunches,
     punchCardExpandTick,
-    buyPunchPack,
     openSheet,
     openBuybackCatalog,
   } = useGroupStore();
@@ -26,7 +19,6 @@ export const PunchCardBanner: React.FC = () => {
       setExpanded(true);
     }
   }, [punchCardExpandTick]);
-  const unlockedSlots = Math.min(MAX_ACTIVE_SLOTS, Math.max(totalPunchCapacity, punchHistory.length));
 
   return (
     <View className={`punch-banner-card ${expanded ? 'expanded' : 'collapsed'}`}>
@@ -49,15 +41,13 @@ export const PunchCardBanner: React.FC = () => {
                   ? rec.active
                     ? 'punched'
                     : 'retired'
-                  : idx < unlockedSlots
-                  ? 'avail'
-                  : 'locked';
+                  : 'avail';
                 const groupGap = idx > 0 && idx % 4 === 0 ? 'has-gap' : '';
                 return <View key={idx} className={`punch-crt-pip ${stateCls} ${groupGap}`} />;
               })}
             </View>
             <Text className='punch-crt-meta-line'>
-              &gt; 已解锁 {unlockedSlots}/{MAX_ACTIVE_SLOTS} · 余 {remainingPunches} 孔
+              &gt; 已打 {punchHistory.length}/{MAX_ACTIVE_SLOTS} · 余 {remainingPunches} 孔
             </Text>
           </View>
 
@@ -92,28 +82,17 @@ export const PunchCardBanner: React.FC = () => {
                     </View>
                   );
                 }
-                if (idx < unlockedSlots) {
-                  return (
-                    <View
-                      className='punch-slot-cell is-avail'
-                      key={numLabel}
-                      onClick={() => openSheet('__company_catalog__')}
-                    >
-                      <View className='punch-slot-top'>
-                        <Text className='punch-slot-num'>{numLabel}</Text>
-                        <View className='punch-real-hole is-unpunched' />
-                      </View>
-                      <Text className='punch-slot-name'>+ 打孔</Text>
-                    </View>
-                  );
-                }
                 return (
-                  <View className='punch-slot-cell is-locked' key={numLabel}>
+                  <View
+                    className='punch-slot-cell is-avail'
+                    key={numLabel}
+                    onClick={() => openSheet('__company_catalog__')}
+                  >
                     <View className='punch-slot-top'>
                       <Text className='punch-slot-num'>{numLabel}</Text>
-                      <View className='punch-real-hole is-locked' />
+                      <View className='punch-real-hole is-unpunched' />
                     </View>
-                    <Text className='punch-slot-name'>—</Text>
+                    <Text className='punch-slot-name'>+ 打孔</Text>
                   </View>
                 );
               })}
@@ -121,27 +100,6 @@ export const PunchCardBanner: React.FC = () => {
           </View>
         </View>
       </MacTerminal>
-
-      {expanded && remainingPunches <= 0 && totalPunchCapacity < MAX_ACTIVE_SLOTS && (
-        <View className='punch-banner-foot-area'>
-          <MacButton
-            variant='default'
-            block
-            className='mac-punch-cta'
-            onClick={() => buyPunchPack()}
-          >
-            <View className='mac-punch-cta-left'>
-              <Text className='mac-cta-price'>¥{PACK_PRICE_CNY}</Text>
-              <View className='mac-cta-divider' />
-              <Text className='mac-cta-text'>
-                解锁 {PACK_PUNCH_SIZE} 个卡槽（{totalPunchCapacity} →{' '}
-                {Math.min(MAX_ACTIVE_SLOTS, totalPunchCapacity + PACK_PUNCH_SIZE)} · 演示）
-              </Text>
-            </View>
-            <Text className='mac-cta-arrow'>▸</Text>
-          </MacButton>
-        </View>
-      )}
     </View>
   );
 };

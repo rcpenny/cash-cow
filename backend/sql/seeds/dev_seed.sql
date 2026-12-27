@@ -52,9 +52,9 @@ ON DUPLICATE KEY UPDATE
   ttm_updated_quarter = VALUES(ttm_updated_quarter),
   physical_json       = VALUES(physical_json);
 
--- 本地测试用户（4 家 A 股演示持仓，默认已解锁 8 孔 = 4 免费 + 1 扩容包）
+-- 本地测试用户（4 家 A 股演示持仓，20 孔全部开放）
 INSERT INTO users (user_id, openid, punch_capacity) VALUES
-  (1, 'dev-openid-local', 8)
+  (1, 'dev-openid-local', 20)
 ON DUPLICATE KEY UPDATE openid = VALUES(openid);
 
 INSERT INTO user_punches (user_id, company_id, buy_reason) VALUES

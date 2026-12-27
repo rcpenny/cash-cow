@@ -291,7 +291,7 @@ func (s *MySQLStore) ensureUserID(openID string) (uint64, uint32, time.Time, tim
 		return 0, 0, time.Time{}, time.Time{}, err
 	}
 
-	// New user: initialize with DefaultUserState (4 free slots + default holdings for onboarding).
+	// New user: initialize with DefaultUserState (20 punch slots + default holdings for onboarding).
 	st := model.DefaultUserState(openID, time.Now().UTC().Format(time.RFC3339))
 	if err := s.Save(openID, st); err != nil {
 		return 0, 0, time.Time{}, time.Time{}, err

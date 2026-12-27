@@ -1,87 +1,25 @@
 import React from 'react';
 import { View, Text } from '@tarojs/components';
-import { fmtExact, formatOwnerOutputLine } from '@/domain/calculator';
 import { useGroupStore } from '@/store/GroupContext';
 import { CabinetGrid } from '@/components/CabinetGrid';
 import { PunchCardBanner } from '@/components/PunchCardBanner';
-import {
-  PixelCowIcon,
-  resolvePixelCowSector,
-} from '@/components/PixelCowIcon';
-import { MacSegmented } from '@/components/MacPrimitives';
-
-const HOME_MODE_OPTIONS = [
-  { value: 'map', label: '卡匣' },
-  { value: 'list', label: '铭牌' },
-] as const;
 
 export const HomeView: React.FC = () => {
-  const { list, homeMode, setHomeMode, openSheet } = useGroupStore();
+  const { list } = useGroupStore();
 
   return (
     <View className='view active'>
-      {/* 20 孔投资打孔卡（一体化 MacTerminal） */}
+      {/* 20 孔投资打孔卡 */}
       <PunchCardBanner />
 
-      {/* 藏品控制条：ASSET RACK // NN A-SHARES + 卡匣/铭牌切换 */}
+      {/* 藏品标题栏 */}
       <View className='asset-rack-bar'>
         <Text className='asset-rack-kicker'>
           ASSET RACK // {String(list.length).padStart(2, '0')} A-SHARES
         </Text>
-        <View className='asset-rack-controls'>
-          <MacSegmented
-            value={homeMode}
-            options={HOME_MODE_OPTIONS}
-            onChange={(mode) => setHomeMode(mode)}
-          />
-        </View>
       </View>
 
-      {homeMode === 'map' ? (
-        <CabinetGrid />
-      ) : (
-        <View className='cartridge-bay'>
-          <View className='cartridge-plate-list'>
-            {list.length === 0 ? (
-              <View className='cartridge-empty'>
-                <Text>&gt; EMPTY RACK · 展开上方打孔卡收录 A 股现金牛</Text>
-              </View>
-            ) : (
-              list.map((c) => {
-                const sectorKey = resolvePixelCowSector(c.sector, c.physical.type);
-                const outputText = formatOwnerOutputLine(c);
-
-                return (
-                  <View
-                    className='cartridge cartridge-plate'
-                    key={c.id}
-                    onClick={() => openSheet(c.id)}
-                  >
-                    <View className='cartridge-plate-left'>
-                      <View className='cartridge-icon-well'>
-                        <PixelCowIcon companyId={c.id} sector={sectorKey} size={32} />
-                      </View>
-                      <View className='cartridge-plate-info'>
-                        <View className='cartridge-plate-title-row'>
-                          <Text className='cartridge-name'>{c.name}</Text>
-                          <Text className='cartridge-code'>{c.code}</Text>
-                        </View>
-                        <Text className='cartridge-plate-desc'>{outputText}</Text>
-                      </View>
-                    </View>
-                    <View className='cartridge-plate-right'>
-                      <Text className='cartridge-plate-div'>{fmtExact(c.dividend)}</Text>
-                      <Text className='cartridge-plate-shares'>
-                        {c.shares}股
-                      </Text>
-                    </View>
-                  </View>
-                );
-              })
-            )}
-          </View>
-        </View>
-      )}
+      <CabinetGrid />
     </View>
   );
 };

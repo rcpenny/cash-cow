@@ -61,8 +61,6 @@ func (a *API) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/holdings/shares", a.UpdateShares)
 	// 保存展柜在持公司的拖拽排序
 	mux.HandleFunc("POST /api/v1/holdings/order", a.ReorderHoldings)
-	// 购买打孔卡扩容包（每批 +4 孔，封顶 20 孔）
-	mux.HandleFunc("POST /api/v1/orders/punch-pack", a.BuyPunchPack)
 	// 提交用户许愿与反馈（每人每个自然日最多 1 条）
 	mux.HandleFunc("POST /api/v1/feedbacks", a.CreateFeedback)
 	// 获取当前用户的历史许愿与开发者回信（含未读回信数）
@@ -317,10 +315,6 @@ func (a *API) PunchCompany(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "20 孔打孔卡已全部用满")
 		return
 	}
-	if uint32(len(st.PunchHistory)) >= st.PunchCapacity {
-		writeError(w, http.StatusPaymentRequired, "当前打孔额度已用完，请先扩容卡槽")
-		return
-	}
 
 	now := a.currentTime()
 	st.PunchHistory = append(st.PunchHistory, model.PunchRecord{
@@ -438,50 +432,6 @@ func (a *API) ReorderHoldings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	st.Order = req.Order
-	if err := a.store.Save(openID, st); err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, st)
-}
-
-// POST /api/v1/orders/punch-pack — 扩容买断（每批 +4 孔，上限 20 孔；本地演示支持 mockPay）
-func (a *API) BuyPunchPack(w http.ResponseWriter, r *http.Request) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	openID := middleware.OpenIDFromContext(r.Context())
-	var req struct {
-		Batches uint32 `json:"batches"`
-		MockPay bool   `json:"mockPay"`
-	}
-	if err := decodeJSON(r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
-		return
-	}
-	if req.Batches == 0 {
-		req.Batches = 1
-	}
-	if !req.MockPay {
-		writeError(w, http.StatusNotImplemented, "微信支付 v3 尚未接入，本地演示请传 mockPay: true")
-		return
-	}
-
-	st, err := a.store.GetOrInit(openID)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	if st.PunchCapacity >= model.MaxPunchSlots {
-		writeError(w, http.StatusConflict, "打孔卡已达 20 孔上限")
-		return
-	}
-
-	nextCap := st.PunchCapacity + req.Batches*model.PackPunchSize
-	if nextCap > model.MaxPunchSlots {
-		nextCap = model.MaxPunchSlots
-	}
-	st.PunchCapacity = nextCap
 	if err := a.store.Save(openID, st); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

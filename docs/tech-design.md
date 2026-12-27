@@ -12,7 +12,7 @@
 | 后端 | Go 标准库 `net/http` + `go-sql-driver/mysql` + Docker | 静态编译 7.1 MB、冷启动快 |
 | 部署 | 微信云托管 | 免域名 ICP 备案，`callContainer` 自动注入 `X-WX-OPENID` |
 | 数据库 | MySQL 8.0（Serverless） | 金额一律 `DECIMAL`，`//go:embed` 启动自动迁移 |
-| 静态资源 | 对象存储 + CDN（可选） | 后续字体（得意黑）与海报资源，避开 2MB 主包限制 |
+| 静态资源 | 对象存储 + CDN（可选） | 后续字体（得意黑）与年度长图资源，避开 2MB 主包限制 |
 
 ```mermaid
 flowchart LR
@@ -31,10 +31,10 @@ flowchart LR
 ## 三、工程结构
 
 - **前端** `frontend/src/`：
-  - `domain/`：`calculator.ts`、`catalog.ts`、`quotes.ts`（50 条巴芒语录）、`types.ts`
+  - `domain/`：`calculator.ts`、`catalog.ts`、`types.ts`
   - `platform/`：`request.ts`（`callContainer` + 本地 HTTP 适配）、`svgDataUri.ts`（无依赖 Base64 SVG 编码）、`haptic.ts`
   - `store/`：`GroupContext.tsx`
-  - `components/`：`MacPrimitives.tsx`、`PixelCowIcon.tsx`（品牌色珐琅徽标）、`PunchCardBanner.tsx`、`CabinetGrid.tsx`、`FactorySheet.tsx`、`UnboxModal.tsx`
+  - `components/`：`MacPrimitives.tsx`、`PixelCowIcon.tsx`（品牌色珐琅徽标）、`PunchCardBanner.tsx`、`CabinetGrid.tsx`、`FactorySheet.tsx`
   - `views/`：`HomeView.tsx`（藏品）、`TimelineView.tsx`（电报）、`HqView.tsx`（总部）
 - **后端** `backend/`：
   - `cmd/server`（HTTP 服务 + 定时任务 HTTP 触发器）、`cmd/cron`（CLI 定时任务）
@@ -47,19 +47,17 @@ flowchart LR
 | --- | --- | --- |
 | GET | `/api/v1/health` | 健康检查 |
 | GET | `/api/v1/companies` | 严选 21 家核心 A 股名录 + 汇率（支持 `?q=` / `?sector=` / `?limit=` 与 `total`） |
-| GET | `/api/v1/bootstrap` | 用户状态（打孔容量、持仓、顺序、打孔记录） |
+| GET | `/api/v1/bootstrap` | 用户状态（打孔上限 20、持仓、顺序、打孔记录） |
 | GET | `/api/v1/holdings/summary` | 单公司原币穿透 + 集团 CNY 汇总（仅聚合 `shares > 0`） |
-| POST | `/api/v1/punches` | 为新公司打孔（永久席位，不绑定股数，上限 20 家） |
+| POST | `/api/v1/punches` | 为新公司安静打孔（永久席位，不绑定股数，20 孔默认全开放、封顶 20 家） |
 | POST | `/api/v1/holdings/shares` | 调整已打孔公司持股数（`>= 0`；`0` 清仓保留记录，免耗孔） |
-| POST | `/api/v1/holdings/order` | 保存展柜在持公司拖拽排序 |
-| POST | `/api/v1/orders/punch-pack` | 扩容买断（每批 +4 孔，封顶 20 孔） |
 | POST | `/api/v1/feedbacks` | 许愿与反馈（每人每日 1 条，超限 `429`） |
 | GET | `/api/v1/feedbacks` | 当前用户历史反馈与开发者回信（含 `unreadReplyCount`） |
 | POST | `/api/v1/feedbacks/read` | 将当前用户未读回信标为已读 |
 | GET | `/api/v1/admin/feedbacks` | 开发者拉取全部反馈（`X-Admin-Token` 鉴权） |
 | POST | `/api/v1/admin/feedbacks/reply` | 开发者回复反馈并更新状态（`X-Admin-Token` 鉴权） |
 | GET | `/admin/feedbacks` | 内置 Snow White 单页开发者许愿回信工作台 |
-| GET | `/api/v1/events` | 持仓公司（`shares > 0`）最近 14 天内已发布经营电报（支持 `?days=1..14`，含个人落袋/增厚测算） |
+| GET | `/api/v1/events` | 持仓公司（`shares > 0`）最近 14 天内已发布法定大事经营电报（支持 `?days=1..14`，含个人落袋/增厚测算） |
 | POST | `/api/v1/admin/cron/run` | 云托管定时触发器入口（`X-Admin-Token` 鉴权，`{"job":"..."}`） |
 
 ## 五、数据表
@@ -70,11 +68,11 @@ DDL 见 `backend/sql/`（`001`–`008` 由 `MySQLStore` 启动自动迁移，记
 | --- | --- | --- |
 | `companies` | 公共 | 原币 TTM 缓存，`ttm_owner_earnings` 为生成列，金融业毛利率 / FCF 为 `NULL` |
 | `fx_rates` | 公共 | 外币兑 CNY 最新汇率 |
-| `users` | 用户 | `user_id` 自增，`openid` / `unionid` 唯一，`punch_capacity`（默认 4，上限 20） |
-| `user_holdings` | 用户 | `(user_id, company_id)` 主键，`shares >= 0`，含 `sort_order` 拖拽排序序号 |
+| `users` | 用户 | `user_id` 自增，`openid` / `unionid` 唯一，`punch_capacity`（默认 20，上限 20） |
+| `user_holdings` | 用户 | `(user_id, company_id)` 主键，`shares >= 0`，`sort_order` 保留兼容字段 |
 | `user_feedbacks` | 用户 | Append-Only，`(user_id, feedback_date)` 唯一，含回信与已读字段 |
 | `user_punches` | 用户 | 永久打孔席位，Append-Only，`(user_id, company_id)` 唯一 |
-| `company_events` | 公共 | 严选公司经营电报（`capital`/`product`/`mgmt`，`draft`→`published` 人工审核） |
+| `company_events` | 公共 | 严选公司法定大事经营电报（`capital`/`product`/`mgmt`，`draft`→`published` 人工审核） |
 | `schema_migrations` | 系统 | 自动迁移版本记录表 |
 
 - **精度**：金额与汇率用 `DECIMAL`，股数用 `BIGINT UNSIGNED`，禁用浮点。
@@ -86,7 +84,7 @@ DDL 见 `backend/sql/`（`001`–`008` 由 `MySQLStore` 启动自动迁移，记
 | --- | --- | --- | --- |
 | `sync_company_ttm` | 已实现 | 每日 | 刷新总股本与 TTM 财报，更新 `ttm_updated_quarter` 与 `dev_seed.sql` |
 | `sync_fx_rates` | 已实现 | 每日 | 拉取外币兑 CNY 汇率 |
-| `scrape_company_events` | 已实现 | 每日 | 公司事件搜刮器：拉取公开公告，按 3 条话术铁律生成 `draft` 草稿待人工审核 |
+| `scrape_company_events` | 已实现 | 每日 | 公司事件搜刮器：拉取法定公开公告，按 3 条话术铁律生成 `draft` 草稿待人工审核 |
 
 ## 七、小程序注意事项
 
