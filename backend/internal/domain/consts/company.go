@@ -59,6 +59,13 @@ const (
 	SubSectorTelecom        SubSector = 15 // 通信运营
 	SubSectorPharma         SubSector = 16 // 中药保健
 	SubSectorRailPort       SubSector = 17 // 铁路港口
+	SubSectorMetalsMining   SubSector = 18 // 有色矿业
+	SubSectorMaterials      SubSector = 19 // 化工建材
+	SubSectorMedDevice      SubSector = 20 // 医疗器械
+	SubSectorMediaPub       SubSector = 21 // 传媒出版
+	SubSectorNuclear        SubSector = 22 // 核力发电
+	SubSectorLogistics      SubSector = 23 // 快递航运
+	SubSectorElectrical     SubSector = 24 // 电工电气
 )
 
 var SubSectorName = map[SubSector]string{
@@ -79,6 +86,13 @@ var SubSectorName = map[SubSector]string{
 	SubSectorTelecom:       "通信运营",
 	SubSectorPharma:        "中药保健",
 	SubSectorRailPort:      "铁路港口",
+	SubSectorMetalsMining:  "有色矿业",
+	SubSectorMaterials:     "化工建材",
+	SubSectorMedDevice:     "医疗器械",
+	SubSectorMediaPub:      "传媒出版",
+	SubSectorNuclear:       "核力发电",
+	SubSectorLogistics:     "快递航运",
+	SubSectorElectrical:    "电工电气",
 }
 
 func (s SubSector) Name() string {

@@ -122,6 +122,46 @@ function getCompanySvgBody(companyId?: CompanyId): string | null {
       return `${enamelTile('#0055a5')}<rect x="6" y="6.4" width="4.2" height="4" rx="0.8" fill="#e60012"/><rect x="10.8" y="6.4" width="4.2" height="4" rx="0.8" fill="#f5b800"/><rect x="15.5" y="7.4" width="2.6" height="3" rx="0.6" fill="#38bdf8"/><path d="M4.6 11.2 H19.4 L17.2 16.8 H6.8 Z" fill="#ffffff"/><path d="M5 18.6 Q8.5 17.4 12 18.6 Q15.5 19.8 19 18.6" stroke="#7dd3fc" stroke-width="1.5" stroke-linecap="round" fill="none"/>`;
     case 'yutong':
       return `${enamelTile('#0066b3')}<rect x="4.6" y="6.2" width="14.8" height="10.2" rx="2.4" fill="#ffffff"/><rect x="6.2" y="8" width="5.2" height="3.8" rx="0.9" fill="#38bdf8"/><rect x="12.4" y="8" width="5.4" height="3.8" rx="0.9" fill="#38bdf8"/><rect x="6.2" y="13.2" width="2.4" height="1.4" rx="0.6" fill="#f5b800"/><rect x="15.4" y="13.2" width="2.4" height="1.4" rx="0.6" fill="#f5b800"/><circle cx="8.4" cy="17.6" r="1.7" fill="#1e293b"/><circle cx="15.6" cy="17.6" r="1.7" fill="#1e293b"/>`;
+    case 'zijin':
+      return `${enamelTile('#6b21a8')}<polygon points="12,4.8 18.6,10.2 15.8,18.2 8.2,18.2 5.4,10.2" fill="#fbbf24"/><polygon points="12,4.8 15.2,10.2 12,18.2 8.8,10.2" fill="#fde68a"/><polygon points="12,11.2 16.2,14.8 14.4,18.2 9.6,18.2 7.8,14.8" fill="#ea580c"/>`;
+    case 'conch':
+      return `${enamelTile('#0055a5')}<circle cx="12" cy="12" r="6.4" fill="#ffffff"/><path d="M12 7.2 A4.8 4.8 0 1 1 7.6 14 A3.2 3.2 0 1 1 13.8 12.2 A1.8 1.8 0 1 1 10.8 11.4" stroke="#0055a5" stroke-width="1.6" stroke-linecap="round" fill="none"/>`;
+    case 'wanhua':
+      return `${enamelTile('#0f4c81')}<polygon points="12,5 17.8,8.4 17.8,15.6 12,19 6.2,15.6 6.2,8.4" fill="none" stroke="#ffffff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="#38bdf8"/><circle cx="12" cy="5.4" r="1.3" fill="#fbbf24"/>`;
+    case 'weixin':
+      return `${enamelTile('#00897b')}<rect x="5" y="10.2" width="14" height="3.6" rx="1.6" fill="#ffffff"/><rect x="10.2" y="5" width="3.6" height="14" rx="1.6" fill="#ffffff"/><circle cx="12" cy="12" r="2.2" fill="#fbbf24"/>`;
+    case 'mindray':
+      return `${enamelTile('#c8102e')}<path d="M4.6 12.6 H8.2 L10.2 7.4 L13.4 16.6 L15.4 11.4 L16.8 12.6 H19.4" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+    case 'cr999':
+      return `${enamelTile('#d91c24')}<rect x="5.4" y="5.4" width="13.2" height="13.2" rx="3" fill="#ffffff"/><rect x="10.4" y="7.4" width="3.2" height="9.2" rx="0.9" fill="#d91c24"/><rect x="7.4" y="10.4" width="9.2" height="3.2" rx="0.9" fill="#d91c24"/>`;
+    case 'hikvision':
+      return `${enamelTile('#1e293b')}<circle cx="12" cy="12" r="6.4" fill="#ffffff"/><circle cx="12" cy="12" r="3.6" fill="#1e293b"/><circle cx="12" cy="12" r="1.7" fill="#e60012"/><circle cx="15.8" cy="7.4" r="1.1" fill="#38bdf8"/>`;
+    case 'focus_media':
+      return `${enamelTile('#e60012')}<rect x="6.4" y="4.8" width="11.2" height="14.4" rx="2" fill="#ffffff"/><rect x="8" y="6.6" width="8" height="7.4" rx="1" fill="#1e293b"/><rect x="8.8" y="15.4" width="6.4" height="1.8" rx="0.8" fill="#f5b800"/>`;
+    case 'phoenix_pub':
+      return `${enamelTile('#c2410c')}<path d="M5.2 7.2 Q8.6 6 12 7.8 Q15.4 6 18.8 7.2 V17.2 Q15.4 16 12 17.8 Q8.6 16 5.2 17.2 Z" fill="#ffffff"/><rect x="11.4" y="7.4" width="1.2" height="10.2" fill="#c2410c"/><rect x="14.2" y="6.6" width="2" height="4.8" rx="0.5" fill="#fbbf24"/>`;
+    case 'unicom':
+      return `${enamelTile('#e60012')}<rect x="7.8" y="7.8" width="8.4" height="8.4" rx="2" transform="rotate(45 12 12)" fill="none" stroke="#ffffff" stroke-width="2"/><circle cx="12" cy="12" r="2.1" fill="#ffffff"/>`;
+    case 'cnnp':
+      return `${enamelTile('#0066b3')}<ellipse cx="12" cy="12" rx="6.6" ry="2.8" transform="rotate(30 12 12)" fill="none" stroke="#ffffff" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="6.6" ry="2.8" transform="rotate(-30 12 12)" fill="none" stroke="#ffffff" stroke-width="1.4"/><circle cx="12" cy="12" r="2.2" fill="#fbbf24"/>`;
+    case 'cgnp':
+      return `${enamelTile('#0284c7')}<ellipse cx="12" cy="12" rx="6.6" ry="2.6" fill="none" stroke="#ffffff" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="2.6" ry="6.6" fill="none" stroke="#ffffff" stroke-width="1.4"/><circle cx="12" cy="12" r="2.2" fill="#4ade80"/>`;
+    case 'chuantou':
+      return `${enamelTile('#0369a1')}<path d="M13 4.8 L8.4 12 H11.8 L10.8 17.4 L15.8 10.4 H12.4 Z" fill="#fbbf24"/><path d="M5 18.2 Q8.5 16.8 12 18.2 Q15.5 19.6 19 18.2" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round" fill="none"/>`;
+    case 'sf_holding':
+      return `${enamelTile('#18181b')}<rect x="5.6" y="6.4" width="12.8" height="11.2" rx="2.2" fill="#ffffff"/><rect x="5.6" y="10.4" width="12.8" height="2.4" fill="#dc2626"/><rect x="10.6" y="6.4" width="2.8" height="4" fill="#18181b"/>`;
+    case 'cosco_ship':
+      return `${enamelTile('#003a70')}<rect x="6.4" y="6.2" width="5" height="3.8" rx="0.7" fill="#dc2626"/><rect x="12.2" y="6.2" width="5.4" height="3.8" rx="0.7" fill="#fbbf24"/><path d="M4.6 11 H19.4 L17.4 16.4 H6.6 Z" fill="#ffffff"/><path d="M5 18.6 Q8.5 17.4 12 18.6 Q15.5 19.8 19 18.6" stroke="#7dd3fc" stroke-width="1.5" stroke-linecap="round" fill="none"/>`;
+    case 'yuegaosu':
+      return `${enamelTile('#047857')}<path d="M8.6 5 H15.4 L18.6 19 H5.4 Z" fill="#1e293b"/><rect x="11.3" y="6.6" width="1.4" height="3" rx="0.5" fill="#fbbf24"/><rect x="11.3" y="11.4" width="1.4" height="3.2" rx="0.5" fill="#fbbf24"/><rect x="11.3" y="16" width="1.4" height="2" rx="0.5" fill="#fbbf24"/>`;
+    case 'icbc':
+      return `${enamelTile('#c8102e')}<circle cx="12" cy="12" r="6.4" fill="none" stroke="#ffffff" stroke-width="2"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx="0.8" fill="#ffffff"/>`;
+    case 'ccb':
+      return `${enamelTile('#003b8e')}<circle cx="12" cy="12" r="6.4" fill="none" stroke="#ffffff" stroke-width="2"/><rect x="9.8" y="9.8" width="4.4" height="4.4" rx="0.8" fill="#fbbf24"/>`;
+    case 'cpic':
+      return `${enamelTile('#004b93')}<path d="M12 4.8 L18 7.4 V12.4 C18 16 15.2 18.4 12 19.4 C8.8 18.4 6 16 6 12.4 V7.4 Z" fill="#ffffff"/><polygon points="12,8.4 13.1,10.8 15.6,11.1 13.8,12.8 14.3,15.2 12,13.9 9.7,15.2 10.2,12.8 8.4,11.1 10.9,10.8" fill="#f5b800"/>`;
+    case 'gongniu':
+      return `${enamelTile('#00875a')}<rect x="5.4" y="5.4" width="13.2" height="13.2" rx="2.8" fill="#ffffff"/><rect x="11.2" y="7.8" width="1.6" height="3.4" rx="0.6" fill="#1e293b"/><rect x="8.2" y="12.6" width="1.6" height="3.4" rx="0.6" transform="rotate(-24 9 14.3)" fill="#1e293b"/><rect x="14.2" y="12.6" width="1.6" height="3.4" rx="0.6" transform="rotate(24 15 14.3)" fill="#1e293b"/>`;
     default:
       return null;
   }

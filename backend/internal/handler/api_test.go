@@ -75,7 +75,7 @@ func TestCompaniesCatalog(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode companies: %v", err)
 	}
-	if len(resp.Companies) != 30 || resp.Total != 30 || len(resp.FXRates) != 1 {
+	if len(resp.Companies) != 22 || resp.Total != 22 || len(resp.FXRates) != 1 {
 		t.Fatalf("unexpected catalog size: companies=%d total=%d fxRates=%d", len(resp.Companies), resp.Total, len(resp.FXRates))
 	}
 }
@@ -110,13 +110,13 @@ func TestCompaniesSearchAndFilter(t *testing.T) {
 		t.Fatalf("q=格力 failed: code=%d total=%d list=%v", code, total, list)
 	}
 
-	// 3. Filter by SectorConsumer (消费: 8 A-share companies)
-	if code, list, total := get(fmt.Sprintf("/api/v1/companies?sector=%d", consts.SectorConsumer)); code != 200 || total != 8 || len(list) != 8 {
+	// 3. Filter by SectorConsumer (消费: 3 A-share companies)
+	if code, list, total := get(fmt.Sprintf("/api/v1/companies?sector=%d", consts.SectorConsumer)); code != 200 || total != 3 || len(list) != 3 {
 		t.Fatalf("sector=%d failed: code=%d total=%d len=%d", consts.SectorConsumer, code, total, len(list))
 	}
 
-	// 4. Limit truncates returned slice while preserving total (30 A-share companies)
-	if code, list, total := get("/api/v1/companies?limit=2"); code != 200 || total != 30 || len(list) != 2 {
+	// 4. Limit truncates returned slice while preserving total (22 A-share companies)
+	if code, list, total := get("/api/v1/companies?limit=2"); code != 200 || total != 22 || len(list) != 2 {
 		t.Fatalf("limit=2 failed: code=%d total=%d len=%d", code, total, len(list))
 	}
 
