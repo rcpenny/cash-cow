@@ -905,6 +905,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  min-width: 0;
   padding: 5px 6px;
   border-radius: 3px;
   min-height: 40px;
@@ -3555,6 +3556,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 4px;
+  min-width: 0;
   min-height: 112px;
   border-radius: 12px;
   background: rgba(253, 252, 248, 0.42);
@@ -3610,6 +3612,7 @@ body {
   flex-direction: column;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
   padding: 9px 10px;
   border-radius: 11px;
   background: linear-gradient(180deg, #fcfbf6 0%, #efeae0 100%);
@@ -3754,6 +3757,8 @@ body {
   font-weight: 800;
   color: #161a1c;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cartridge-lcd-unit {

@@ -144,12 +144,12 @@ export default function IndexPage() {
               <View className={`backend-status-strip ${backendStatus === 'offline' ? 'is-offline' : ''}`}>
                 <Text className='backend-status-text'>
                   {backendStatus === 'connecting'
-                    ? '> SYNCING LEDGER...'
-                    : '! 暂未连上后端服务，当前数据可能未同步'}
+                    ? '> SYNCING...'
+                    : '! OFFLINE · 暂未连上后端'}
                 </Text>
                 {backendStatus === 'offline' && (
                   <View className='crt-cmd-btn' onClick={retryBootstrap}>
-                    <Text>重试</Text>
+                    <Text>[ 重试 ]</Text>
                   </View>
                 )}
               </View>
