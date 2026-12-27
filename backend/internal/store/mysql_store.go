@@ -62,8 +62,28 @@ func NewMySQLStore(rawDSN string) (*MySQLStore, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	if err := db.PingContext(ctx); err != nil {
-		_ = db.Close()
-		return nil, fmt.Errorf("ping mysql failed: %w", err)
+		// If the target database doesn't exist yet (MySQL Error 1049), attempt to create it automatically.
+		var mErr *mysql.MySQLError
+		if errors.As(err, &mErr) && mErr.Number == 1049 {
+			_ = db.Close()
+			if createErr := ensureDatabaseExists(ctx, dsn); createErr != nil {
+				return nil, fmt.Errorf("auto-create mysql database failed: %w (original ping: %v)", createErr, err)
+			}
+			db, err = sql.Open("mysql", dsn)
+			if err != nil {
+				return nil, fmt.Errorf("re-open mysql failed: %w", err)
+			}
+			db.SetMaxOpenConns(16)
+			db.SetMaxIdleConns(8)
+			db.SetConnMaxLifetime(5 * time.Minute)
+			if pingErr := db.PingContext(ctx); pingErr != nil {
+				_ = db.Close()
+				return nil, fmt.Errorf("ping mysql after create database failed: %w", pingErr)
+			}
+		} else {
+			_ = db.Close()
+			return nil, fmt.Errorf("ping mysql failed: %w", err)
+		}
 	}
 
 	s := &MySQLStore{db: db}
@@ -84,6 +104,39 @@ func (s *MySQLStore) Close() error {
 		return nil
 	}
 	return s.db.Close()
+}
+
+func isValidDBName(name string) bool {
+	if name == "" || len(name) > 64 {
+		return false
+	}
+	for _, r := range name {
+		if !((r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+func ensureDatabaseExists(ctx context.Context, normalizedDSN string) error {
+	cfg, err := mysql.ParseDSN(normalizedDSN)
+	if err != nil {
+		return err
+	}
+	dbName := strings.TrimSpace(cfg.DBName)
+	if !isValidDBName(dbName) {
+		return fmt.Errorf("invalid database name %q", dbName)
+	}
+	cfg.DBName = ""
+	adminDB, err := sql.Open("mysql", cfg.FormatDSN())
+	if err != nil {
+		return err
+	}
+	defer adminDB.Close()
+
+	stmt := fmt.Sprintf("CREATE DATABASE IF NOT EXISTS `%s` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", dbName)
+	_, err = adminDB.ExecContext(ctx, stmt)
+	return err
 }
 
 // stripUseStatements removes `USE xxx;` directives so DDL always targets the database configured in MYSQL_DSN.
