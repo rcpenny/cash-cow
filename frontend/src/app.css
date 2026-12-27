@@ -1514,7 +1514,7 @@ body {
   transition: width 0.45s var(--spring);
 }
 
-.fill-rev { background: #cbd5e1; }
+.fill-rev { background: #64748b; }
 .fill-prof { background: var(--brand-navy); }
 .fill-div { background: var(--green); }
 

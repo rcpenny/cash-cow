@@ -61,10 +61,8 @@ interface PixelCowIconProps {
 function getCompanyWoodcutBody(companyId?: CompanyId): string | null {
   switch (companyId) {
     case 'moutai':
-      // 贵州茅台：飞天茅台敦实圆柱乳白瓷瓶 + 茅台红盖双飘带 + 经典金白红斜标 + 橡树叶托底
+      // 贵州茅台：飞天茅台敦实圆柱乳白瓷瓶 + 茅台红盖双飘带 + 经典金白红斜标
       return [
-        `<path d="M18 52 C11 52 7 47 7 41 C11 41 13 43 16 40 C17 44 19 46 21 49 Z" fill="#1e6b31" stroke="#1a1d1b" stroke-width="1.9" stroke-linejoin="round"/>`,
-        `<path d="M46 52 C53 52 57 47 57 41 C53 41 51 43 48 40 C47 44 45 46 43 49 Z" fill="#1e6b31" stroke="#1a1d1b" stroke-width="1.9" stroke-linejoin="round"/>`,
         `<path d="M37 15 C44 16 50 21 53 28 L48 29 C45 24 41 20 36 19 Z" fill="#c8161d" stroke="#1a1d1b" stroke-width="1.8" stroke-linejoin="round"/>`,
         `<path d="M36 17 C41 20 45 25 47 32 L43 32 C41 27 38 22 35 20 Z" fill="#a81016" stroke="#1a1d1b" stroke-width="1.6" stroke-linejoin="round"/>`,
         `<path d="M26 16 H38 V19.5 C42.8 20.5 46 23.8 46 28.5 V53 C46 55.2 44.2 56.5 41.5 56.5 H22.5 C19.8 56.5 18 55.2 18 53 V28.5 C18 23.8 21.2 20.5 26 19.5 Z" fill="#faf8f2" stroke="#1a1d1b" stroke-width="2.2" stroke-linejoin="round"/>`,
@@ -83,23 +81,22 @@ function getCompanyWoodcutBody(companyId?: CompanyId): string | null {
       ].join('');
 
     case 'wuliangye':
-      // 五粮液：第八代经典普五圆顶金盖 + 鼓肩收腰透明多棱水晶瓶 + 正红金框盾标 + 红底圈
+      // 五粮液：经典鼓形多棱水晶瓶（上鼓下收流畅轮廓 + 金顶红颈环 + 金边正红主标 + 厚透明水晶底）
       return [
-        `<path d="M25.5 17.5 H38.5 C44.5 19.5 48 24.5 47.5 31 C47 36 44.8 39 43.8 42.5 L43 52.5 C42.8 54.8 41 56.5 38.2 56.5 H25.8 C23 56.5 21.2 54.8 21 52.5 L20.2 42.5 C19.2 39 17 36 16.5 31 C16 24.5 19.5 19.5 25.5 17.5 Z" fill="#f7fafc" stroke="#1a1d1b" stroke-width="2.2" stroke-linejoin="round"/>`,
-        `<path d="M32 17.5 H38.5 C44.5 19.5 48 24.5 47.5 31 C47 36 44.8 39 43.8 42.5 L43 52.5 C42.8 54.8 41 56.5 38.2 56.5 H32 Z" fill="#dce5ee"/>`,
-        `<path d="M27.5 18 C24.5 21.5 23 26 23.5 31.5 L25.2 42.5 L26 55.5 M36.5 18 C39.5 21.5 41 26 40.5 31.5 L38.8 42.5 L38 55.5" stroke="#1a1d1b" stroke-width="1.3" fill="none"/>`,
-        `<path d="M17.5 31 H46.5 M20.5 42.5 H43.5" stroke="#1a1d1b" stroke-width="1.1" opacity="0.38"/>`,
-        `<path d="M41.5 25 H45.5 M42 29 H46 M39.5 46 H42.5 M39.5 49.5 H42.5" stroke="#7d8ea0" stroke-width="1.1" stroke-linecap="round"/>`,
-        `<path d="M20 26.5 C19.5 29.5 19.8 33 21 36" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
-        `<path d="M23.5 26.5 H40.5 L39.2 40.5 L32 45 L24.8 40.5 Z" fill="#d4141e" stroke="#1a1d1b" stroke-width="1.9" stroke-linejoin="round"/>`,
-        `<path d="M26 28.8 H38 L37 39 L32 42.2 L27 39 Z" fill="none" stroke="#f0be38" stroke-width="1.4" stroke-linejoin="round"/>`,
-        `<circle cx="32" cy="34.5" r="3.4" fill="#f0be38" stroke="#1a1d1b" stroke-width="1.2"/>`,
-        `<circle cx="32" cy="34.5" r="1.3" fill="#d4141e"/>`,
-        `<path d="M21.2 51.5 H42.8 L42.4 54 C42.2 55.2 40.8 56 38.5 56 H25.5 C23.2 56 21.8 55.2 21.6 54 Z" fill="#d4141e" stroke="#1a1d1b" stroke-width="1.4"/>`,
-        `<path d="M24 53.6 H40" stroke="#f0be38" stroke-width="1.2" stroke-linecap="round"/>`,
-        `<path d="M25.5 15.5 V10.5 C25.5 7.8 28.2 6.5 32 6.5 C35.8 6.5 38.5 7.8 38.5 10.5 V15.5 Z" fill="#f0be38" stroke="#1a1d1b" stroke-width="2.1" stroke-linejoin="round"/>`,
-        `<path d="M29 8 V14.5 M32 7.5 V14.5 M35 8 V14.5" stroke="#b38214" stroke-width="1.1"/>`,
-        `<rect x="24.5" y="15" width="15" height="3.4" rx="1.1" fill="#d4141e" stroke="#1a1d1b" stroke-width="1.5"/>`,
+        `<path d="M26 18 H38 C45.5 20 50.5 25.5 49.5 32.5 C48.8 37.5 44.5 41.5 42.5 46 L42 52.5 C41.8 55 39.8 56.8 37 56.8 H27 C24.2 56.8 22.2 55 22 52.5 L21.5 46 C19.5 41.5 15.2 37.5 14.5 32.5 C13.5 25.5 18.5 20 26 18 Z" fill="#f8fafc" stroke="#1a1d1b" stroke-width="2.2" stroke-linejoin="round"/>`,
+        `<path d="M32 18 H38 C45.5 20 50.5 25.5 49.5 32.5 C48.8 37.5 44.5 41.5 42.5 46 L42 52.5 C41.8 55 39.8 56.8 37 56.8 H32 Z" fill="#dbe6f0"/>`,
+        `<path d="M26.5 18.5 C22 22.5 20.5 27.5 21.5 33.5 C22.5 38.5 24.5 42.5 25.5 46.5 L26 55.5 M37.5 18.5 C42 22.5 43.5 27.5 42.5 33.5 C41.5 38.5 39.5 42.5 38.5 46.5 L38 55.5" stroke="#64748b" stroke-width="1.2" fill="none" opacity="0.72"/>`,
+        `<path d="M18.5 27.5 C17.5 31 18.2 34.8 20.2 38" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" fill="none"/>`,
+        `<path d="M22.2 50.5 H41.8 L41.5 53 C41.2 54.8 39.6 56 37 56 H27 C24.4 56 22.8 54.8 22.5 53 Z" fill="#cbd5e1" stroke="#1a1d1b" stroke-width="1.3"/>`,
+        `<line x1="25" y1="53" x2="39" y2="53" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>`,
+        `<path d="M22.5 26.5 H41.5 L39.8 40.2 Q32 43.2 24.2 40.2 Z" fill="#d4141e" stroke="#1a1d1b" stroke-width="1.8" stroke-linejoin="round"/>`,
+        `<path d="M24.8 28.5 H39.2 L38 38.5 Q32 41 26 38.5 Z" fill="none" stroke="#f5c43d" stroke-width="1.4" stroke-linejoin="round"/>`,
+        `<circle cx="32" cy="34" r="3.6" fill="#f5c43d" stroke="#1a1d1b" stroke-width="1.1"/>`,
+        `<circle cx="32" cy="34" r="1.4" fill="#d4141e"/>`,
+        `<path d="M26 15.5 V10.5 C26 7.8 28.4 6.5 32 6.5 C35.6 6.5 38 7.8 38 10.5 V15.5 Z" fill="#f5c43d" stroke="#1a1d1b" stroke-width="2.1" stroke-linejoin="round"/>`,
+        `<path d="M29.2 8 V14.5 M32 7.5 V14.5 M34.8 8 V14.5" stroke="#b38214" stroke-width="1.1"/>`,
+        `<rect x="24.8" y="15" width="14.4" height="3.6" rx="1.2" fill="#d4141e" stroke="#1a1d1b" stroke-width="1.5"/>`,
+        `<line x1="26.5" y1="16.8" x2="37.5" y2="16.8" stroke="#f5c43d" stroke-width="1" stroke-linecap="round"/>`,
       ].join('');
 
     case 'yili':
@@ -124,32 +121,31 @@ function getCompanyWoodcutBody(companyId?: CompanyId): string | null {
       ].join('');
 
     case 'cmb':
-      // 招商银行：招行红底圆章 (#c8102e) + 12 瓣金葵花 (#fcd34d / #f59e0b) + 纯白内环与红金花盘
+      // 招商银行：纯粹金葵花（无外圆底、无绿叶，12 瓣金黄花瓣 + 招行红/白/金花盘，严密适配 56×56 裁切框）
       return [
-        `<circle cx="32" cy="32" r="24" fill="#c8102e" stroke="#1a1d1b" stroke-width="2.2"/>`,
-        `<circle cx="32" cy="32" r="20.6" fill="none" stroke="#f5be1f" stroke-width="1" opacity="0.6"/>`,
         // 外层 6 瓣暖金花瓣
-        `<g fill="#f59e0b" stroke="#8f0b20" stroke-width="1.1">`,
-        `<ellipse cx="32" cy="17.5" rx="3.4" ry="7.4" transform="rotate(30 32 32)"/>`,
-        `<ellipse cx="32" cy="17.5" rx="3.4" ry="7.4" transform="rotate(90 32 32)"/>`,
-        `<ellipse cx="32" cy="17.5" rx="3.4" ry="7.4" transform="rotate(150 32 32)"/>`,
-        `<ellipse cx="32" cy="17.5" rx="3.4" ry="7.4" transform="rotate(210 32 32)"/>`,
-        `<ellipse cx="32" cy="17.5" rx="3.4" ry="7.4" transform="rotate(270 32 32)"/>`,
-        `<ellipse cx="32" cy="17.5" rx="3.4" ry="7.4" transform="rotate(330 32 32)"/>`,
+        `<g fill="#f59e0b" stroke="#1a1d1b" stroke-width="1.7" stroke-linejoin="round">`,
+        `<ellipse cx="32" cy="16.2" rx="4.4" ry="8.4" transform="rotate(30 32 32)"/>`,
+        `<ellipse cx="32" cy="16.2" rx="4.4" ry="8.4" transform="rotate(90 32 32)"/>`,
+        `<ellipse cx="32" cy="16.2" rx="4.4" ry="8.4" transform="rotate(150 32 32)"/>`,
+        `<ellipse cx="32" cy="16.2" rx="4.4" ry="8.4" transform="rotate(210 32 32)"/>`,
+        `<ellipse cx="32" cy="16.2" rx="4.4" ry="8.4" transform="rotate(270 32 32)"/>`,
+        `<ellipse cx="32" cy="16.2" rx="4.4" ry="8.4" transform="rotate(330 32 32)"/>`,
         `</g>`,
         // 前层 6 瓣亮金花瓣
-        `<g fill="#fde047" stroke="#991b1b" stroke-width="1.1">`,
-        `<ellipse cx="32" cy="16.8" rx="3.6" ry="7.8"/>`,
-        `<ellipse cx="32" cy="16.8" rx="3.6" ry="7.8" transform="rotate(60 32 32)"/>`,
-        `<ellipse cx="32" cy="16.8" rx="3.6" ry="7.8" transform="rotate(120 32 32)"/>`,
-        `<ellipse cx="32" cy="16.8" rx="3.6" ry="7.8" transform="rotate(180 32 32)"/>`,
-        `<ellipse cx="32" cy="16.8" rx="3.6" ry="7.8" transform="rotate(240 32 32)"/>`,
-        `<ellipse cx="32" cy="16.8" rx="3.6" ry="7.8" transform="rotate(300 32 32)"/>`,
+        `<g fill="#fcd34d" stroke="#1a1d1b" stroke-width="1.7" stroke-linejoin="round">`,
+        `<ellipse cx="32" cy="15.6" rx="4.6" ry="8.8"/>`,
+        `<ellipse cx="32" cy="15.6" rx="4.6" ry="8.8" transform="rotate(60 32 32)"/>`,
+        `<ellipse cx="32" cy="15.6" rx="4.6" ry="8.8" transform="rotate(120 32 32)"/>`,
+        `<ellipse cx="32" cy="15.6" rx="4.6" ry="8.8" transform="rotate(180 32 32)"/>`,
+        `<ellipse cx="32" cy="15.6" rx="4.6" ry="8.8" transform="rotate(240 32 32)"/>`,
+        `<ellipse cx="32" cy="15.6" rx="4.6" ry="8.8" transform="rotate(300 32 32)"/>`,
         `</g>`,
-        // 中心：纯白高光环 + 招行红心 + 金点
-        `<circle cx="32" cy="32" r="9.4" fill="#c8102e" stroke="#ffffff" stroke-width="2.1"/>`,
-        `<circle cx="32" cy="32" r="4.6" fill="#fbbf24"/>`,
-        `<circle cx="32" cy="32" r="2.2" fill="#c8102e"/>`,
+        // 中心：招行红花盘 (#c8102e) + 纯白内环 + 金心
+        `<circle cx="32" cy="32" r="10.8" fill="#c8102e" stroke="#1a1d1b" stroke-width="2"/>`,
+        `<circle cx="32" cy="32" r="7.6" fill="none" stroke="#ffffff" stroke-width="1.9"/>`,
+        `<circle cx="32" cy="32" r="3.9" fill="#fbbf24"/>`,
+        `<circle cx="32" cy="32" r="1.7" fill="#c8102e"/>`,
       ].join('');
 
     case 'abc':
@@ -184,15 +180,25 @@ function getCompanyWoodcutBody(companyId?: CompanyId): string | null {
       ].join('');
 
     case 'midea':
-      // 美的集团：官方美的蓝 (#0092d8) 正圆章 + 标志性双拱灵动白色「M」波浪丝带
+      // 美的集团：经典空调室外机（乳白机壳 + 左侧美的蓝风扇 + 右侧超大醒目美的蓝 #0092d8 标牌）
       return [
-        `<circle cx="32" cy="32" r="24" fill="#0092d8" stroke="#1a1d1b" stroke-width="2.2"/>`,
-        `<path d="M13 24 A21 21 0 0 1 51 24" fill="none" stroke="#5cc8ff" stroke-width="1.4" stroke-linecap="round" opacity="0.7"/>`,
-        `<path d="M14 42 A21 21 0 0 0 50 42" fill="none" stroke="#00669c" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>`,
-        `<path d="M15.5 40.5 C16.5 29.5 20.5 21.5 26 21.5 C30 21.5 31.8 25.5 31.5 31.5 C33.5 24.8 37.5 21.5 42 21.5 C46.8 21.5 49.5 26.2 48.2 34.5 C47.4 39.2 44.8 41.8 41.5 41.8 C38.5 41.8 36.8 39.6 37.2 36.8" fill="none" stroke="#1a1d1b" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>`,
-        `<path d="M15.5 40.5 C16.5 29.5 20.5 21.5 26 21.5 C30 21.5 31.8 25.5 31.5 31.5 C33.5 24.8 37.5 21.5 42 21.5 C46.8 21.5 49.5 26.2 48.2 34.5 C47.4 39.2 44.8 41.8 41.5 41.8 C38.5 41.8 36.8 39.6 37.2 36.8" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>`,
-        `<path d="M31.5 31.5 L29.2 40.5" stroke="#1a1d1b" stroke-width="6.4" stroke-linecap="round"/>`,
-        `<path d="M31.5 31.5 L29.2 40.5" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>`,
+        // 底部一对减震支脚
+        `<rect x="13" y="49" width="8" height="4.5" rx="1.4" fill="#334155" stroke="#1a1d1b" stroke-width="1.8"/>`,
+        `<rect x="43" y="49" width="8" height="4.5" rx="1.4" fill="#334155" stroke="#1a1d1b" stroke-width="1.8"/>`,
+        // 空调外机方正机壳
+        `<rect x="7" y="14" width="50" height="36" rx="5.5" fill="#f8fafc" stroke="#1a1d1b" stroke-width="2.2"/>`,
+        `<path d="M12.5 14 H51.5 C54.5 14 57 16.5 57 19.5 V20 H7 V19.5 C7 16.5 9.5 14 12.5 14 Z" fill="#e2e8f0" stroke="#1a1d1b" stroke-width="1.5"/>`,
+        // 左侧圆风扇网罩
+        `<circle cx="22.5" cy="35" r="11.5" fill="#1e293b" stroke="#1a1d1b" stroke-width="2"/>`,
+        `<path d="M22.5 35 C20.2 28.5 22 24.5 26 25.8 C28.8 26.8 27 31.8 22.5 35 Z" fill="#0092d8"/>`,
+        `<path d="M22.5 35 C29 33.2 32.5 36.5 30.2 40 C28.4 42.5 24.5 39.5 22.5 35 Z" fill="#38bdf8"/>`,
+        `<path d="M22.5 35 C17.8 39.2 13.4 38.2 13.8 34 C14.2 31 18.6 31.8 22.5 35 Z" fill="#0092d8"/>`,
+        `<circle cx="22.5" cy="35" r="7.5" fill="none" stroke="#94a3b8" stroke-width="1" opacity="0.65"/>`,
+        `<circle cx="22.5" cy="35" r="2.8" fill="#ffffff" stroke="#1a1d1b" stroke-width="1.3"/>`,
+        // 右侧超大醒目美的蓝标牌 (#0092d8) + 运行绿灯
+        `<rect x="37.5" y="22.5" width="17" height="14" rx="2.8" fill="#0092d8" stroke="#1a1d1b" stroke-width="1.6"/>`,
+        `<path d="M40.5 31.5 C41.5 27.2 43.2 26.2 44.8 29 C46.4 26.2 48.2 26.2 49.5 29 C50.5 31 51.5 31.5 52.2 30.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+        `<circle cx="52.2" cy="43" r="1.8" fill="#22c55e" stroke="#1a1d1b" stroke-width="1"/>`,
       ].join('');
 
     case 'gree':
@@ -251,19 +257,21 @@ function getCompanyWoodcutBody(companyId?: CompanyId): string | null {
       ].join('');
 
     case 'cypc':
-      // 长江电力：三峡水电站大坝 + 亮金水电闪电 (#fbbf24) + 三峡深蓝江水 (#0068b7)，内浪严密裁切进圆内
+      // 长江电力：高辨识度斜视角三峡大坝（高水位蓄水库 + 粗线条混凝土斜坡大坝 + 宽幅雪白泄洪瀑布 + 奔涌长江浪）
       return [
-        `<defs><clipPath id="cypc-c"><circle cx="32" cy="32" r="23"/></clipPath></defs>`,
-        `<circle cx="32" cy="32" r="24" fill="#0068b7"/>`,
-        `<g clip-path="url(#cypc-c)">`,
-        `<rect x="8" y="40" width="48" height="18" fill="#0284c7"/>`,
-        `<path d="M10 41 Q17.5 37 25 41 Q32 45 39 41 Q46.5 37 54 41" fill="none" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round"/>`,
-        `<path d="M14 47.5 Q23 44.5 32 47.5 Q41 50.5 50 47.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.88"/>`,
-        `</g>`,
-        `<circle cx="32" cy="32" r="24" fill="none" stroke="#1a1d1b" stroke-width="2.2"/>`,
-        // 居中凌空金色水电闪电 (#fbbf24)
-        `<path d="M35.5 11 L19.5 32.5 H30.5 L27.5 46 L44.5 25.5 H33.5 Z" fill="#fbbf24" stroke="#1a1d1b" stroke-width="2.1" stroke-linejoin="round"/>`,
-        `<path d="M34 16 L24.5 29.5" stroke="#fef08a" stroke-width="1.6" stroke-linecap="round"/>`,
+        // 1. 左侧高位蓄水江面（清亮江蓝）
+        `<path d="M8 20 H30 V42 H8 Z" fill="#38bdf8" stroke="#1a1d1b" stroke-width="2" stroke-linejoin="round"/>`,
+        `<path d="M11 26 H25" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>`,
+        // 2. 标志性斜坡混凝土大坝墙体（从左上向右下稳固倾斜）
+        `<path d="M22 14 H36 L48 46 H22 Z" fill="#f1f5f9" stroke="#1a1d1b" stroke-width="2.3" stroke-linejoin="round"/>`,
+        `<path d="M22 14 H36 V19.5 H22 Z" fill="#cbd5e1" stroke="#1a1d1b" stroke-width="1.8"/>`,
+        `<line x1="27" y1="20" x2="32" y2="45" stroke="#94a3b8" stroke-width="1.6"/>`,
+        // 3. 宽幅醒目的泄洪大瀑布（从坝顶闸口奔涌倾泻而下）
+        `<path d="M31 20 H37 C43 24 47 33 49 45 H38 C37 35 34 26 31 20 Z" fill="#ffffff" stroke="#0284c7" stroke-width="2" stroke-linejoin="round"/>`,
+        `<path d="M35 23 C39 28 42 35 43.5 43" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round"/>`,
+        // 4. 底部奔腾长江江面与翻卷白浪
+        `<path d="M7 44 Q16 39 25 44 Q34 49 43 44 Q51 40 57 44 V53 C57 55 55 56.5 52.5 56.5 H11.5 C9 56.5 7 55 7 53 Z" fill="#0068b7" stroke="#1a1d1b" stroke-width="2.2" stroke-linejoin="round"/>`,
+        `<path d="M11 49 Q20 45.5 29 49 Q38 52.5 47 49 Q52 47 55 48.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>`,
       ].join('');
 
     case 'shenhua':
@@ -482,7 +490,7 @@ export const PixelCowIcon: React.FC<PixelCowIconProps> = ({
 }) => {
   const body = getCompanyWoodcutBody(companyId) ?? getSectorWoodcutBody(sector);
   const src = svgToDataUri(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">${body}</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="4 4 56 56">${body}</svg>`
   );
 
   return (

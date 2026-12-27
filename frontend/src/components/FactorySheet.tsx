@@ -738,7 +738,7 @@ export const FactorySheet: React.FC = () => {
         <View className='sheet-header'>
           <View className='sheet-cow-head'>
             <View className='sheet-cow-badge'>
-              <PixelCowIcon companyId={c.id} sector={sectorKey} size={26} />
+              <PixelCowIcon companyId={c.id} sector={sectorKey} size={34} />
             </View>
             <View>
               <View className='sheet-title'>{c.name}</View>

@@ -59,7 +59,7 @@ export const HomeView: React.FC = () => {
                   >
                     <View className='cartridge-plate-left'>
                       <View className='cartridge-icon-well'>
-                        <PixelCowIcon companyId={c.id} sector={sectorKey} size={28} />
+                        <PixelCowIcon companyId={c.id} sector={sectorKey} size={32} />
                       </View>
                       <View className='cartridge-plate-info'>
                         <View className='cartridge-plate-title-row'>

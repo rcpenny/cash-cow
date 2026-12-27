@@ -3530,6 +3530,13 @@ body {
   color: var(--ink-secondary);
 }
 
+.cartridge-add-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--ink-tertiary);
+}
+
 .cartridge {
   display: flex;
   flex-direction: column;
@@ -3618,8 +3625,8 @@ body {
 }
 
 .cartridge-icon-well {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 8px;
   background: #e9e4d8;
   border: 1px solid rgba(26, 28, 30, 0.1);
