@@ -9,6 +9,7 @@ import {
   fmtExact,
 } from '@/domain/calculator';
 import { useGroupStore } from '@/store/GroupContext';
+import { OWNER_QUOTES } from '@/domain/quotes';
 import { MacTerminal } from '@/components/MacPrimitives';
 import { PixelCowIcon, resolvePixelCowSector } from '@/components/PixelCowIcon';
 
@@ -75,14 +76,6 @@ const CRT_PATTERN_CLASSES = [
   'pat-dots',
   'pat-stripe',
   'pat-tint',
-];
-
-const MR_MARKET_LINES = [
-  '门外市场先生又在吆喝报价，你的实业照常运转',
-  '任凭门外市场先生喊价，好生意照常创造现金流',
-  '市场先生情绪多变，你的实业分红稳稳在路上',
-  '股价天天起伏，好公司的现金流一年比一年厚',
-  '买股票就是买公司，把门外的喧嚣留给市场先生',
 ];
 
 function computeHoldingDays(earliestDate?: string): number {
@@ -177,7 +170,18 @@ export const HqView: React.FC = () => {
     ? Number(groupSummary.summary.monthlyDividendCny)
     : totalDiv2026 / 12;
   const [activeTip, setActiveTip] = useState<string | null>(null);
-  const [quoteIdx] = useState<number>(() => Math.floor(Math.random() * MR_MARKET_LINES.length));
+  const [quoteIdx, setQuoteIdx] = useState<number>(() =>
+    Math.floor(Math.random() * OWNER_QUOTES.length)
+  );
+  const currentQuote = OWNER_QUOTES[quoteIdx] || OWNER_QUOTES[0];
+  const nextRandomQuote = () => {
+    if (OWNER_QUOTES.length <= 1) return;
+    setQuoteIdx((curr) => {
+      let next = Math.floor(Math.random() * OWNER_QUOTES.length);
+      if (next === curr) next = (curr + 1) % OWNER_QUOTES.length;
+      return next;
+    });
+  };
 
   const metricValues: Record<string, { text: string; tone?: string }> = groupSummary
     ? {
@@ -360,13 +364,16 @@ export const HqView: React.FC = () => {
               </View>
             )}
 
-            <View className='hq-crt-market-strip'>
+            <View className='hq-crt-market-strip' onClick={nextRandomQuote}>
               <View className='hq-crt-market-quote'>
-                「{MR_MARKET_LINES[quoteIdx]}」
+                「{currentQuote.text}」
                 <View className='mac-cursor' />
               </View>
               <View className='hq-crt-market-meta'>
-                <Text>MR. MARKET // NOTE 0{quoteIdx + 1}</Text>
+                <Text>
+                  {currentQuote.author} // NOTE {String(quoteIdx + 1).padStart(2, '0')}
+                </Text>
+                <Text>换一条 ↻</Text>
               </View>
             </View>
           </MacTerminal>
