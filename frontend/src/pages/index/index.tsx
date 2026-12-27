@@ -46,15 +46,22 @@ export default function IndexPage() {
   const { activeTab, setActiveTab } = useGroupStore();
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  const statusBarHeight = useMemo(() => {
-    if (!IS_WEAPP) return 0;
+  const weappNavStyle = useMemo<React.CSSProperties | undefined>(() => {
+    if (!IS_WEAPP) return undefined;
     try {
+      const menuRect = Taro.getMenuButtonBoundingClientRect?.();
+      if (menuRect && menuRect.top > 0 && menuRect.height > 0) {
+        return {
+          paddingTop: `${menuRect.top}PX`,
+          height: `${menuRect.top + menuRect.height + 8}PX`,
+          alignItems: 'center',
+        };
+      }
       const winInfo = (Taro as any).getWindowInfo?.();
-      if (winInfo?.statusBarHeight) return Number(winInfo.statusBarHeight);
-      const sysInfo = Taro.getSystemInfoSync?.();
-      return Number(sysInfo?.statusBarHeight) || 24;
+      const sb = Number(winInfo?.statusBarHeight) || 44;
+      return { paddingTop: `${sb + 6}PX` };
     } catch {
-      return 24;
+      return { paddingTop: '48PX' };
     }
   }, []);
 
@@ -80,10 +87,10 @@ export default function IndexPage() {
 
       <View className='device-stage'>
         <View className='phone-frame'>
-          {/* 顶部微信小程序风格导航栏（真机自动避让状态栏并隐藏模拟胶囊） */}
+          {/* 顶部微信小程序风格导航栏（真机自动与微信原生胶囊垂直居中对齐） */}
           <View
             className='wx-navbar'
-            style={IS_WEAPP ? { paddingTop: `${statusBarHeight + 6}px` } : undefined}
+            style={weappNavStyle}
           >
             <View className='wx-title-group'>
               <Image className='wx-wordmark' src={wordmarkPng} mode='heightFix' />
