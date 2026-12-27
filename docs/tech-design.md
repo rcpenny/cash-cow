@@ -34,7 +34,7 @@ flowchart LR
   - `domain/`：`calculator.ts`、`catalog.ts`、`quotes.ts`（50 条巴芒语录）、`types.ts`
   - `platform/`：`request.ts`（`callContainer` + 本地 HTTP 适配）、`svgDataUri.ts`（无依赖 Base64 SVG 编码）、`haptic.ts`
   - `store/`：`GroupContext.tsx`
-  - `components/`：`MacPrimitives.tsx`、`PixelCowIcon.tsx`（30 家品牌色珐琅徽标）、`PunchCardBanner.tsx`、`CabinetGrid.tsx`、`FactorySheet.tsx`、`UnboxModal.tsx`
+  - `components/`：`MacPrimitives.tsx`、`PixelCowIcon.tsx`（品牌色珐琅徽标）、`PunchCardBanner.tsx`、`CabinetGrid.tsx`、`FactorySheet.tsx`、`UnboxModal.tsx`
   - `views/`：`HomeView.tsx`（藏品）、`TimelineView.tsx`（电报）、`HqView.tsx`（总部）
 - **后端** `backend/`：
   - `cmd/server`（HTTP 服务 + 定时任务 HTTP 触发器）、`cmd/cron`（CLI 定时任务）
@@ -46,7 +46,7 @@ flowchart LR
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/v1/health` | 健康检查 |
-| GET | `/api/v1/companies` | 严选 30 家名录 + 汇率（支持 `?q=` / `?sector=` / `?limit=` 与 `total`） |
+| GET | `/api/v1/companies` | 严选 21 家核心 A 股名录 + 汇率（支持 `?q=` / `?sector=` / `?limit=` 与 `total`） |
 | GET | `/api/v1/bootstrap` | 用户状态（打孔容量、持仓、顺序、打孔记录） |
 | GET | `/api/v1/holdings/summary` | 单公司原币穿透 + 集团 CNY 汇总（仅聚合 `shares > 0`） |
 | POST | `/api/v1/punches` | 为新公司打孔（永久席位，不绑定股数，上限 20 家） |
@@ -91,5 +91,5 @@ DDL 见 `backend/sql/`（`001`–`008` 由 `MySQLStore` 启动自动迁移，记
 ## 七、小程序注意事项
 
 - 只用 `@tarojs/components`；微信专属能力收口在 `platform/`。
-- 小程序 WXML 不支持内联 `<svg>`：所有矢量图标（30 家品牌色徽标、底栏 3 Tab 图标）已统一走 `svgToDataUri` + `<Image mode="scaleToFill" />`，且内联尺寸用大写 `PX` 避免 Taro H5 0.5× 缩放。
+- 小程序 WXML 不支持内联 `<svg>`：所有矢量图标（品牌色徽标、底栏 3 Tab 图标）已统一走 `svgToDataUri` + `<Image mode="scaleToFill" />`，且内联尺寸用大写 `PX` 避免 Taro H5 0.5× 缩放。
 - WXSS 根变量必须同时声明 `:root, page`；禁止裸伪类子选择器（如 `> :last-child`）；环境变量须在 `frontend/config/index.ts` 的 `defineConstants` 中显式注入。

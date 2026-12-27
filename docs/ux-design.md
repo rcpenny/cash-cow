@@ -1,6 +1,6 @@
 # OAKTREE CLUB · 视觉与交互设计规范
 
-> **Dieter Rams / Jony Ive × 1984 Apple Macintosh Snow White × 橡树俱乐部（OAKTREE CLUB）**——彻底去黑框与电商卡片套娃，用材质明度差、微倒角与留白建立秩序；把复古 CRT 终端留给真正的数据汇总与电报主角，用 1984 黑白木刻橡树微标与 30 家公司真实品牌色珐琅徽标构建克制而有温度的个人控股工作站。
+> **Dieter Rams / Jony Ive × 1984 Apple Macintosh Snow White × 橡树俱乐部（OAKTREE CLUB）**——彻底去黑框与电商卡片套娃，用材质明度差、微倒角与留白建立秩序；把复古 CRT 终端留给真正的数据汇总与电报主角，用 1984 透明黑白木刻橡树微标与公司真实品牌色珐琅徽标构建克制而有温度的个人控股工作站。
 
 ---
 
