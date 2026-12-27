@@ -15,7 +15,7 @@ const IS_WEAPP = process.env.TARO_ENV === 'weapp';
 
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'home', label: '藏品' },
-  { key: 'treasury', label: '动态' },
+  { key: 'treasury', label: '电报' },
   { key: 'hq', label: '总部' },
 ];
 
