@@ -187,3 +187,58 @@ export function computeGroupSummary(list: ComputedCompany[]): GroupFinancialSumm
     payoutRatioPct,
   };
 }
+
+/**
+ * 按行业/公司业务语境生成克制、有差异化的企业主视角经营句式（避免全列表重复同一套词）
+ */
+export function formatOwnerOutputLine(c: ComputedCompany): string {
+  const qty = Math.round(c.physicalVal).toLocaleString();
+  const unit = c.physical.unitName;
+
+  if (c.physical.type === 'bank') {
+    const dep = Math.round((c.physical.depositsTotal || 0) * c.ratio).toLocaleString();
+    if (c.id === 'cmb') {
+      return `发放零售贷款 ¥${qty}万 · 吸收存款 ¥${dep}万`;
+    }
+    if (c.id === 'pingan') {
+      return `承保保单 ¥${qty}万 · 管理资产 ¥${dep}万`;
+    }
+    return `发放实体贷款 ¥${qty}万 · 吸收存款 ¥${dep}万`;
+  }
+
+  switch (c.id) {
+    case 'moutai':
+      return `酒厂替你售出 ${qty} ${unit}`;
+    case 'wuliangye':
+      return `名下售出 ${qty} ${unit}`;
+    case 'yili':
+      return `牧场替你卖出 ${qty} ${unit}`;
+    case 'midea':
+    case 'gree':
+    case 'haier':
+    case 'fuyao':
+      return `工厂替你交付 ${qty} ${unit}`;
+    case 'cypc':
+      return `电站替你送上 ${qty} ${unit}`;
+    case 'shenhua':
+      return `矿区替你采出 ${qty} ${unit}`;
+    case 'cnooc':
+    case 'petrochina':
+      return `油田替你产出 ${qty} ${unit}`;
+    case 'cmcc':
+    case 'ctcc':
+      return `名下服务 ${qty} ${unit}`;
+    case 'focus_media':
+      return `名下点亮 ${qty} ${unit}`;
+    case 'mindray':
+      return `替你交付 ${qty} ${unit}`;
+    case 'yunnan_baiyao':
+      return `名下售出 ${qty} ${unit}`;
+    case 'zijin':
+      return `矿山替你采出 ${qty} ${unit}`;
+    case 'wanhua':
+      return `工厂替你交付 ${qty} ${unit}`;
+    default:
+      return `名下售出 ${qty} ${unit}`;
+  }
+}

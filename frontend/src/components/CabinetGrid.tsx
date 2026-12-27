@@ -30,8 +30,12 @@ export const CabinetGrid: React.FC = () => {
   if (list.length === 0) {
     return (
       <View className='cartridge-bay'>
-        <View className='cartridge-empty'>
-          <Text>&gt; EMPTY RACK · 点击右上角「+ 打孔」插入第一枚股权卡匣</Text>
+        <View
+          className='cartridge-add is-full-row'
+          onClick={() => openSheet('__company_catalog__')}
+        >
+          <Text className='cartridge-add-plus'>+</Text>
+          <Text className='cartridge-add-label'>添加公司</Text>
         </View>
       </View>
     );
@@ -102,7 +106,7 @@ export const CabinetGrid: React.FC = () => {
               {/* 卡匣主体：1-bit 像素小奶牛公仔 + 公司名与代码 */}
               <View className='cartridge-mid'>
                 <View className='cartridge-icon-well'>
-                  <PixelCowIcon companyId={item.id} sector={sectorKey} size={24} />
+                  <PixelCowIcon companyId={item.id} sector={sectorKey} size={28} />
                 </View>
                 <View className='cartridge-title-col'>
                   <Text className='cartridge-name'>{item.name}</Text>
@@ -118,6 +122,15 @@ export const CabinetGrid: React.FC = () => {
             </View>
           );
         })}
+
+        {/* 末尾添加卡槽：奇数个占同行右侧空位，偶数个自动新起一行 */}
+        <View
+          className={`cartridge-add ${list.length % 2 === 0 ? 'is-full-row' : ''}`}
+          onClick={() => openSheet('__company_catalog__')}
+        >
+          <Text className='cartridge-add-plus'>+</Text>
+          <Text className='cartridge-add-label'>添加公司</Text>
+        </View>
       </View>
     </View>
   );

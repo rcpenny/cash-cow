@@ -26,7 +26,7 @@ export const FREE_PUNCH_SLOTS = 4;
 export const PACK_PUNCH_SIZE = 4;
 export const PACK_PRICE_CNY = 20;
 export const MIN_PUNCH_SHARES = 100;
-export const UNBOX_REGRET_MS = 10 * 1000;
+export const UNBOX_REGRET_MS = 5 * 1000;
 
 export interface PendingPunch {
   id: CompanyId;

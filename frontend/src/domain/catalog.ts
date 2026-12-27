@@ -449,7 +449,7 @@ export function getCompanyVisualProfile(id: CompanyId, hint?: DynamicBackendHint
       type: palette.physicalType,
     },
     pokeLines: [
-      (c) => `老板好！今年为你产出约 ${Math.round(c.physicalVal).toLocaleString()} ${shortUnit}，实业稳步运转中！`,
+      (c) => `老板好！今年名下售出 ${Math.round(c.physicalVal).toLocaleString()} ${shortUnit}，实业稳步运转中！`,
       (c) => `${name}报到～今年预计为你落袋现金 ¥${Math.round(c.dividend).toLocaleString()}！`,
       () => '把市场先生关在门外，专注名下好生意的现金流。',
     ],
