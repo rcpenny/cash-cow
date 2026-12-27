@@ -8,7 +8,7 @@
 
 | 层级 | 选型 | 说明 |
 | --- | --- | --- |
-| 前端 | Taro 4 + React 18 + TS | 一份代码输出 H5 与微信小程序（`dist/weapp` 608 KB） |
+| 前端 | Taro 4 + React 18 + TS | 一份代码输出 H5 与微信小程序（`dist/weapp` 轻量打包，远低于 2MB 限制） |
 | 后端 | Go 标准库 `net/http` + `go-sql-driver/mysql` + Docker | 静态编译 7.1 MB、冷启动快 |
 | 部署 | 微信云托管 | 免域名 ICP 备案，`callContainer` 自动注入 `X-WX-OPENID` |
 | 数据库 | MySQL 8.0（Serverless） | 金额一律 `DECIMAL`，`//go:embed` 启动自动迁移 |

@@ -138,7 +138,7 @@ func DefaultFXRates() []FXRate {
 	}
 }
 
-// DefaultCompanies 对应 seeds/dev_seed.sql 的 30 家严选 A 股现金牛（2026Q3 真实滚动 TTM 数据，全 CNY）
+// DefaultCompanies 对应 seeds/dev_seed.sql 的 21 家严选核心 A 股现金牛（2026Q3 真实滚动 TTM 数据，全 CNY）
 func DefaultCompanies() []Company {
 	list := []Company{
 		{

@@ -2,8 +2,6 @@ import type { CompanyId, CompanyProfile } from './types';
 
 export const SECONDS_PER_YEAR = 365 * 24 * 3600;
 
-export const DEFAULT_IDS: CompanyId[] = ['moutai', 'wuliangye', 'cmb', 'midea'];
-
 export const SCENE_META: Record<CompanyId, { location: string; toyName: string }> = {
   moutai: { location: '贵州 · 茅台镇 · 赤水河畔', toyName: '酱香小牛' },
   wuliangye: { location: '四川 · 宜宾 · 三江汇流处', toyName: '浓香小牛' },
@@ -11,7 +9,6 @@ export const SCENE_META: Record<CompanyId, { location: string; toyName: string }
   midea: { location: '广东 · 顺德 · 灯塔智造园', toyName: '清风小牛' },
   cypc: { location: '湖北 · 宜昌 · 三峡梯级电站', toyName: '水电小牛' },
   shenhua: { location: '内蒙古 · 鄂尔多斯 · 能源矿山', toyName: '矿山小牛' },
-  tencent: { location: '广东 · 深圳 · 滨海科技园', toyName: '云端小牛' },
   yili: { location: '内蒙古 · 呼伦贝尔 · 草原大牧场', toyName: '牧场小牛' },
 };
 
@@ -323,59 +320,6 @@ export const COMPANIES: Record<CompanyId, CompanyProfile> = {
     admission: '连续高分红（分红率 > 70%）· 煤电路港一体化护城河',
   },
 
-  tencent: {
-    id: 'tencent',
-    code: '00700.HK',
-    name: '腾讯控股',
-    alias: '数字生态与云总部',
-    sector: '数字科技',
-    color: '#1D4ED8',
-    accent: '#38BDF8',
-    defaultShares: 0,
-    demoAddShares: 500,
-    stepShares: 100,
-    totalShares: 9_220_000_000,
-    revenue: 660_000_000_000,
-    grossMargin: 0.528,
-    netProfit: 194_000_000_000,
-    freeCashFlow: 165_000_000_000,
-    totalDividend: 38_000_000_000,
-    employees: 105_000,
-    dividendNote: '除现金分红外，全年另实施约千亿级回购注销，用「分红 + 注销」持续增厚你的持股比例。',
-    dividendWarning: false,
-    payoutMonths: [{ date: '2026-06-05', month: '6月', label: '年度现金派息', ratio: 1.0 }],
-    buyback: {
-      date: '2026-11-28',
-      cancelPct: 3.1,
-      totalAmount: 95_000_000_000,
-      label: '千亿级股份回购注销',
-    },
-    events: [
-      {
-        id: 'tencent-ev-1',
-        date: '2026-11-15',
-        tag: '经营动态',
-        title: '视频号与 AI 广告效率提升 · 毛利率持续走高',
-        summary: '高质量收入结构叠加千亿级注销式回购，每股自由现金流稳步抬升。',
-      },
-    ],
-    physical: {
-      unitName: '位微信日常用户',
-      shortUnit: '位用户',
-      totalOutput: 1_380_000_000,
-      secondaryText: () => '另含云端算力集群与数字内容生态，并持续大额回购注销',
-      warehouseTitle: '深圳滨海云中心 · 数字连接节点',
-      warehouseDesc: '你的数字生态每天为亿万用户提供沟通、支付与云服务，并把自由现金流通过分红与回购还给你。',
-      type: 'tech-cloud',
-    },
-    pokeLines: [
-      (c) => `云端算力全开！每天替你连接 ${Math.round(c.physicalVal).toLocaleString()} 位活跃用户～`,
-      () => '千亿级回购注销进行中，躺着不动你的持股比例也在长大！',
-      (c) => `每赚 1 亿归你 ¥${c.per100M.toFixed(1)}，数字基建真省心～`,
-    ],
-    admission: '现金分红 + 千亿级回购注销 · 超级国民级数字基建',
-  },
-
   yili: {
     id: 'yili',
     code: '600887.SH',
@@ -423,8 +367,6 @@ export const COMPANIES: Record<CompanyId, CompanyProfile> = {
     admission: '连续多年高比例现金分红（分红率 > 70%）· 日常刚需消费现金流',
   },
 };
-
-export const ALL_CATALOG_IDS: CompanyId[] = Object.keys(COMPANIES) as CompanyId[];
 
 interface DynamicBackendHint {
   code?: string;
