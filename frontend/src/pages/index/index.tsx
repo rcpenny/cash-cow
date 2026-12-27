@@ -20,17 +20,46 @@ const TABS: Array<{ key: TabKey; label: string }> = [
 ];
 
 function getTabIconUri(tab: TabKey, active: boolean): string {
-  const stroke = active ? '#161a1c' : '#857f74';
+  const stroke = active ? '#161a1c' : '#7c776d';
+  const sw = active ? '1.65' : '1.45';
+
   let body = '';
   if (tab === 'home') {
-    body = `<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"/>`;
+    // 藏品：橡果种子（每一家收藏的好公司都是一颗种下的橡果）
+    const capFill = active ? '#e2bc6b' : 'none';
+    const nutFill = active ? '#a4472c' : 'none';
+    const leafFill = active ? '#286c43' : 'none';
+    body = `
+      <path d="M12 3.2 C12.4 4.2 12.2 5.2 12 6" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>
+      <path d="M12.4 5.2 C15.2 3.4 18.2 4.2 19 6.4 C16.8 7.6 14.2 7.2 12.4 5.2 Z" fill="${leafFill}" stroke="${stroke}" stroke-width="1.35" stroke-linejoin="round"/>
+      <path d="M6.2 9.8 C6.2 7.2 8.8 5.8 12 5.8 C15.2 5.8 17.8 7.2 17.8 9.8 C17.8 10.6 17.2 11 16.4 11 H7.6 C6.8 11 6.2 10.6 6.2 9.8 Z" fill="${capFill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M8.6 6.8 L11 10.6 M12 6.1 L14.4 10.6 M15.4 6.8 L13 10.6 M9.6 10.6 L12 6.8" stroke="${stroke}" stroke-width="0.9" opacity="${active ? '0.65' : '0.5'}" stroke-linecap="round"/>
+      <path d="M7.4 11 H16.6 V13.2 C16.6 16.9 14.5 19.6 12 20.8 C9.5 19.6 7.4 16.9 7.4 13.2 Z" fill="${nutFill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      ${active ? '<path d="M9.6 13.2 C9.6 15.2 10.4 16.8 11.4 17.8" stroke="#f6e7c8" stroke-width="1.25" stroke-linecap="round" opacity="0.75"/>' : ''}
+    `;
   } else if (tab === 'treasury') {
-    body = `<path d="M4 6h16M4 12h10M4 18h14"/><circle cx="18" cy="12" r="2.2" fill="${stroke}"/>`;
+    // 动态：橡叶电报（橡树生长的脉动与集团经营信号）
+    const leafFill = active ? '#286c43' : 'none';
+    body = `
+      <path d="M5.4 19.2 C5.4 12.2 9.8 6.4 17.6 4.8 C17.4 12.4 13.4 17.8 6.8 18.6 Z" fill="${leafFill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M5.4 19.2 C9.2 15.4 12.6 11.6 16.2 6.6" stroke="${active ? '#f6f3ec' : stroke}" stroke-width="1.35" stroke-linecap="round"/>
+      <path d="M9.8 14.4 L13.4 13.8 M11.8 11.6 L14.8 10.8 M10.2 13.2 L9.8 9.8" stroke="${active ? '#f6f3ec' : stroke}" stroke-width="1.15" stroke-linecap="round"/>
+      <path d="M18.6 13.2 A3.8 3.8 0 0 1 18.6 18.2" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+      <circle cx="16.4" cy="15.8" r="1.35" fill="${active ? '#d4382c' : stroke}"/>
+    `;
   } else {
-    body = `<path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-5h6v5M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/>`;
+    // 总部：参天橡树（橡树俱乐部 · 扎根深土、枝繁叶茂）
+    const crownFill = active ? '#1f5a38' : 'none';
+    const trunkFill = active ? '#8d4c2a' : 'none';
+    body = `
+      <path d="M7.2 14.4 C4.6 14.2 3.4 12.2 4.2 10.1 C3.4 8.2 4.9 6 7.1 5.9 C8 3.8 10.5 2.8 12.6 3.5 C14.5 2.8 16.8 3.9 17.4 5.9 C19.5 6.2 20.6 8.2 19.8 10.1 C20.6 12.2 19.3 14.2 16.8 14.4 Z" fill="${crownFill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M10.4 13.8 H13.6 L14.2 19.4 C15.2 19.9 16.2 20.2 17.2 20.4 H6.8 C7.8 20.2 8.8 19.9 9.8 19.4 Z" fill="${trunkFill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M12 13.8 V9.2 M12 11.4 L9.4 9.6 M12 10.8 L14.6 9.2" stroke="${active ? '#e6dec8' : stroke}" stroke-width="1.25" stroke-linecap="round"/>
+      <line x1="4.8" y1="20.6" x2="19.2" y2="20.6" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>
+    `;
   }
   return svgToDataUri(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">${body}</svg>`
   );
 }
 
