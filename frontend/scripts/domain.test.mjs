@@ -22,7 +22,6 @@ function loadDomainModules() {
     ['src/domain/types.ts', 'domain/types.js'],
     ['src/domain/catalog.ts', 'domain/catalog.js'],
     ['src/domain/calculator.ts', 'domain/calculator.js'],
-    ['src/domain/quotes.ts', 'domain/quotes.js'],
     ['src/platform/svgDataUri.ts', 'platform/svgDataUri.js'],
   ];
 
@@ -46,7 +45,6 @@ function loadDomainModules() {
     tmpDir,
     calculator: require(path.join(tmpDir, 'domain/calculator.js')),
     catalog: require(path.join(tmpDir, 'domain/catalog.js')),
-    quotes: require(path.join(tmpDir, 'domain/quotes.js')),
     svgDataUri: require(path.join(tmpDir, 'platform/svgDataUri.js')),
   };
 }
@@ -213,19 +211,6 @@ test('formatOwnerOutputLine produces non-empty contextual copy for all 21 backen
     const line = formatOwnerOutputLine(comp);
     assert.ok(line.length > 4, `formatOwnerOutputLine(${c.id}) returned empty string`);
     assert.ok(!line.includes('NaN') && !line.includes('undefined'), `Invalid line for ${c.id}: ${line}`);
-  }
-});
-
-test('OWNER_QUOTES has 50 complete, unique entries', () => {
-  const { OWNER_QUOTES } = mods.quotes;
-  assert.equal(OWNER_QUOTES.length, 50);
-  const seen = new Set();
-  for (const q of OWNER_QUOTES) {
-    assert.ok(q.author === '巴菲特' || q.author === '芒格', `Unexpected author: ${q.author}`);
-    assert.ok(q.source.trim().length > 0, 'Empty quote source');
-    assert.ok(q.text.trim().length > 0, 'Empty quote text');
-    assert.ok(!seen.has(q.text), `Duplicate quote text: ${q.text}`);
-    seen.add(q.text);
   }
 });
 

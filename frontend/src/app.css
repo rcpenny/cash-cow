@@ -526,72 +526,6 @@ body {
   color: var(--brand-red);
 }
 
-.unbox-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 45;
-  background: rgba(24, 24, 27, 0.56);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  animation: fadeIn 0.2s ease;
-}
-
-.unbox-stage {
-  width: 100%;
-  max-width: 332px;
-}
-
-.unbox-card {
-  position: relative;
-  overflow: hidden;
-  background: #fcfbf7;
-  border: 2.5px solid var(--ink);
-  border-radius: 28px;
-  padding: 26px 22px 22px;
-  text-align: center;
-  box-shadow: 0 6px 0 var(--brand-navy), 0 22px 44px rgba(0, 0, 0, 0.28);
-}
-
-.unbox-title {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.unbox-sub {
-  font-size: 12px;
-  color: var(--ink-tertiary);
-  margin-top: 4px;
-}
-
-.unbox-code-pill {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 1.4px solid var(--ink);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--brand-navy);
-}
-
-.unbox-summary {
-  margin: 12px 0 16px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: #ffffff;
-  border: 1px solid var(--hairline);
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--ink-secondary);
-}
-
 @media (max-width: 480px) {
   .preview-toolbar { display: none; }
   .device-stage { padding: 0; }
@@ -719,12 +653,4 @@ body {
 
 .group-fin-v.green {
   color: #15803d;
-}
-
-.unbox-regret-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
 }

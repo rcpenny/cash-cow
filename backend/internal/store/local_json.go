@@ -50,12 +50,7 @@ func normalizeUserState(openID string, st *model.UserState) {
 	if st.CreatedAt == "" {
 		st.CreatedAt = time.Now().Format(time.RFC3339)
 	}
-	if st.PunchCapacity < model.FreePunchSlots {
-		st.PunchCapacity = model.FreePunchSlots
-	}
-	if st.PunchCapacity > model.MaxPunchSlots {
-		st.PunchCapacity = model.MaxPunchSlots
-	}
+	st.PunchCapacity = model.MaxPunchSlots
 
 	for i := range st.PunchHistory {
 		st.PunchHistory[i].Active = st.Holdings[st.PunchHistory[i].CompanyID] > 0

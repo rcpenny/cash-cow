@@ -53,7 +53,6 @@ export interface ComputedCompany extends CompanyProfile {
 }
 
 export type TabKey = 'home' | 'treasury' | 'hq';
-export type HomeMode = 'map' | 'list';
 export type SheetTarget =
   | null
   | CompanyId
@@ -75,7 +74,6 @@ export interface PunchRecord {
 export interface PersistedGroupData {
   order?: CompanyId[];
   holdings: Partial<Record<CompanyId, number>>;
-  punchCapacity?: number;
   punchHistory?: PunchRecord[];
 }
 

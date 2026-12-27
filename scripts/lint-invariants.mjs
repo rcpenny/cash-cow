@@ -418,64 +418,7 @@ function checkCatalogConsistency() {
 }
 
 // ---------------------------------------------------------------------------
-// 5. OWNER_QUOTES completeness in frontend/src/domain/quotes.ts
-// ---------------------------------------------------------------------------
-function checkOwnerQuotes() {
-  const rule = 'owner-quotes-integrity';
-  const quotesPath = path.join(ROOT, 'frontend', 'src', 'domain', 'quotes.ts');
-  const raw = fs.readFileSync(quotesPath, 'utf8');
-
-  const arrStart = raw.indexOf('export const OWNER_QUOTES');
-  if (arrStart === -1) {
-    addError(quotesPath, 1, rule, 'Could not find OWNER_QUOTES export.');
-    return;
-  }
-
-  const body = raw.slice(arrStart);
-  const objRe = /\{([^{}]*)\}/g;
-  const seenTexts = new Set();
-  let count = 0;
-  let violations = 0;
-  let m;
-
-  while ((m = objRe.exec(body)) !== null) {
-    const block = m[1];
-    if (!block.includes('author:') && !block.includes('text:')) continue;
-    count++;
-    const line = lineNumberAt(raw, arrStart + m.index);
-
-    const author = block.match(/author:\s*['"]([^'"]*)['"]/)?.[1]?.trim() ?? '';
-    const source = block.match(/source:\s*['"]([^'"]*)['"]/)?.[1]?.trim() ?? '';
-    const text = block.match(/text:\s*['"]([^'"]*)['"]/)?.[1]?.trim() ?? '';
-
-    if (!author || !source || !text) {
-      violations++;
-      addError(
-        quotesPath,
-        line,
-        rule,
-        `Quote #${count} has empty field(s): author=${JSON.stringify(author)}, source=${JSON.stringify(source)}, text=${JSON.stringify(text)}.`
-      );
-    }
-    if (text && seenTexts.has(text)) {
-      violations++;
-      addError(quotesPath, line, rule, `Duplicate quote text detected at quote #${count}.`);
-    }
-    if (text) seenTexts.add(text);
-  }
-
-  if (count === 0) {
-    violations++;
-    addError(quotesPath, lineNumberAt(raw, arrStart), rule, 'OWNER_QUOTES contains 0 quotes.');
-  }
-
-  if (violations === 0) {
-    addPass(rule, `Verified ${count} OWNER_QUOTES entries: all have non-empty unique author/source/text.`);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 6. dist/weapp bundle size budget check (< 1024 KB if dist/weapp exists)
+// 5. dist/weapp bundle size budget check (< 1024 KB if dist/weapp exists)
 // ---------------------------------------------------------------------------
 function checkWeappBundleBudget() {
   const rule = 'weapp-bundle-budget';
@@ -553,7 +496,6 @@ checkNoInlineSvg();
 checkNoBareChildPseudoSelectors();
 checkNoCommaFormattedShares();
 checkCatalogConsistency();
-checkOwnerQuotes();
 checkWeappBundleBudget();
 checkProjectConfigAppId();
 
