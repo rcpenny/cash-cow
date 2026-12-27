@@ -1,11 +1,17 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"log"
 	"net/http"
+	"os"
+	"strings"
+	"time"
 
 	"cashcow-backend/internal/config"
 	"cashcow-backend/internal/handler"
+	"cashcow-backend/internal/jobs"
 	"cashcow-backend/internal/middleware"
 	"cashcow-backend/internal/store"
 )
@@ -13,13 +19,39 @@ import (
 func main() {
 	cfg := config.Load()
 
-	st, err := store.NewLocalJSONStore(cfg.DataDir)
-	if err != nil {
-		log.Fatalf("init local store failed: %v", err)
+	var (
+		st        store.Store
+		storeMode string
+		cleanup   func()
+	)
+	if cfg.MySQLDSN != "" {
+		ms, err := store.NewMySQLStore(cfg.MySQLDSN)
+		if err != nil {
+			log.Fatalf("init mysql store failed: %v", err)
+		}
+		st = ms
+		storeMode = "mysql"
+		cleanup = func() { _ = ms.Close() }
+	} else {
+		ls, err := store.NewLocalJSONStore(cfg.DataDir)
+		if err != nil {
+			log.Fatalf("init local store failed: %v", err)
+		}
+		st = ls
+		storeMode = "local-json (" + cfg.DataDir + ")"
+		cleanup = func() {}
 	}
+	defer cleanup()
 
 	api := handler.NewAPI(st)
 	api.SetAdminToken(cfg.AdminToken)
+
+	cronReg := jobs.NewRegistry(
+		jobs.NewSyncFXRatesJob(st),
+		jobs.NewSyncCompanyTTMJob(st),
+		jobs.NewScrapeCompanyEventsJob(st),
+	)
+
 	mux := http.NewServeMux()
 	// 健康检查
 	mux.HandleFunc("GET /api/v1/health", api.Health)
@@ -51,11 +83,50 @@ func main() {
 	mux.HandleFunc("GET /admin/feedbacks", api.AdminFeedbackPage)
 	// 获取当前用户持仓公司（shares > 0）的已发布经营动态（集团电报）
 	mux.HandleFunc("GET /api/v1/events", api.ListEvents)
+	// 云托管定时触发器入口（需 X-Admin-Token 鉴权，支持按任务名触发每日定时同步）
+	mux.HandleFunc("POST /api/v1/admin/cron/run", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if cfg.AdminToken == "" || r.Header.Get("X-Admin-Token") != cfg.AdminToken {
+			w.WriteHeader(http.StatusUnauthorized)
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": "unauthorized"})
+			return
+		}
+		var req struct {
+			Job string `json:"job"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		jobName := strings.TrimSpace(req.Job)
+		if jobName == "" {
+			jobName = strings.TrimSpace(r.URL.Query().Get("job"))
+		}
+		if jobName == "" {
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"error":     "missing job name",
+				"available": cronReg.Names(),
+			})
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+		defer cancel()
+		start := time.Now()
+		if err := cronReg.Run(ctx, jobName); err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"status":   "ok",
+			"job":      jobName,
+			"duration": time.Since(start).Round(time.Millisecond).String(),
+		})
+	})
 
 	root := middleware.CORS(middleware.Auth(cfg.AllowDevAuth, cfg.DevOpenID)(mux))
 
-	addr := "127.0.0.1:" + cfg.Port
-	log.Printf("🐄 CASH COW Go backend listening on http://%s (dataDir=%s)", addr, cfg.DataDir)
+	bindHost := os.Getenv("BIND_HOST")
+	addr := bindHost + ":" + cfg.Port
+	log.Printf("🐄 CASH COW Go backend listening on http://%s (store=%s, allowDevAuth=%v)", addr, storeMode, cfg.AllowDevAuth)
 	if err := http.ListenAndServe(addr, root); err != nil {
 		log.Fatalf("server error: %v", err)
 	}
