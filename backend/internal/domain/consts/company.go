@@ -32,11 +32,6 @@ func (s Sector) Name() string {
 	return SectorName[s]
 }
 
-func (s Sector) Valid() bool {
-	_, ok := SectorName[s]
-	return ok
-}
-
 // SubSector 对应 companies.sub_sector（细分行业编码）。
 // 编码一经分配不得修改或复用；废弃时仅在代码中标注，不删除编号。
 type SubSector uint16
@@ -97,9 +92,4 @@ var SubSectorName = map[SubSector]string{
 
 func (s SubSector) Name() string {
 	return SubSectorName[s]
-}
-
-func (s SubSector) Valid() bool {
-	_, ok := SubSectorName[s]
-	return ok
 }

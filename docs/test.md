@@ -1,113 +1,69 @@
 # OAKTREE CLUB · 测试、验收与质量门禁规范
 
-> 本项目测试与自动化验收的唯一出处。借鉴 Lauren Tan (`@poteto`) 的 `pstack` 工程理念：**AI 时代的瓶颈不在写代码速度，而在验证与防回归**——每踩过一次坑，不靠口头记忆，直接固化进 Linter 或非同义反复（non-tautological）的自动化测试里。
+> 测试与自动化验收唯一出处。核心原则：**每踩过一次坑，直接固化进静态 Linter 或非同义反复的自动化测试里。**
 
 ---
 
 ## 一、一键全栈门禁（PR 合并前必跑）
 
-任何代码、样式、名录或文案改动，提交 PR 前统一执行：
-
 ```bash
 bash scripts/verify.sh
 ```
 
-门禁按顺序执行 **6 个阶段**，任一阶段失败立即中止并返回非零退出码：
+按顺序执行 **6 个阶段**，任一失败立即中止：
 
 | 阶段 | 命令 | 验证内容 |
 | :---: | --- | --- |
-| **1/6** | `cd backend && go vet ./...` | Go 静态分析、格式串与常见逻辑缺陷检查 |
+| **1/6** | `cd backend && go vet ./...` | Go 静态分析与逻辑缺陷检查 |
 | **2/6** | `cd backend && go test -count=1 ./...` | 全量 Go 单元测试 + 全链路 E2E 契约测试（无缓存） |
 | **3/6** | `cd frontend && npm run typecheck` | TypeScript 严格类型检查（`tsc --noEmit`） |
-| **4/6** | `cd frontend && npm run test` | 前端领域逻辑单测（`frontend/scripts/domain.test.mjs`） |
-| **5/6** | `cd frontend && npm run build:weapp` | 微信小程序生产构建（验证 Vite/Taro 编译与产物完整） |
-| **6/6** | `node scripts/lint-invariants.mjs` | 6 条项目结构化不变量静态 Linter（精确到 `file:line`） |
-
-前端也可单独执行快捷命令：
-
-```bash
-cd frontend
-npm run test    # 运行前端领域单测
-npm run lint    # 运行结构化不变量 Linter
-npm run verify  # 调用全栈 bash ../scripts/verify.sh
-```
+| **4/6** | `cd frontend && npm run test` | 前端领域单测（`frontend/scripts/domain.test.mjs`） |
+| **5/6** | `cd frontend && npm run build:weapp` | 微信小程序生产构建 |
+| **6/6** | `node scripts/lint-invariants.mjs` | 6 条结构化静态不变量 Linter（精确到 `file:line`） |
 
 ---
 
 ## 二、6 条结构化静态不变量（`scripts/lint-invariants.mjs`）
 
-这些规则全部来自项目真实踩过的坑，已固化为自动门禁：
-
-1. **`no-inline-svg`**：禁止 `frontend/src/` JSX 与编译产物 `dist/weapp/**/*.wxml` 出现内联 `<svg>`（微信小程序 WXML 不支持内联 SVG，必须统一走 `svgToDataUri` + `<Image>`）。
-2. **`no-bare-child-pseudo`**：禁止 CSS / WXSS 中出现裸 `> :last-child` 等伪类子选择器（微信 `wcsc` 编译报错）。
-3. **`no-comma-formatted-shares`**：禁止前后端对股数使用千分位逗号（如 `shares.toLocaleString()` 或 `formatUintWithCommas(shares)`），全站股数统一纯数字展示（如 `5000股`）。
-4. **`catalog-single-source`**：名录四端强一致校验——`backend/internal/model/types.go` 中的每家核心公司 ID 必须同时存在于：
-   - `backend/sql/seeds/dev_seed.sql`（数据库种子）
-   - `frontend/src/components/PixelCowIcon.tsx`（专属品牌色珐琅图标）
-   - `frontend/src/domain/calculator.ts` 的 `formatOwnerOutputLine`（差异化企业主经营句式）
-5. **`weapp-bundle-budget`**：`frontend/dist/weapp` 整包体积严格控制在 **1024 KB 以内**（远低于微信 2 MB 主包红线），防止死 CSS 或大体积图片混入。
-6. **`project-config-appid`**：检查 `frontend/project.config.json` 保持默认 `"touristappid"`，防止把个人/测试 AppID 误提交进仓库。
+1. **`no-inline-svg`**：禁止 `frontend/src/` 与 `dist/weapp/**/*.wxml` 出现内联 `<svg>`（统一走 `svgToDataUri` + `<Image>`）。
+2. **`no-bare-child-pseudo`**：禁止 CSS / WXSS 中出现裸 `:first-child` / `:last-child` / `:nth-child` 子伪类选择器（防止微信 `wcsc` 报错）。
+3. **`no-comma-formatted-shares`**：禁止前后端对股数使用千分位逗号，全站股数统一纯数字展示（如 `5000股`）。
+4. **`catalog-single-source`**：21 家核心公司四端强一致——`backend/internal/model/types.go`、`backend/sql/seeds/dev_seed.sql`、`frontend/src/components/PixelCowIcon.tsx`、`frontend/src/domain/calculator.ts`（`formatOwnerOutputLine`）。
+5. **`weapp-bundle-budget`**：`frontend/dist/weapp` 整包严格控制在 **1024 KB 以内**（当前约 **471 KB**，远低于微信 2 MB 主包红线）。
+6. **`project-config-appid`**：确保 `frontend/project.config.json` 保持 `"touristappid"`，防止误提交个人/测试 AppID。
 
 ---
 
 ## 三、自动化测试矩阵
 
-### 1. 后端测试（`backend/`）
-
-| 文件 | 覆盖范围 |
-| --- | --- |
-| `internal/handler/e2e_test.go` | **全生命周期非同义反复 E2E 契约测试**（`httptest.NewServer` + 独立 `t.TempDir()`，零污染本地数据）：<br>• 健康检查、bootstrap、按代码 `600519`/`519` 检索<br>• 打孔（20 孔直接开放与 20 孔硬封顶）、未打孔 403、调股数与 10M 上限校验<br>• 独立 `math/big.Rat` 复算穿透营收/净利/分红/加权毛利率<br>• 0 股清仓保留孔位、买回免耗新孔<br>• 许愿反馈、每日 429 限流、管理端回复（403/200）、未读数与标已读<br>• 经营电报 14 天窗口、`?days=30` 强封顶 14、`?days=0` 返回 400、纯数字股数<br>• 生产模式（`allowDev=false`）严格拒收 `X-Dev-OpenID`（401），放行 `X-WX-OPENID` 与 `X-Admin-Token` |
-| `internal/handler/api_test.go` | 各接口单点边界与参数校验 |
-| `internal/domain/summary/` | `big.Rat` 多币种穿透与精度汇总单测 |
-| `internal/middleware/auth_test.go` | 生产/开发鉴权隔离单测 |
-| `internal/store/` | `LocalJSONStore` / `MySQLStore` 迁移与读写测试 |
-| `internal/jobs/` | 每日汇率 / TTM 财报 / 经营电报定时任务单测 |
-
-### 2. 前端领域单测（`frontend/scripts/domain.test.mjs`）
-
-基于 Node 原生 `node --test` 直接编译运行真实 TS 源码，零额外测试框架负担，覆盖：
-- `fmtExact` / `fmtCompact` 金额与边界格式化；
-- `buildComputedCompanyFromApi`（含非 CNY 币种 FX 折算验证）；
-- `computeGroupSummary` 集团加权毛利率/净利率/分红率；
-- `formatOwnerOutputLine` 覆盖全部 21 家核心公司；
-- `svgToDataUri` UTF-8 Base64 编码正确性。
+- **后端（`backend/`）**：
+  - `internal/handler/e2e_test.go`：全生命周期 E2E 契约测试（`httptest.NewServer` + `t.TempDir()`，覆盖健康检查、bootstrap、代码检索、20 孔直接开放与第 21 孔 409、未打孔 403、独立 `math/big.Rat` 复算穿透汇总、0 股清仓留席与免耗孔买回、许愿反馈 429 与回信已读、14 天电报窗口、生产模式 `allowDev=false` 鉴权隔离）。
+  - `internal/handler/api_test.go`、`internal/domain/summary/`、`internal/middleware/auth_test.go`、`internal/store/`、`internal/jobs/`。
+- **前端（`frontend/scripts/domain.test.mjs`）**：基于原生 `node --test`，覆盖 `fmtExact` / `fmtCompact`、`buildComputedCompanyFromApi`（含 FX 折算）、`computeGroupSummary`、21 家 `formatOwnerOutputLine` 与 `svgToDataUri`。
 
 ---
 
-## 四、本地接口联调 & 微信开发者工具验收 SOP
+## 四、微信开发者工具验收 SOP
 
-> **原则**：涉及前端交互与小程序真机/模拟器体验时，**统一在微信开发者工具验证 `frontend/dist/weapp`**，不以桌面浏览器替代小程序验收。
+> 涉及前端交互与小程序体验时，统一在微信开发者工具验证 `frontend/dist/weapp`。
 
-### 1. 持仓数据保护铁律（执行在线接口测试前必做）
-1. 任何对 `http://127.0.0.1:8080` 发起写操作的 E2E 测试，**必须使用隔离测试身份** `X-Dev-OpenID: e2e-test-runner`，严禁直接写入用户的 `dev-openid-local`。
-2. 测试前记录 `backend/data/dev-openid-local.json` 的 SHA256：
-   ```bash
-   shasum -a 256 backend/data/dev-openid-local.json
-   ```
-3. 测试结束后删除测试产生的临时文件（如 `backend/data/e2e-test-runner.json`），再次比对 `dev-openid-local.json` 的 SHA256 与持仓明细完全一致。
+### 1. 持仓数据保护铁律
+1. 在线写操作测试必须使用隔离身份 `X-Dev-OpenID: e2e-test-runner`，严禁写入 `dev-openid-local`。
+2. 测试前后用 `shasum -a 256 backend/data/dev-openid-local.json` 校验哈希完全一致，并删除临时测试文件。
 
-### 2. 微信开发者工具验收清单
-- **基础连通**：右上角「详情 → 本地设置」勾选「不校验合法域名」，本地启动 `cd backend && go run ./cmd/server`。
-- **藏品 Tab**：
-  - 20 孔打孔卡展开/收起正常，20 孔均可直接安静落孔（无倒计时、无扩孔付费墙），点击 `XX·空` 席位可直达买回控制台；
-  - 极简单视图实业列表：品牌色徽标、差异化企业主经营句式清晰，股数无千分位逗号，`+ 添加公司` 入口可用；
-  - 公司详情抽屉：经营账本指标（归属营业收入/净利润/现金分红）与石板灰/深蓝/实业绿进度条清晰，调整股数与 0 股清仓正常。
-- **电报 Tab**：仅展示持仓公司最近 14 天内已发布法定大事动态，列表顺畅滚动，断连时显示重试按钮。
-- **总部 Tab**：
-  - CRT 总账指标、旗下实业构成、在持明细正常；
-  - 页脚极简文字链（`初心与思路` · `许愿与反馈` · `口径与底线`）弹窗交互正常，「许愿与反馈」未读回信与底栏「总部」红点同步消退。
-- **异常与安全区**：停止后端测试 `! OFFLINE · [ 重试 ]` 状态条与恢复；iPhone 全面屏底部留出安全区不遮挡底栏。
+### 2. 核心页面验收清单
+- **总账 Tab**：顶部 2×2 Bento 积木（深炭黑总账卡展开明细、鼠尾草绿 20 孔微点阵弹层安静落孔与空仓买回、静持天数、仓库入口）正常；名下实业积木（首卡全宽 + 2 列积木 + 虚线添加卡，股数无逗号）与单公司档案抽屉增减持/0 股清仓正常；页脚版权文字链（`初心与思路 · 许愿与反馈 · 口径与底线`）与未读红点同步消退。
+- **仓库 Tab**：《实业入库清点单》正常呈现所有在持公司的年度实物产出与估算累计产出，点击直达公司档案抽屉。
+- **电报 Tab**：近 14 天法定大事 Bento 卡片流与安静留白空态正常，断连时显示离线重试条。
+- **安全区**：iPhone 全面屏底部浮空 Dock 留出安全区不遮挡内容。
 
 ---
 
-## 五、后续新功能「固化成测试」规范
+## 五、新功能「固化成测试」规范
 
-每次新增功能或修复 Bug 时，按以下决策表同步补齐门禁，防止同类问题复发：
-
-| 改动类型 | 必须同步补充的固化门禁 |
+| 改动类型 | 必须同步补充的门禁 |
 | --- | --- |
-| **新增/删减严选公司** | 自动触发 `lint-invariants.mjs` 的 `catalog-single-source`（4 端缺一即报错），同步更新 `api_test.go` / `e2e_test.go` 公司总数断言 |
-| **新增/修改后端接口或业务规则** | 在 `backend/internal/handler/e2e_test.go` 补充端到端生命周期断言（含边界错误码 400/401/403/409/429） |
-| **新增前端计算/格式化/文案逻辑** | 在 `frontend/scripts/domain.test.mjs` 补充边界单测 |
-| **修复小程序兼容或样式红线 Bug** | 在 `scripts/lint-invariants.mjs` 新增 1 条正则/AST 静态检查规则，永久封堵该类回归 |
-| **上线微信云托管前** | 额外验证 `APP_ENV=prod` 鉴权隔离（已由 `TestE2EProdAuthRejectsDevOpenID` 固化）与真机 `callContainer` 联调 |
+| **新增/删减严选公司** | 触发 `catalog-single-source` 四端校验，同步更新后端总数断言 |
+| **新增/修改后端接口或规则** | 在 `e2e_test.go` 补充端到端断言（含边界码 `400/401/403/409/429`） |
+| **新增前端计算/文案逻辑** | 在 `frontend/scripts/domain.test.mjs` 补充边界单测 |
+| **修复小程序兼容或样式红线** | 在 `scripts/lint-invariants.mjs` 新增静态检查规则永久防回归 |

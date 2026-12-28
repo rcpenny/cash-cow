@@ -59,8 +59,6 @@ func (a *API) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/punches", a.PunchCompany)
 	// 调整已打孔公司的持股数（>= 0；0 表示清仓保留记录，不耗孔）
 	mux.HandleFunc("POST /api/v1/holdings/shares", a.UpdateShares)
-	// 保存展柜在持公司的拖拽排序
-	mux.HandleFunc("POST /api/v1/holdings/order", a.ReorderHoldings)
 	// 提交用户许愿与反馈（每人每个自然日最多 1 条）
 	mux.HandleFunc("POST /api/v1/feedbacks", a.CreateFeedback)
 	// 获取当前用户的历史许愿与开发者回信（含未读回信数）
@@ -361,7 +359,7 @@ func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "missing companyId or shares")
 		return
 	}
-	if !model.ValidCompanyIDs[req.CompanyID] {
+	if _, ok := model.CompanyByID[req.CompanyID]; !ok {
 		writeError(w, http.StatusBadRequest, "unknown companyId")
 		return
 	}
@@ -385,53 +383,6 @@ func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
 	}
 
 	st.Holdings[req.CompanyID] = *req.Shares
-	if err := a.store.Save(openID, st); err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, st)
-}
-
-// POST /api/v1/holdings/order — 保存展柜拖拽顺序（仅允许重排当前 shares > 0 的在持公司）
-func (a *API) ReorderHoldings(w http.ResponseWriter, r *http.Request) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	openID := middleware.OpenIDFromContext(r.Context())
-	var req struct {
-		Order []string `json:"order"`
-	}
-	if err := decodeJSON(r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
-		return
-	}
-
-	st, err := a.store.GetOrInit(openID)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-
-	activeSet := make(map[string]bool)
-	for id, shares := range st.Holdings {
-		if shares > 0 {
-			activeSet[id] = true
-		}
-	}
-	if len(req.Order) != len(activeSet) {
-		writeError(w, http.StatusBadRequest, "order must match active holdings")
-		return
-	}
-	seen := make(map[string]bool, len(req.Order))
-	for _, id := range req.Order {
-		if !activeSet[id] || seen[id] {
-			writeError(w, http.StatusBadRequest, "invalid company in order: "+id)
-			return
-		}
-		seen[id] = true
-	}
-
-	st.Order = req.Order
 	if err := a.store.Save(openID, st); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

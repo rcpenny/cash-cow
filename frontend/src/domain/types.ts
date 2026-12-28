@@ -11,7 +11,7 @@ export type PhysicalType =
   | 'dairy'
   | 'generic';
 
-export interface PhysicalSpec {
+interface PhysicalSpec {
   unitName: string;
   shortUnit: string;
   totalOutput: number;
@@ -52,10 +52,11 @@ export interface ComputedCompany extends CompanyProfile {
   physicalVal: number;
 }
 
-export type TabKey = 'home' | 'treasury' | 'hq';
+export type TabKey = 'ledger' | 'warehouse' | 'timeline';
 export type SheetTarget =
   | null
   | CompanyId
+  | '__punch_card__'
   | '__company_catalog__'
   | '__about_fund__'
   | '__about_compliance__'
@@ -77,7 +78,7 @@ export interface PersistedGroupData {
   punchHistory?: PunchRecord[];
 }
 
-export interface BackendGroupFinancialSummary {
+interface BackendGroupFinancialSummary {
   totalRevenueCny: string;
   totalGrossProfitCny: string;
   totalNetProfitCny: string;
@@ -89,13 +90,13 @@ export interface BackendGroupFinancialSummary {
   payoutRatioPct: string | null;
 }
 
-export interface BackendSectorBreakdownItem {
+interface BackendSectorBreakdownItem {
   sector: number;
   sectorName: string;
   companyCount: number;
 }
 
-export interface BackendPhysicalJSON {
+interface BackendPhysicalJSON {
   unitName?: string;
   shortUnit?: string;
   totalOutput?: number;
@@ -129,7 +130,7 @@ export interface BackendCompany {
   isCashCow: boolean;
 }
 
-export interface BackendFXRate {
+interface BackendFXRate {
   currency: string;
   rateToCny: string;
   updatedAt?: string;

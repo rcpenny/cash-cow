@@ -274,22 +274,7 @@ func TestE2EFullUserLifecycle(t *testing.T) {
 		t.Fatalf("payoutRatioPct mismatch: got=%v want=%s", sumResp.Summary.PayoutRatioPct, expPR.FloatString(2))
 	}
 
-	// 7. Reorder active holdings and confirm persistence across bootstrap
-	desiredOrder := []string{"cypc", "moutai", "midea", "cmb", "wuliangye"}
-	code, raw = doHTTP(t, client, http.MethodPost, srv.URL+"/api/v1/holdings/order", userHeaders, map[string]any{
-		"order": desiredOrder,
-	})
-	if code != http.StatusOK {
-		t.Fatalf("reorder failed: code=%d body=%s", code, string(raw))
-	}
-	code, raw = doHTTP(t, client, http.MethodGet, srv.URL+"/api/v1/bootstrap", userHeaders, nil)
-	var afterOrder model.UserState
-	_ = json.Unmarshal(raw, &afterOrder)
-	if strings.Join(afterOrder.Order, ",") != strings.Join(desiredOrder, ",") {
-		t.Fatalf("persisted order mismatch: got=%v want=%v", afterOrder.Order, desiredOrder)
-	}
-
-	// 8. Clear cypc to 0 shares -> stays in holdings as 0, removed from order & summary, punch stays 5 (active=false)
+	// 7. Clear cypc to 0 shares -> stays in holdings as 0, removed from order & summary, punch stays 5 (active=false)
 	code, raw = doHTTP(t, client, http.MethodPost, srv.URL+"/api/v1/holdings/shares", userHeaders, map[string]any{
 		"companyId": "cypc",
 		"shares":    0,

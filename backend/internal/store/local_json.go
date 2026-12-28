@@ -120,8 +120,22 @@ func (s *LocalJSONStore) Save(openID string, state *model.UserState) error {
 	return writeJSONFileAtomic(s.filePath(openID), state)
 }
 
-func (s *LocalJSONStore) feedbacksFilePath() string {
-	return filepath.Join(s.dataDir, "feedbacks.json")
+func (s *LocalJSONStore) dataFile(name string) string {
+	return filepath.Join(s.dataDir, name)
+}
+
+func readJSONSlice[T any](s *LocalJSONStore, name string) ([]T, bool) {
+	s.mu.RLock()
+	raw, err := os.ReadFile(s.dataFile(name))
+	s.mu.RUnlock()
+	if err != nil {
+		return nil, false
+	}
+	var list []T
+	if uErr := json.Unmarshal(raw, &list); uErr != nil || len(list) == 0 {
+		return nil, false
+	}
+	return list, true
 }
 
 // storedFeedback 用于本地 JSON 持久化，保留 openId 以便跨请求按用户隔离。
@@ -156,16 +170,15 @@ func (sf storedFeedback) toModel() model.UserFeedback {
 }
 
 func (s *LocalJSONStore) loadFeedbacksLocked() []storedFeedback {
-	p := s.feedbacksFilePath()
 	var list []storedFeedback
-	if raw, err := os.ReadFile(p); err == nil {
+	if raw, err := os.ReadFile(s.dataFile("feedbacks.json")); err == nil {
 		_ = json.Unmarshal(raw, &list)
 	}
 	return list
 }
 
 func (s *LocalJSONStore) saveFeedbacksLocked(list []storedFeedback) error {
-	return writeJSONFileAtomic(s.feedbacksFilePath(), list)
+	return writeJSONFileAtomic(s.dataFile("feedbacks.json"), list)
 }
 
 // CreateFeedback 写入一条用户反馈，同一 openID 每个自然日最多 1 条。
@@ -305,21 +318,9 @@ func (s *LocalJSONStore) ReplyFeedback(id uint64, replyContent, status string) (
 	return nil, ErrFeedbackNotFound
 }
 
-func (s *LocalJSONStore) fxRatesFilePath() string {
-	return filepath.Join(s.dataDir, "fx_rates.json")
-}
-
 func (s *LocalJSONStore) GetFXRates() ([]model.FXRate, error) {
-	s.mu.RLock()
-	p := s.fxRatesFilePath()
-	raw, err := os.ReadFile(p)
-	s.mu.RUnlock()
-
-	if err == nil {
-		var list []model.FXRate
-		if uErr := json.Unmarshal(raw, &list); uErr == nil && len(list) > 0 {
-			return list, nil
-		}
+	if list, ok := readJSONSlice[model.FXRate](s, "fx_rates.json"); ok {
+		return list, nil
 	}
 	return model.DefaultFXRates(), nil
 }
@@ -328,32 +329,20 @@ func (s *LocalJSONStore) SaveFXRates(rates []model.FXRate) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return writeJSONFileAtomic(s.fxRatesFilePath(), rates)
-}
-
-func (s *LocalJSONStore) companiesFilePath() string {
-	return filepath.Join(s.dataDir, "companies.json")
+	return writeJSONFileAtomic(s.dataFile("fx_rates.json"), rates)
 }
 
 func (s *LocalJSONStore) GetCompanies() ([]model.Company, error) {
-	s.mu.RLock()
-	p := s.companiesFilePath()
-	raw, err := os.ReadFile(p)
-	s.mu.RUnlock()
-
-	if err == nil {
-		var list []model.Company
-		if uErr := json.Unmarshal(raw, &list); uErr == nil && len(list) > 0 {
-			for i := range list {
-				if list[i].SectorName == "" {
-					list[i].SectorName = list[i].Sector.Name()
-				}
-				if list[i].SubSectorName == "" {
-					list[i].SubSectorName = list[i].SubSector.Name()
-				}
+	if list, ok := readJSONSlice[model.Company](s, "companies.json"); ok {
+		for i := range list {
+			if list[i].SectorName == "" {
+				list[i].SectorName = list[i].Sector.Name()
 			}
-			return list, nil
+			if list[i].SubSectorName == "" {
+				list[i].SubSectorName = list[i].SubSector.Name()
+			}
 		}
+		return list, nil
 	}
 	return model.DefaultCompanies(), nil
 }
@@ -362,24 +351,12 @@ func (s *LocalJSONStore) SaveCompanies(companies []model.Company) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return writeJSONFileAtomic(s.companiesFilePath(), companies)
-}
-
-func (s *LocalJSONStore) eventsFilePath() string {
-	return filepath.Join(s.dataDir, "company_events.json")
+	return writeJSONFileAtomic(s.dataFile("companies.json"), companies)
 }
 
 func (s *LocalJSONStore) GetCompanyEvents() ([]model.CompanyEvent, error) {
-	s.mu.RLock()
-	p := s.eventsFilePath()
-	raw, err := os.ReadFile(p)
-	s.mu.RUnlock()
-
-	if err == nil {
-		var list []model.CompanyEvent
-		if uErr := json.Unmarshal(raw, &list); uErr == nil && len(list) > 0 {
-			return list, nil
-		}
+	if list, ok := readJSONSlice[model.CompanyEvent](s, "company_events.json"); ok {
+		return list, nil
 	}
 	return model.DefaultCompanyEvents(), nil
 }
@@ -388,5 +365,5 @@ func (s *LocalJSONStore) SaveCompanyEvents(events []model.CompanyEvent) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return writeJSONFileAtomic(s.eventsFilePath(), events)
+	return writeJSONFileAtomic(s.dataFile("company_events.json"), events)
 }

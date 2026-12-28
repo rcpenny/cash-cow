@@ -19,7 +19,7 @@ import { ApiError, apiRequest } from '@/platform/request';
 export const MAX_ACTIVE_SLOTS = 20;
 export const MAX_HOLDING_SHARES = 10_000_000;
 
-export interface ActivePunchInfo {
+interface ActivePunchInfo {
   record: PunchRecord;
   holeNumber: number;
 }
@@ -35,7 +35,6 @@ interface GroupContextValue {
   catalogCapWarning: string | null;
   lastActionError: string | null;
   unreadReplyCount: number;
-  punchCardExpandTick: number;
   catalogPresetCompanyId: CompanyId | null;
   justAddedId: CompanyId | null;
   backendStatus: 'connecting' | 'online' | 'offline';
@@ -53,7 +52,6 @@ interface GroupContextValue {
   markFeedbacksRead: () => Promise<void>;
   setUnreadReplyCount: (n: number) => void;
   clearLastActionError: () => void;
-  triggerExpandPunchCard: () => void;
   addCompany: (id: CompanyId, opts?: { shares?: number; reason?: string }) => Promise<boolean>;
   removeCompany: (id: CompanyId) => Promise<boolean>;
   getActivePunchInfo: (id: CompanyId) => ActivePunchInfo | null;
@@ -74,12 +72,11 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const remainingPunches = Math.max(0, MAX_ACTIVE_SLOTS - punchHistory.length);
 
-  const [activeTab, setActiveTabState] = useState<TabKey>('home');
+  const [activeTab, setActiveTabState] = useState<TabKey>('ledger');
   const [openSheetId, setOpenSheetId] = useState<SheetTarget>(null);
   const [catalogCapWarning, setCatalogCapWarning] = useState<string | null>(null);
   const [lastActionError, setLastActionError] = useState<string | null>(null);
   const [unreadReplyCount, setUnreadReplyCount] = useState<number>(0);
-  const [punchCardExpandTick, setPunchCardExpandTick] = useState<number>(0);
   const [catalogPresetCompanyId, setCatalogPresetCompanyId] = useState<CompanyId | null>(null);
   const [justAddedId, setJustAddedId] = useState<CompanyId | null>(null);
   const markReadPromiseRef = useRef<Promise<void> | null>(null);
@@ -187,10 +184,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setLastActionError(null);
   }, []);
 
-  const triggerExpandPunchCard = useCallback(() => {
-    setPunchCardExpandTick((n) => n + 1);
-  }, []);
-
   const companyById = useMemo(() => {
     const map: Partial<Record<CompanyId, BackendCompany>> = {};
     catalogCompanies.forEach((c) => {
@@ -287,7 +280,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           refreshGroupSummary();
           setCatalogCapWarning(null);
           setOpenSheetId(null);
-          setActiveTabState('home');
+          setActiveTabState('ledger');
           setJustAddedId(id);
           setTimeout(() => setJustAddedId((curr) => (curr === id ? null : curr)), 1500);
           triggerHaptic('medium');
@@ -328,11 +321,11 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         applyRemoteState(remote);
         refreshGroupSummary();
         setCatalogCapWarning(null);
-        setOpenSheetId(null);
-        setActiveTabState('home');
+        setActiveTabState('ledger');
         if (targetShares === 0) {
-          setPunchCardExpandTick((n) => n + 1);
+          setOpenSheetId('__punch_card__');
         } else {
+          setOpenSheetId(null);
           setJustAddedId(id);
           setTimeout(() => setJustAddedId((curr) => (curr === id ? null : curr)), 1500);
         }
@@ -411,7 +404,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     catalogCapWarning,
     lastActionError,
     unreadReplyCount,
-    punchCardExpandTick,
     catalogPresetCompanyId,
     justAddedId,
     backendStatus,
@@ -428,7 +420,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     markFeedbacksRead,
     setUnreadReplyCount,
     clearLastActionError,
-    triggerExpandPunchCard,
     addCompany,
     removeCompany,
     getActivePunchInfo,

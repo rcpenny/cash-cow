@@ -1,105 +1,81 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { View, Text } from '@tarojs/components';
 import { MAX_ACTIVE_SLOTS, useGroupStore } from '@/store/GroupContext';
-import { MacTerminal } from './MacPrimitives';
 
+/**
+ * 20 孔投资打孔卡完整矩阵（在总账页点击右上角鼠尾草绿 20 SLOTS 积木卡时于底部抽屉展开）
+ */
 export const PunchCardBanner: React.FC = () => {
   const {
     punchHistory,
     remainingPunches,
-    punchCardExpandTick,
     openSheet,
     openBuybackCatalog,
+    closeSheet,
   } = useGroupStore();
 
-  const [expanded, setExpanded] = useState(false);
-
-  useEffect(() => {
-    if (punchCardExpandTick > 0) {
-      setExpanded(true);
-    }
-  }, [punchCardExpandTick]);
+  const nextHoleIdx = punchHistory.length < MAX_ACTIVE_SLOTS ? punchHistory.length : -1;
 
   return (
-    <View className={`punch-banner-card ${expanded ? 'expanded' : 'collapsed'}`}>
-      <MacTerminal
-        title='20 孔投资打孔卡'
-        badge={`${String(punchHistory.length).padStart(2, '0')} / ${MAX_ACTIVE_SLOTS}`}
-        ventsCount={20}
-        className={`punch-crt-terminal ${expanded ? 'is-expanded' : 'is-compact'}`}
-      >
-        {/* 始终常驻在 CRT 屏内的 20 孔微刻度 + 收拉控制行 */}
-        <View
-          className='punch-crt-bar'
-          onClick={() => setExpanded((v) => !v)}
-        >
-          <View className='punch-crt-pips-wrap'>
-            <View className='punch-crt-pips-row'>
-              {Array.from({ length: MAX_ACTIVE_SLOTS }).map((_, idx) => {
-                const rec = punchHistory[idx];
-                const stateCls = rec
-                  ? rec.active
-                    ? 'punched'
-                    : 'retired'
-                  : 'avail';
-                const groupGap = idx > 0 && idx % 4 === 0 ? 'has-gap' : '';
-                return <View key={idx} className={`punch-crt-pip ${stateCls} ${groupGap}`} />;
-              })}
-            </View>
-            <Text className='punch-crt-meta-line'>
-              &gt; 已打 {punchHistory.length}/{MAX_ACTIVE_SLOTS} · 余 {remainingPunches} 孔
-            </Text>
-          </View>
-
-          <View className={`crt-cmd-btn punch-crt-toggle ${expanded ? 'is-active' : ''}`}>
-            <Text>{expanded ? '收起 ▴' : '展开 ▾'}</Text>
-          </View>
+    <View className='punch-sheet'>
+      <View className='sheet-header'>
+        <View>
+          <Text className='sheet-kicker'>20-HOLE PUNCH CARD</Text>
+          <Text className='sheet-title'>20 孔投资打孔卡</Text>
+          <Text className='sheet-sub'>
+            已打 {punchHistory.length} / {MAX_ACTIVE_SLOTS} 孔 · 余 {remainingPunches} 孔待播种
+          </Text>
         </View>
+        <View className='sheet-close-btn' onClick={closeSheet}>
+          <Text>✕</Text>
+        </View>
+      </View>
 
-        {/* 平滑收拉的 4×5 20 孔 CRT 矩阵抽屉 */}
-        <View className={`punch-crt-drawer ${expanded ? 'is-open' : ''}`}>
-          <View className='punch-crt-drawer-inner'>
-            <View className='punch-slot-grid'>
-              {Array.from({ length: MAX_ACTIVE_SLOTS }).map((_, idx) => {
-                const rec = punchHistory[idx];
-                const numLabel = String(idx + 1).padStart(2, '0');
-                if (rec) {
-                  return (
-                    <View
-                      className={`punch-slot-cell ${rec.active ? 'is-punched' : 'is-retired'}`}
-                      key={numLabel}
-                      onClick={() =>
-                        rec.active ? openSheet(rec.companyId) : openBuybackCatalog(rec.companyId)
-                      }
-                    >
-                      <View className='punch-slot-top'>
-                        <Text className='punch-slot-num'>{numLabel}</Text>
-                        <View className={`punch-real-hole ${rec.active ? '' : 'is-retired'}`} />
-                      </View>
-                      <Text className='punch-slot-name'>
-                        {rec.active ? rec.name : `${rec.name}·空`}
-                      </Text>
-                    </View>
-                  );
+      <View className='punch-sheet-grid'>
+        {Array.from({ length: MAX_ACTIVE_SLOTS }).map((_, idx) => {
+          const rec = punchHistory[idx];
+          const numLabel = String(idx + 1).padStart(2, '0');
+          const isNext = idx === nextHoleIdx;
+
+          if (rec) {
+            return (
+              <View
+                key={numLabel}
+                className={`punch-cell ${rec.active ? 'is-active' : 'is-retired'}`}
+                onClick={() =>
+                  rec.active ? openSheet(rec.companyId) : openBuybackCatalog(rec.companyId)
                 }
-                return (
-                  <View
-                    className='punch-slot-cell is-avail'
-                    key={numLabel}
-                    onClick={() => openSheet('__company_catalog__')}
-                  >
-                    <View className='punch-slot-top'>
-                      <Text className='punch-slot-num'>{numLabel}</Text>
-                      <View className='punch-real-hole is-unpunched' />
-                    </View>
-                    <Text className='punch-slot-name'>+ 打孔</Text>
-                  </View>
-                );
-              })}
+              >
+                <View className='punch-cell-top'>
+                  <Text className='punch-cell-num'>{numLabel}</Text>
+                  <View className={`punch-hole-dot ${rec.active ? 'is-on' : 'is-retired'}`} />
+                </View>
+                <Text className='punch-cell-name'>
+                  {rec.active ? rec.name : `${rec.name}·空`}
+                </Text>
+              </View>
+            );
+          }
+
+          return (
+            <View
+              key={numLabel}
+              className={`punch-cell is-open ${isNext ? 'is-next' : ''}`}
+              onClick={() => openSheet('__company_catalog__')}
+            >
+              <View className='punch-cell-top'>
+                <Text className='punch-cell-num'>{numLabel}</Text>
+                <View className={`punch-hole-dot ${isNext ? 'is-next' : 'is-empty'}`} />
+              </View>
+              <Text className='punch-cell-name'>{isNext ? '待播种' : '+ 打孔'}</Text>
             </View>
-          </View>
-        </View>
-      </MacTerminal>
+          );
+        })}
+      </View>
+
+      <View className='punch-sheet-note'>
+        <Text>每收录一家新公司即永久占一孔；清仓后席位保留，日后买回不再消耗新孔。</Text>
+      </View>
     </View>
   );
 };
