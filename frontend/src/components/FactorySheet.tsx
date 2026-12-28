@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Input, Textarea } from '@tarojs/components';
+import { View, Text, Input, Textarea, ScrollView } from '@tarojs/components';
 import { apiRequest, ApiError } from '@/platform/request';
 import { COMPANIES } from '@/domain/catalog';
 import { fmtExact, formatOwnerOutputLine } from '@/domain/calculator';
@@ -248,7 +248,9 @@ export const FactorySheet: React.FC = () => {
           <View className='sheet-header'>
             <View>
               <Text className='sheet-kicker'>CATALOG // {remainingPunches}/{MAX_ACTIVE_SLOTS} OPEN</Text>
-              <Text className='sheet-title'>打孔收录新实业</Text>
+              <Text className='sheet-title'>
+                {remainingPunches === 0 ? '买回空仓实业' : '打孔收录新实业'}
+              </Text>
             </View>
             <View className='sheet-close-btn' onClick={closeSheet}>
               <Text>✕</Text>
@@ -649,8 +651,16 @@ export const FactorySheet: React.FC = () => {
                 </Text>
               </View>
 
-              {fbError && <View className='bento-alert is-danger'>{fbError}</View>}
-              {fbMsg && !fbError && <View className='bento-alert is-sage'>{fbMsg}</View>}
+              {fbError && (
+                <View className='bento-alert is-danger'>
+                  <Text>{fbError}</Text>
+                </View>
+              )}
+              {fbMsg && !fbError && (
+                <View className='bento-alert is-sage'>
+                  <Text>{fbMsg}</Text>
+                </View>
+              )}
             </View>
           ) : (
             <View className='fb-inbox'>
@@ -711,6 +721,20 @@ export const FactorySheet: React.FC = () => {
       editingShares && draftNum !== c.shares ? getComputedCompany(c.id, draftNum) : null;
     const divDelta = previewCompany ? previewCompany.dividend - c.dividend : 0;
     const step = c.stepShares || 100;
+    const isFin =
+      c.physical.type === 'bank' ||
+      c.sector.includes('金融') ||
+      c.sector.includes('银行') ||
+      c.sector.includes('保险');
+    const capitalReturn = isFin
+      ? c.roe != null && c.roe > 0
+        ? { label: '净资产回报', value: `ROE ${(c.roe * 100).toFixed(1)}%` }
+        : null
+      : c.roic != null && c.roic > 0
+        ? { label: '资本回报', value: `ROIC ${(c.roic * 100).toFixed(1)}%` }
+        : c.roe != null && c.roe > 0
+          ? { label: '净资产回报', value: `ROE ${(c.roe * 100).toFixed(1)}%` }
+          : null;
 
     return (
       <View className='company-sheet'>
@@ -730,22 +754,6 @@ export const FactorySheet: React.FC = () => {
             <Text>✕</Text>
           </View>
         </View>
-
-        {/* ROIC / ROE 质量胶囊 */}
-        {(c.roic != null || c.roe != null) && (
-          <View className='company-quality-row'>
-            {c.roic != null && c.roic > 0 && (
-              <View className='company-quality-pill'>
-                <Text>ROIC {(c.roic * 100).toFixed(1)}%</Text>
-              </View>
-            )}
-            {c.roe != null && c.roe > 0 && (
-              <View className='company-quality-pill'>
-                <Text>ROE {(c.roe * 100).toFixed(1)}%</Text>
-              </View>
-            )}
-          </View>
-        )}
 
         {/* 持股控制卡（增持 / 减持 / 清仓） */}
         <View className='bento-share-card'>
@@ -917,8 +925,8 @@ export const FactorySheet: React.FC = () => {
           )}
         </View>
 
-        {/* 3 项企业主 KPI */}
-        <View className='company-kpi-grid'>
+        {/* 企业主 KPI（去重分红卡，第 3 格展示真实 ROIC/ROE；无数据时 2 列排版） */}
+        <View className={`company-kpi-grid ${capitalReturn ? '' : 'is-two-col'}`}>
           <View className='company-kpi-tile'>
             <Text className='company-kpi-k'>每赚 1 亿归你</Text>
             <Text className='company-kpi-v'>¥{c.per100M.toFixed(1)}</Text>
@@ -927,10 +935,12 @@ export const FactorySheet: React.FC = () => {
             <Text className='company-kpi-k'>为你全力开工</Text>
             <Text className='company-kpi-v'>{c.exclusiveSeconds.toFixed(1)} 秒/年</Text>
           </View>
-          <View className='company-kpi-tile is-sage'>
-            <Text className='company-kpi-k'>年度参考分红</Text>
-            <Text className='company-kpi-v'>{fmtExact(c.dividend)}</Text>
-          </View>
+          {capitalReturn && (
+            <View className='company-kpi-tile is-sage'>
+              <Text className='company-kpi-k'>{capitalReturn.label}</Text>
+              <Text className='company-kpi-v'>{capitalReturn.value}</Text>
+            </View>
+          )}
         </View>
 
         {/* 财务穿透 + 实业产出卡 */}
@@ -983,6 +993,7 @@ export const FactorySheet: React.FC = () => {
   return (
     <View
       className='sheet-backdrop'
+      catchMove
       onClick={(e) => {
         if (e.target === e.currentTarget) closeSheet();
       }}
@@ -991,7 +1002,9 @@ export const FactorySheet: React.FC = () => {
         <View className='sheet-grabber-wrap' onClick={closeSheet}>
           <View className='sheet-grabber' />
         </View>
-        <View className='sheet-content'>{renderBody()}</View>
+        <ScrollView scrollY className='sheet-content'>
+          {renderBody()}
+        </ScrollView>
       </View>
     </View>
   );

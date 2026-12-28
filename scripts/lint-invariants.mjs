@@ -450,7 +450,7 @@ function checkWeappBundleBudget() {
 }
 
 // ---------------------------------------------------------------------------
-// 7. frontend/project.config.json AppID hygiene check
+// 6. frontend/project.config.json AppID hygiene check
 // ---------------------------------------------------------------------------
 function checkProjectConfigAppId() {
   const rule = 'project-config-appid';
@@ -490,6 +490,243 @@ function checkProjectConfigAppId() {
 }
 
 // ---------------------------------------------------------------------------
+// 7. Bottom fixed dock & drawer styles must account for env(safe-area-inset-bottom)
+// ---------------------------------------------------------------------------
+function checkWeappSafeAreaBottom() {
+  const rule = 'weapp-safe-area-bottom';
+  const stylesDir = path.join(ROOT, 'frontend', 'src', 'styles');
+  const cssFiles = walkFiles(stylesDir, ['.css']);
+  if (cssFiles.length === 0) {
+    addError(stylesDir, 0, rule, 'No CSS files found under frontend/src/styles/.');
+    return;
+  }
+
+  let violations = 0;
+  let checkedBlocks = 0;
+  // Selectors representing bottom-anchored dock/tabbar or bottom drawer scroll containers
+  const targetSelectorRe = /\.(?:bottom-dock|tabbar|sheet-content|sheet-panel)\b/;
+  const ruleBlockRe = /([^{}@]+)\{([^{}]+)\}/g;
+
+  for (const file of cssFiles) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const stripped = stripCssComments(raw);
+    let fileHasSafeArea = stripped.includes('env(safe-area-inset-bottom)');
+
+    let m;
+    while ((m = ruleBlockRe.exec(stripped)) !== null) {
+      const selector = m[1].trim();
+      const body = m[2];
+      // Only check primary definitions (skip pseudo-elements like ::-webkit-scrollbar or nested descendants)
+      if (!targetSelectorRe.test(selector) || selector.includes('::') || selector.includes(' ')) {
+        continue;
+      }
+      // Require safe-area-inset-bottom on bottom-anchored dock/tabbar or scrollable sheet content
+      const isBottomDock = /\.(?:bottom-dock|tabbar)\b/.test(selector) && /\bbottom\s*:/.test(body);
+      const isSheetScroll = /\.sheet-content\b/.test(selector) && /\bpadding\b/.test(body);
+      if (!isBottomDock && !isSheetScroll) continue;
+
+      checkedBlocks++;
+      if (!body.includes('env(safe-area-inset-bottom)')) {
+        violations++;
+        addError(
+          file,
+          lineNumberAt(raw, m.index),
+          rule,
+          `Selector "${selector}" must include env(safe-area-inset-bottom) to avoid iPhone Home Bar overlap.`
+        );
+      }
+    }
+
+    if (!fileHasSafeArea) {
+      violations++;
+      addError(
+        file,
+        1,
+        rule,
+        'Stylesheet has no env(safe-area-inset-bottom) declaration for bottom safe-area adaptation.'
+      );
+    }
+  }
+
+  if (violations === 0) {
+    addPass(
+      rule,
+      `Verified ${checkedBlocks} bottom dock/drawer rule(s) across ${cssFiles.length} stylesheet(s) include env(safe-area-inset-bottom).`
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 8. Multi-column grid-template-columns must not use bare `fr` tracks
+// ---------------------------------------------------------------------------
+function checkNoBareFrGridTracks() {
+  const rule = 'no-bare-fr-grid-tracks';
+  const stylesDir = path.join(ROOT, 'frontend', 'src', 'styles');
+  const cssFiles = walkFiles(stylesDir, ['.css']);
+  let violations = 0;
+  let checkedDecls = 0;
+
+  const declRe = /grid-template-columns\s*:\s*([^;{}]+)/gi;
+
+  for (const file of cssFiles) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const stripped = stripCssComments(raw);
+    let m;
+    while ((m = declRe.exec(stripped)) !== null) {
+      const val = m[1].trim();
+      // Determine if multi-column: repeat(N>=2, ...) or >= 2 top-level track tokens
+      const repeatMatch = val.match(/repeat\(\s*(\d+)\s*,/i);
+      const isMultiRepeat = repeatMatch && Number(repeatMatch[1]) >= 2;
+      // Collapse parenthesized expressions to count top-level whitespace-separated tracks
+      const collapsed = val.replace(/\([^()]*\)/g, '()').replace(/\([^()]*\)/g, '()');
+      const topLevelTokens = collapsed.split(/\s+/).filter(Boolean);
+      const isMultiCol = isMultiRepeat || topLevelTokens.length >= 2;
+      if (!isMultiCol) continue;
+
+      checkedDecls++;
+      const withoutSafeMinmax = val.replace(/minmax\(\s*0(?:px)?\s*,[^)]+\)/gi, '_SAFE_');
+      if (/\b\d*\.?\d+fr\b/i.test(withoutSafeMinmax)) {
+        violations++;
+        addError(
+          file,
+          lineNumberAt(raw, m.index),
+          rule,
+          `Multi-column grid-template-columns uses bare fr track ("${val}"); wrap with minmax(0, ...fr) to prevent 375px overflow.`
+        );
+      }
+    }
+  }
+
+  if (violations === 0) {
+    addPass(
+      rule,
+      `Scanned ${checkedDecls} multi-column grid-template-columns declaration(s) across ${cssFiles.length} stylesheet(s): 0 bare fr tracks.`
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 9. Every user-facing backend API route in RegisterRoutes must be called in frontend/src/
+// ---------------------------------------------------------------------------
+function stripJsCommentsOnly(source) {
+  let out = '';
+  let i = 0;
+  const n = source.length;
+  while (i < n) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (ch === '/' && next === '/') {
+      while (i < n && source[i] !== '\n') {
+        out += ' ';
+        i++;
+      }
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      out += '  ';
+      i += 2;
+      while (i < n && !(source[i] === '*' && source[i + 1] === '/')) {
+        out += source[i] === '\n' ? '\n' : ' ';
+        i++;
+      }
+      if (i < n) {
+        out += '  ';
+        i += 2;
+      }
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const q = ch;
+      out += ch;
+      i++;
+      while (i < n && source[i] !== q) {
+        if (source[i] === '\\' && i + 1 < n) {
+          out += source[i] + source[i + 1];
+          i += 2;
+          continue;
+        }
+        out += source[i];
+        i++;
+      }
+      if (i < n) {
+        out += source[i];
+        i++;
+      }
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+function checkNoDeadUserApiRoutes() {
+  const rule = 'no-dead-user-api-routes';
+  const apiPath = path.join(ROOT, 'backend', 'internal', 'handler', 'api.go');
+  const apiSrc = fs.readFileSync(apiPath, 'utf8');
+
+  const regStart = apiSrc.indexOf('func (a *API) RegisterRoutes(');
+  if (regStart === -1) {
+    addError(apiPath, 1, rule, 'Could not locate func (a *API) RegisterRoutes(...) in api.go.');
+    return;
+  }
+  const regEnd = apiSrc.indexOf('\n}', regStart);
+  const regBlock = regEnd !== -1 ? apiSrc.slice(regStart, regEnd + 2) : apiSrc.slice(regStart);
+
+  const routeRe = /mux\.HandleFunc\(\s*"(GET|POST|PUT|PATCH|DELETE)\s+(\/[^"\s]+)"/g;
+  const userRoutes = [];
+  let m;
+  while ((m = routeRe.exec(regBlock)) !== null) {
+    const method = m[1];
+    const routePath = m[2];
+    if (
+      routePath === '/api/v1/health' ||
+      routePath.startsWith('/api/v1/admin/') ||
+      routePath.startsWith('/admin/')
+    ) {
+      continue;
+    }
+    userRoutes.push({
+      method,
+      path: routePath,
+      line: lineNumberAt(apiSrc, regStart + m.index),
+    });
+  }
+
+  if (userRoutes.length === 0) {
+    addError(apiPath, lineNumberAt(apiSrc, regStart), rule, 'No user-facing API routes parsed from RegisterRoutes.');
+    return;
+  }
+
+  const feFiles = walkFiles(path.join(ROOT, 'frontend', 'src'), ['.ts', '.tsx', '.js', '.jsx']);
+  const feCodeCorpus = feFiles
+    .map((f) => stripJsCommentsOnly(fs.readFileSync(f, 'utf8')))
+    .join('\n');
+
+  let violations = 0;
+  for (const r of userRoutes) {
+    const escaped = r.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const usageRe = new RegExp(`['"\`]${escaped}(?:['"\`?#/]|$)`);
+    if (!usageRe.test(feCodeCorpus)) {
+      violations++;
+      addError(
+        apiPath,
+        r.line,
+        rule,
+        `User-facing route "${r.method} ${r.path}" is registered in backend but never called in frontend/src/.`
+      );
+    }
+  }
+
+  if (violations === 0) {
+    addPass(
+      rule,
+      `All ${userRoutes.length} user-facing API routes in RegisterRoutes are actively called in frontend/src/.`
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Run all checks
 // ---------------------------------------------------------------------------
 checkNoInlineSvg();
@@ -498,6 +735,9 @@ checkNoCommaFormattedShares();
 checkCatalogConsistency();
 checkWeappBundleBudget();
 checkProjectConfigAppId();
+checkWeappSafeAreaBottom();
+checkNoBareFrGridTracks();
+checkNoDeadUserApiRoutes();
 
 for (const line of passed) console.log(line);
 for (const line of warnings) console.warn(line);

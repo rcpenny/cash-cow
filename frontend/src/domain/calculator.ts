@@ -76,6 +76,12 @@ export function buildComputedCompanyFromApi(
       holding.roePct !== undefined && holding.roePct !== null
         ? Number(holding.roePct) / 100
         : visual.roe ?? null;
+    const resolvedHealthStatus =
+      holding.healthStatus ?? company?.healthStatus ?? visual.healthStatus;
+    const dividendWarning =
+      resolvedHealthStatus !== undefined
+        ? resolvedHealthStatus === 'watch'
+        : visual.dividendWarning;
     return {
       ...visual,
       code: holding.code || visual.code,
@@ -86,6 +92,10 @@ export function buildComputedCompanyFromApi(
       grossMargin,
       roic,
       roe,
+      healthNote: holding.healthNote ?? company?.healthNote ?? visual.healthNote,
+      healthStatus: resolvedHealthStatus,
+      dividendNote: holding.healthNote ?? company?.healthNote ?? visual.dividendNote,
+      dividendWarning,
       physical: {
         ...visual.physical,
         unitName: pj?.unitName || visual.physical.unitName,
@@ -97,7 +107,7 @@ export function buildComputedCompanyFromApi(
       ratio,
       per100M: Number(holding.per100M) || 0,
       revenue: revCny,
-      grossProfit: holding.grossProfit !== null ? Number(holding.grossProfit) : revCny * grossMargin,
+      grossProfit: revCny * grossMargin,
       netProfit: Number(holding.netProfitCny) || 0,
       freeCashFlow: Number(holding.ownerEarningsCny) || 0,
       dividend: Number(holding.dividendCny) || 0,
@@ -132,6 +142,11 @@ export function buildComputedCompanyFromApi(
         ? Number(company.ttmRoe)
         : visual.roe ?? null;
     const totalOutput = pj?.totalOutput ?? visual.physical.totalOutput;
+    const resolvedHealthStatus = company.healthStatus ?? visual.healthStatus;
+    const dividendWarning =
+      resolvedHealthStatus !== undefined
+        ? resolvedHealthStatus === 'watch'
+        : visual.dividendWarning;
     return {
       ...visual,
       code: company.code || visual.code,
@@ -142,6 +157,10 @@ export function buildComputedCompanyFromApi(
       grossMargin,
       roic,
       roe,
+      healthNote: company.healthNote ?? visual.healthNote,
+      healthStatus: resolvedHealthStatus,
+      dividendNote: company.healthNote ?? visual.dividendNote,
+      dividendWarning,
       physical: {
         ...visual.physical,
         unitName: pj?.unitName || visual.physical.unitName,

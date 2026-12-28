@@ -401,7 +401,8 @@ func (s *MySQLStore) Save(openID string, state *model.UserState) error {
 	err = tx.QueryRow(`SELECT user_id FROM users WHERE openid = ? FOR UPDATE`, openID).Scan(&userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		res, iErr := tx.Exec(
-			`INSERT INTO users (openid, punch_capacity) VALUES (?, ?)`,
+			`INSERT INTO users (openid, punch_capacity) VALUES (?, ?)
+			 ON DUPLICATE KEY UPDATE user_id = LAST_INSERT_ID(user_id), punch_capacity = VALUES(punch_capacity)`,
 			openID, state.PunchCapacity,
 		)
 		if iErr != nil {

@@ -53,6 +53,7 @@ func TestEmbeddedMigrationsPresent(t *testing.T) {
 		"006_user_punches.sql",
 		"007_company_events.sql",
 		"008_user_holdings_sort_order.sql",
+		"009_companies_roic_roe.sql",
 	}
 	if len(names) < len(expected) {
 		t.Fatalf("expected at least %d migrations, got %v", len(expected), names)

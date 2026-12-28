@@ -110,3 +110,18 @@ func TestCalculateMissingFXRateReturnsError(t *testing.T) {
 		t.Fatal("expected error when HKD fx rate is missing")
 	}
 }
+
+func TestCalculateNonPositiveFXRateReturnsError(t *testing.T) {
+	for _, badRate := range []string{"0", "-0.85"} {
+		_, err := Calculate(
+			map[string]uint64{"moutai": 100},
+			model.DefaultCompanies(),
+			[]model.FXRate{{Currency: "hkd", RateToCNY: badRate}},
+			"2026-12-18",
+			1,
+		)
+		if err == nil {
+			t.Fatalf("expected error for non-positive fx rate %q", badRate)
+		}
+	}
+}

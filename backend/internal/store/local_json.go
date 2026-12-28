@@ -73,23 +73,39 @@ func normalizeUserState(openID string, st *model.UserState) {
 	st.Order = cleanOrder
 }
 
+func (s *LocalJSONStore) loadUserState(openID string) (*model.UserState, bool) {
+	raw, err := os.ReadFile(s.filePath(openID))
+	if err != nil {
+		return nil, false
+	}
+	var st model.UserState
+	if uErr := json.Unmarshal(raw, &st); uErr != nil || (st.OpenID == "" && st.UpdatedAt == "" && len(st.Holdings) == 0) {
+		return nil, false
+	}
+	normalizeUserState(openID, &st)
+	return &st, true
+}
+
 func (s *LocalJSONStore) GetOrInit(openID string) (*model.UserState, error) {
 	s.mu.RLock()
-	p := s.filePath(openID)
-	raw, err := os.ReadFile(p)
+	st, ok := s.loadUserState(openID)
 	s.mu.RUnlock()
-
-	if err == nil {
-		var st model.UserState
-		if uErr := json.Unmarshal(raw, &st); uErr == nil && (st.OpenID != "" || st.UpdatedAt != "" || len(st.Holdings) > 0) {
-			normalizeUserState(openID, &st)
-			return &st, nil
-		}
+	if ok {
+		return st, nil
 	}
 
-	st := model.DefaultUserState(openID, time.Now().Format(time.RFC3339))
-	if saveErr := s.Save(openID, st); saveErr != nil {
-		return nil, saveErr
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if st, ok := s.loadUserState(openID); ok {
+		return st, nil
+	}
+
+	now := time.Now().Format(time.RFC3339)
+	st = model.DefaultUserState(openID, now)
+	normalizeUserState(openID, st)
+	st.UpdatedAt = now
+	if err := writeJSONFileAtomic(s.filePath(openID), st); err != nil {
+		return nil, err
 	}
 	return st, nil
 }

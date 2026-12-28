@@ -74,6 +74,21 @@ func TestCompaniesCatalog(t *testing.T) {
 	if len(resp.Companies) != 21 || resp.Total != 21 || len(resp.FXRates) != 1 {
 		t.Fatalf("unexpected catalog size: companies=%d total=%d fxRates=%d", len(resp.Companies), resp.Total, len(resp.FXRates))
 	}
+	for _, c := range resp.Companies {
+		if c.TTMROE == nil || *c.TTMROE == "" {
+			t.Fatalf("company %s missing ttmRoe", c.ID)
+		}
+		if c.Sector == consts.SectorFinance {
+			if c.TTMROIC != nil {
+				t.Fatalf("finance company %s should have nil ttmRoic, got %q", c.ID, *c.TTMROIC)
+			}
+		} else if c.TTMROIC == nil || *c.TTMROIC == "" {
+			t.Fatalf("non-finance company %s missing ttmRoic", c.ID)
+		}
+		if c.AdmissionNote == "" {
+			t.Fatalf("company %s missing admissionNote", c.ID)
+		}
+	}
 }
 
 func TestCompaniesSearchAndFilter(t *testing.T) {

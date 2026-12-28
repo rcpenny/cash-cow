@@ -15,22 +15,25 @@ bash scripts/verify.sh
 | 阶段 | 命令 | 验证内容 |
 | :---: | --- | --- |
 | **1/6** | `cd backend && go vet ./...` | Go 静态分析与逻辑缺陷检查 |
-| **2/6** | `cd backend && go test -count=1 ./...` | 全量 Go 单元测试 + 全链路 E2E 契约测试（无缓存） |
+| **2/6** | `cd backend && go test -race -count=1 ./...` | 全量 Go 单元测试 + 全链路 E2E 契约测试（开启 `-race` 并发竞争检测，无缓存） |
 | **3/6** | `cd frontend && npm run typecheck` | TypeScript 严格类型检查（`tsc --noEmit`） |
 | **4/6** | `cd frontend && npm run test` | 前端领域单测（`frontend/scripts/domain.test.mjs`） |
 | **5/6** | `cd frontend && npm run build:weapp` | 微信小程序生产构建 |
-| **6/6** | `node scripts/lint-invariants.mjs` | 6 条结构化静态不变量 Linter（精确到 `file:line`） |
+| **6/6** | `node scripts/lint-invariants.mjs` | 9 条结构化静态不变量 Linter（精确到 `file:line`） |
 
 ---
 
-## 二、6 条结构化静态不变量（`scripts/lint-invariants.mjs`）
+## 二、9 条结构化静态不变量（`scripts/lint-invariants.mjs`）
 
 1. **`no-inline-svg`**：禁止 `frontend/src/` 与 `dist/weapp/**/*.wxml` 出现内联 `<svg>`（统一走 `svgToDataUri` + `<Image>`）。
 2. **`no-bare-child-pseudo`**：禁止 CSS / WXSS 中出现裸 `:first-child` / `:last-child` / `:nth-child` 子伪类选择器（防止微信 `wcsc` 报错）。
 3. **`no-comma-formatted-shares`**：禁止前后端对股数使用千分位逗号，全站股数统一纯数字展示（如 `5000股`）。
 4. **`catalog-single-source`**：21 家核心公司四端强一致——`backend/internal/model/types.go`、`backend/sql/seeds/dev_seed.sql`、`frontend/src/components/PixelCowIcon.tsx`、`frontend/src/domain/calculator.ts`（`formatOwnerOutputLine`）。
-5. **`weapp-bundle-budget`**：`frontend/dist/weapp` 整包严格控制在 **1024 KB 以内**（当前约 **471 KB**，远低于微信 2 MB 主包红线）。
+5. **`weapp-bundle-budget`**：`frontend/dist/weapp` 整包严格控制在 **1024 KB 以内**（当前约 **467 KB**，远低于微信 2 MB 主包红线）。
 6. **`project-config-appid`**：确保 `frontend/project.config.json` 保持 `"touristappid"`，防止误提交个人/测试 AppID。
+7. **`weapp-safe-area-bottom`**：检查 `frontend/src/styles/*.css` 中底部固定 Dock / 抽屉滚动容器样式必须包含 `env(safe-area-inset-bottom)`，防止 iPhone 全面屏 Home Bar 遮挡。
+8. **`no-bare-fr-grid-tracks`**：检查 `frontend/src/styles/*.css` 中多列 `grid-template-columns` 禁止出现未包裹 `minmax(0, ...)` 的裸 `fr` 轨道，防止 375px 小屏被大数字撑破。
+9. **`no-dead-user-api-routes`**：静态解析 `backend/internal/handler/api.go` 中 `RegisterRoutes` 注册的所有用户端路由（排除 `/api/v1/health` 与管理端 `/api/v1/admin/*`、`/admin/*`），逐一校验在 `frontend/src/` 中均有实际调用，自动拦截遗留死 API。
 
 ---
 
@@ -52,10 +55,9 @@ bash scripts/verify.sh
 2. 测试前后用 `shasum -a 256 backend/data/dev-openid-local.json` 校验哈希完全一致，并删除临时测试文件。
 
 ### 2. 核心页面验收清单
-- **总账 Tab**：顶部 2×2 Bento 积木（深炭黑总账卡展开明细、鼠尾草绿 20 孔微点阵弹层安静落孔与空仓买回、静持天数、仓库入口）正常；名下实业积木（首卡全宽 + 2 列积木 + 虚线添加卡，股数无逗号）与单公司档案抽屉增减持/0 股清仓正常；页脚版权文字链（`初心与思路 · 许愿与反馈 · 口径与底线`）与未读红点同步消退。
-- **仓库 Tab**：《实业入库清点单》正常呈现所有在持公司的年度实物产出与估算累计产出，点击直达公司档案抽屉。
+- **总部 Tab**：顶部双积木（深炭黑总账卡顶部显示 `X 家实业 · 静持第 Y 天` 且去重复 Logo、默认折叠 Group Financials 点 `明细 ▾` 展开；鼠尾草绿 20 孔微点阵弹层安静落孔与空仓买回）正常；名下实业积木符合纯净语法（木刻徽标 + 右上角无逗号持股数 + 公司名 + 底部一句话经营现状及绿/琥珀微点 + 虚线添加卡）；单公司档案抽屉去重（无重复年度参考分红 KPI 卡，第 3 格展示真实 ROIC/ROE）且增减持/0 股清仓正常；页脚彩色橡果种子（`一颗橡果 · 静待成林`）与版权文字链（`初心与思路 · 许愿与反馈 · 口径与底线`）及未读红点同步消退。
 - **电报 Tab**：近 14 天法定大事 Bento 卡片流与安静留白空态正常，断连时显示离线重试条。
-- **安全区**：iPhone 全面屏底部浮空 Dock 留出安全区不遮挡内容。
+- **2 Tab 浮空 Dock 与安全区**：底栏深炭黑浮空 Dock 仅呈现 `总部 · 电报` 2 Tab，iPhone 全面屏底部留出安全区不遮挡内容。
 
 ---
 

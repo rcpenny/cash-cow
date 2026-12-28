@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/big"
 	"sort"
+	"strings"
 
 	"cashcow-backend/internal/domain/consts"
 	"cashcow-backend/internal/model"
@@ -133,16 +134,20 @@ func Calculate(
 	}
 	fxDisplay := make(map[string]string, len(fxRates))
 	for _, fx := range fxRates {
+		ccy := strings.ToUpper(strings.TrimSpace(fx.Currency))
 		r, err := parseRat(fx.RateToCNY)
 		if err != nil {
-			return nil, fmt.Errorf("fx rate %s: %w", fx.Currency, err)
+			return nil, fmt.Errorf("fx rate %s: %w", ccy, err)
 		}
-		fxRatMap[fx.Currency] = r
-		fxDisplay[fx.Currency] = fx.RateToCNY
+		if r.Sign() <= 0 {
+			return nil, fmt.Errorf("fx rate %s must be positive, got %q", ccy, fx.RateToCNY)
+		}
+		fxRatMap[ccy] = r
+		fxDisplay[ccy] = fx.RateToCNY
 	}
 
 	getFX := func(ccy string) (*big.Rat, error) {
-		r, ok := fxRatMap[ccy]
+		r, ok := fxRatMap[strings.ToUpper(strings.TrimSpace(ccy))]
 		if !ok {
 			return nil, fmt.Errorf("missing fx rate for currency %q", ccy)
 		}

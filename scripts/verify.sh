@@ -13,8 +13,8 @@ echo "[1/6] Backend static analysis (go vet ./...)"
 (cd "${ROOT_DIR}/backend" && go vet ./...)
 
 echo ""
-echo "[2/6] Backend unit & E2E contract tests (go test ./...)"
-(cd "${ROOT_DIR}/backend" && go test -count=1 ./...)
+echo "[2/6] Backend unit & E2E contract tests with race detector (go test -race ./...)"
+(cd "${ROOT_DIR}/backend" && go test -race -count=1 ./...)
 
 echo ""
 echo "[3/6] Frontend TypeScript typecheck (npm run typecheck)"

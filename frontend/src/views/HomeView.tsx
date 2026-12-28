@@ -1,15 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, Image } from '@tarojs/components';
-import type { ComputedCompany } from '@/domain/types';
 import {
   computeGroupSummary,
   fmtCompact,
   fmtExact,
-  formatOwnerOutputLine,
 } from '@/domain/calculator';
+import { getCompanyHealthBrief } from '@/domain/catalog';
 import { MAX_ACTIVE_SLOTS, useGroupStore } from '@/store/GroupContext';
 import { PixelCowIcon, resolvePixelCowSector } from '@/components/PixelCowIcon';
-import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
 import oaktreeSeedEmblem from '@/assets/oaktree-seed-emblem.png';
 
 const MACRO_SECTOR_MAP: Record<string, string> = {
@@ -31,55 +29,18 @@ function computeHoldingDays(earliestDate?: string): number {
   return Math.max(1, diffDays);
 }
 
-function formatQualityTag(c: ComputedCompany): string {
-  const isFin =
-    c.physical.type === 'bank' ||
-    c.sector.includes('金融') ||
-    c.sector.includes('银行') ||
-    c.sector.includes('保险');
-  if (isFin && c.roe !== undefined && c.roe !== null && c.roe > 0) {
-    return `ROE ${Math.round(c.roe * 100)}%`;
-  }
-  if (c.roic !== undefined && c.roic !== null && c.roic > 0) {
-    return `ROIC ${Math.round(c.roic * 100)}%`;
-  }
-  if (c.roe !== undefined && c.roe !== null && c.roe > 0) {
-    return `ROE ${Math.round(c.roe * 100)}%`;
-  }
-  return c.sector;
-}
-
-function formatShortWarehouseItem(c: ComputedCompany): string {
-  const val = Math.round(c.physicalVal);
-  if (c.physical.type === 'bank') {
-    return `¥${val.toLocaleString()}万${c.id === 'pingan' ? '保单' : '贷款'}`;
-  }
-  if (val >= 10000) {
-    return `${(val / 10000).toFixed(1)}万${c.physical.shortUnit}${c.name.slice(0, 2)}`;
-  }
-  return `${val}${c.physical.shortUnit}${c.name.slice(0, 2)}`;
-}
-
 export const HomeView: React.FC = () => {
   const {
     list,
     punchHistory,
     remainingPunches,
     groupSummary,
-    openSheetId,
     unreadReplyCount,
     justAddedId,
-    refreshUnreadReplies,
     openSheet,
-    setActiveTab,
   } = useGroupStore();
 
   const [ledgerExpanded, setLedgerExpanded] = useState(false);
-
-  useEffect(() => {
-    if (openSheetId !== null) return;
-    void refreshUnreadReplies();
-  }, [openSheetId, refreshUnreadReplies]);
 
   const localSummary = useMemo(() => computeGroupSummary(list), [list]);
   const totalDiv = groupSummary
@@ -91,7 +52,6 @@ export const HomeView: React.FC = () => {
 
   const earliestDate = punchHistory.length > 0 ? punchHistory[0].date : undefined;
   const holdingDays = groupSummary ? groupSummary.holdingDays : computeHoldingDays(earliestDate);
-  const groupStartedAt = groupSummary?.groupStartedAt;
   const companyCount = groupSummary ? groupSummary.companyCount : list.length;
 
   const sectorEntries: Array<[string, number]> = useMemo(() => {
@@ -142,12 +102,6 @@ export const HomeView: React.FC = () => {
     [list]
   );
 
-  const warehousePreview = useMemo(() => {
-    const active = sortedList.filter((c) => c.shares > 0);
-    if (active.length === 0) return '收录公司后自动清点';
-    return active.slice(0, 2).map(formatShortWarehouseItem).join(' · ');
-  }, [sortedList]);
-
   const nextHoleIdx = punchHistory.length < MAX_ACTIVE_SLOTS ? punchHistory.length : -1;
   const retiredCount = punchHistory.filter((p) => !p.active).length;
   const isAtHardCap = remainingPunches === 0;
@@ -155,23 +109,23 @@ export const HomeView: React.FC = () => {
 
   return (
     <View className='bento-page'>
-      {/* 顶部 2×2 Bento 积木区 */}
+      {/* 顶部双格 Bento 积木区 */}
       <View className='bento-top'>
-        {/* 左上：深炭黑总账卡 */}
+        {/* 左上：深炭黑总账卡（默认折叠 Group Financials） */}
         <View
           className='b-tile dark'
           onClick={() => setLedgerExpanded((v) => !v)}
         >
-          <View className='brand-row'>
-            <Image className='brand-emblem-inv' src={oaktreeEmblem} mode='aspectFit' />
-            <View className='brand-text-col'>
-              <Text className='brand-name'>OAKTREE</Text>
-              <Text className='mono-xs'>CLUB // {String(companyCount).padStart(2, '0')} CO.</Text>
-            </View>
-          </View>
-          <Text className='big-val'>{fmtExact(totalDiv)}</Text>
+          <Text className='dark-eyebrow'>
+            {companyCount} 家实业 · 静持第 {holdingDays} 天
+          </Text>
+          <Text className='big-val'>
+            {totalDiv >= 1_000_000 ? fmtCompact(totalDiv) : fmtExact(totalDiv)}
+          </Text>
           <View className='dark-tile-foot'>
-            <Text className='sub-line'>年度参考派现 · 月均 {fmtExact(monthlyDiv)}</Text>
+            <Text className='sub-line'>
+              年度参考 · 月均 {monthlyDiv >= 100_000 ? fmtCompact(monthlyDiv) : fmtExact(monthlyDiv)}
+            </Text>
             <Text className='dark-expand-hint'>{ledgerExpanded ? '收起 ▴' : '明细 ▾'}</Text>
           </View>
         </View>
@@ -206,7 +160,7 @@ export const HomeView: React.FC = () => {
         </View>
       </View>
 
-      {/* 可展开的完整集团财务明细抽屉 */}
+      {/* 可展开的完整集团财务明细抽屉（默认折叠） */}
       {ledgerExpanded && (
         <View className='b-tile ledger-detail-panel'>
           <View className='ledger-detail-head'>
@@ -236,35 +190,10 @@ export const HomeView: React.FC = () => {
         </View>
       )}
 
-      {/* 中排 2 列积木：控股天数 + 仓库入口 */}
-      <View className='bento-mid'>
-        <View className='b-tile'>
-          <View className='seed-row'>
-            <View>
-              <Text className='mono-xs'>HOLDING STREAK</Text>
-              <Text className='streak-val'>{holdingDays} 天</Text>
-            </View>
-            <Image className='seed-emblem' src={oaktreeSeedEmblem} mode='aspectFit' />
-          </View>
-          <Text className='streak-sub'>
-            {groupStartedAt ? `启于 ${groupStartedAt}` : '静持中'}
-          </Text>
-        </View>
-
-        <View
-          className='b-tile warm'
-          onClick={() => setActiveTab('warehouse')}
-        >
-          <Text className='mono-xs warm-kicker'>WAREHOUSE</Text>
-          <Text className='warm-title'>实业入库清点</Text>
-          <Text className='warm-preview'>{warehousePreview}</Text>
-        </View>
-      </View>
-
       {/* 名下实业积木区 */}
       <View className='sec-head'>
         <Text className='sec-title'>名下实业积木</Text>
-        <Text className='sec-meta'>ROIC · 归属分红</Text>
+        <Text className='sec-meta'>{String(companyCount).padStart(2, '0')} HOLDINGS</Text>
       </View>
 
       <View className='co-grid'>
@@ -272,8 +201,11 @@ export const HomeView: React.FC = () => {
           const isHero = idx === 0 && sortedList.length > 0;
           const isNew = justAddedId === item.id;
           const sectorKey = resolvePixelCowSector(item.sector, item.physical.type);
-          const qualityTag = formatQualityTag(item);
-          const outputLine = formatOwnerOutputLine(item);
+          const health = getCompanyHealthBrief(item.id, {
+            healthStatus: item.healthStatus,
+            dividendWarning: item.dividendWarning,
+          });
+          const sharesLabel = item.shares > 0 ? `${item.shares} 股` : '已占孔';
 
           if (isHero) {
             return (
@@ -282,22 +214,17 @@ export const HomeView: React.FC = () => {
                 className={`co-tile wide ${isNew ? 'just-added' : ''}`}
                 onClick={() => openSheet(item.id)}
               >
-                <View className='co-icon-box is-lg'>
-                  <PixelCowIcon companyId={item.id} sector={sectorKey} size={40} />
+                <View className='co-icon-box'>
+                  <PixelCowIcon companyId={item.id} sector={sectorKey} size={36} />
                 </View>
                 <View className='co-wide-body'>
-                  <View className='co-wide-top'>
+                  <View className='co-top is-center'>
                     <Text className='co-wide-name'>{item.name}</Text>
-                    <View className='co-pill'>
-                      <Text>{qualityTag}</Text>
-                    </View>
+                    <Text className='co-shares-pill'>{sharesLabel}</Text>
                   </View>
-                  <Text className='co-out'>{outputLine}</Text>
-                  <View className='co-wide-foot'>
-                    <Text className='co-div is-lg'>{fmtExact(item.dividend)}</Text>
-                    <Text className='co-sh'>
-                      {item.shares > 0 ? `${item.shares}股` : '已占孔'}
-                    </Text>
+                  <View className='co-health'>
+                    <View className={`h-dot ${health.watch ? 'is-watch' : ''}`} />
+                    <Text className='co-health-text'>{health.text}</Text>
                   </View>
                 </View>
               </View>
@@ -310,23 +237,16 @@ export const HomeView: React.FC = () => {
               className={`co-tile ${isNew ? 'just-added' : ''}`}
               onClick={() => openSheet(item.id)}
             >
-              <View>
-                <View className='co-head'>
-                  <View className='co-icon-box'>
-                    <PixelCowIcon companyId={item.id} sector={sectorKey} size={34} />
-                  </View>
-                  <View className='co-pill'>
-                    <Text>{qualityTag}</Text>
-                  </View>
+              <View className='co-top'>
+                <View className='co-icon-box'>
+                  <PixelCowIcon companyId={item.id} sector={sectorKey} size={34} />
                 </View>
-                <Text className='co-name'>{item.name}</Text>
-                <Text className='co-out'>{outputLine}</Text>
+                <Text className='co-shares-pill'>{sharesLabel}</Text>
               </View>
-              <View className='co-foot'>
-                <Text className='co-div'>{fmtCompact(item.dividend)}</Text>
-                <Text className='co-sh'>
-                  {item.shares > 0 ? `${item.shares}股` : '已占孔'}
-                </Text>
+              <Text className='co-name'>{item.name}</Text>
+              <View className='co-health'>
+                <View className={`h-dot ${health.watch ? 'is-watch' : ''}`} />
+                <Text className='co-health-text'>{health.text}</Text>
               </View>
             </View>
           );
@@ -361,6 +281,12 @@ export const HomeView: React.FC = () => {
         <Text className='oak-footer-link' onClick={() => openSheet('__about_compliance__')}>
           口径与底线
         </Text>
+      </View>
+
+      {/* 橡果种子落款 */}
+      <View className='seed-foot'>
+        <Image className='seed-foot-img' src={oaktreeSeedEmblem} mode='aspectFit' />
+        <Text className='seed-foot-text'>一颗橡果 · 静待成林</Text>
       </View>
     </View>
   );
