@@ -26,6 +26,13 @@ interface ActivePunchInfo {
   holeNumber: number;
 }
 
+export interface StampNotice {
+  companyName: string;
+  holeNumber: number;
+  date: string;
+  isBuyback?: boolean;
+}
+
 interface GroupContextValue {
   order: CompanyId[];
   holdings: Record<CompanyId, number>;
@@ -40,6 +47,7 @@ interface GroupContextValue {
   catalogPresetCompanyId: CompanyId | null;
   catalogPresetShares: number | null;
   justAddedId: CompanyId | null;
+  justStamped: StampNotice | null;
   backendStatus: 'connecting' | 'online' | 'offline';
   catalogCompanies: BackendCompany[];
   groupSummary: HoldingGroupSummaryResponse | null;
@@ -58,6 +66,7 @@ interface GroupContextValue {
   markFeedbacksRead: () => Promise<void>;
   setUnreadReplyCount: (n: number) => void;
   clearLastActionError: () => void;
+  clearJustStamped: () => void;
   addCompany: (id: CompanyId, opts?: { shares?: number; reason?: string }) => Promise<boolean>;
   removeCompany: (id: CompanyId) => Promise<boolean>;
   getActivePunchInfo: (id: CompanyId) => ActivePunchInfo | null;
@@ -90,7 +99,26 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [catalogPresetCompanyId, setCatalogPresetCompanyId] = useState<CompanyId | null>(null);
   const [catalogPresetShares, setCatalogPresetShares] = useState<number | null>(null);
   const [justAddedId, setJustAddedId] = useState<CompanyId | null>(null);
+  const [justStamped, setJustStamped] = useState<StampNotice | null>(null);
   const markReadPromiseRef = useRef<Promise<void> | null>(null);
+  const stampTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showStampNotice = useCallback((notice: StampNotice) => {
+    if (stampTimerRef.current) clearTimeout(stampTimerRef.current);
+    setJustStamped(notice);
+    stampTimerRef.current = setTimeout(() => {
+      setJustStamped(null);
+      stampTimerRef.current = null;
+    }, 1150);
+  }, []);
+
+  const clearJustStamped = useCallback(() => {
+    if (stampTimerRef.current) {
+      clearTimeout(stampTimerRef.current);
+      stampTimerRef.current = null;
+    }
+    setJustStamped(null);
+  }, []);
 
   const refreshGroupSummary = useCallback(() => {
     apiRequest<HoldingGroupSummaryResponse>({ path: '/api/v1/holdings/summary', method: 'GET' })
@@ -338,7 +366,13 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setOpenSheetId(null);
           setJustAddedId(id);
           setTimeout(() => setJustAddedId((curr) => (curr === id ? null : curr)), 1500);
-          triggerHaptic('medium');
+          const punchedIdx = punchHistory.findIndex((rec) => rec.companyId === id);
+          showStampNotice({
+            companyName: companyById[id]?.name || id,
+            holeNumber: punchedIdx >= 0 ? punchedIdx + 1 : punchHistory.length,
+            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+            isBuyback: true,
+          });
           return true;
         } catch (err) {
           setCatalogCapWarning(err instanceof ApiError ? err.message : '买回失败，请稍后重试');
@@ -388,7 +422,11 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setJustAddedId(id);
           setTimeout(() => setJustAddedId((curr) => (curr === id ? null : curr)), 1500);
         }
-        triggerHaptic('medium');
+        showStampNotice({
+          companyName: companyById[id]?.name || id,
+          holeNumber: punchHistory.length + 1,
+          date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+        });
         return true;
       } catch (err) {
         const msg = err instanceof ApiError ? err.message : '落孔失败，请确认后端已启动';
@@ -398,7 +436,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setPunchBusy(false);
       }
     },
-    [punchHistory, companyById, applyRemoteState, refreshGroupSummary]
+    [punchHistory, companyById, applyRemoteState, refreshGroupSummary, showStampNotice]
   );
 
   const removeCompany = useCallback(
@@ -466,6 +504,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     catalogPresetCompanyId,
     catalogPresetShares,
     justAddedId,
+    justStamped,
     backendStatus,
     catalogCompanies,
     groupSummary,
@@ -483,6 +522,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     markFeedbacksRead,
     setUnreadReplyCount,
     clearLastActionError,
+    clearJustStamped,
     addCompany,
     removeCompany,
     getActivePunchInfo,
