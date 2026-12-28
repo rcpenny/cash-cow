@@ -31,7 +31,7 @@ bash scripts/verify.sh
 4. **`catalog-single-source`**：21 家核心公司四端强一致——`backend/internal/model/types.go`、`backend/sql/seeds/dev_seed.sql`、`frontend/src/components/PixelCowIcon.tsx`、`frontend/src/domain/calculator.ts`（`formatOwnerOutputLine`）。
 5. **`weapp-bundle-budget`**：`frontend/dist/weapp` 整包严格控制在 **1024 KB 以内**（当前约 **467 KB**，远低于微信 2 MB 主包红线）。
 6. **`project-config-appid`**：确保 `frontend/project.config.json` 保持 `"touristappid"`，防止误提交个人/测试 AppID。
-7. **`weapp-safe-area-bottom`**：检查 `frontend/src/styles/*.css` 中底部固定 Dock / 抽屉滚动容器样式必须包含 `env(safe-area-inset-bottom)`，防止 iPhone 全面屏 Home Bar 遮挡。
+7. **`weapp-safe-area-bottom`**：检查 `frontend/src/styles/*.css` 中底部浮空 Dock / 主滚动容器 / 抽屉滚动容器样式必须包含 `env(safe-area-inset-bottom)`，防止 iPhone 全面屏 Home Bar 遮挡。
 8. **`no-bare-fr-grid-tracks`**：检查 `frontend/src/styles/*.css` 中多列 `grid-template-columns` 禁止出现未包裹 `minmax(0, ...)` 的裸 `fr` 轨道，防止 375px 小屏被大数字撑破。
 9. **`no-dead-user-api-routes`**：静态解析 `backend/internal/handler/api.go` 中 `RegisterRoutes` 注册的所有用户端路由（排除 `/api/v1/health` 与管理端 `/api/v1/admin/*`、`/admin/*`），逐一校验在 `frontend/src/` 中均有实际调用，自动拦截遗留死 API。
 
@@ -55,9 +55,10 @@ bash scripts/verify.sh
 2. 测试前后用 `shasum -a 256 backend/data/dev-openid-local.json` 校验哈希完全一致，并删除临时测试文件。
 
 ### 2. 核心页面验收清单
-- **总部 Tab**：顶部双积木（深炭黑总账卡顶部显示 `X 家实业 · 静持第 Y 天` 且去重复 Logo、默认折叠 Group Financials 点 `明细 ▾` 展开；鼠尾草绿 20 孔微点阵弹层安静落孔与空仓买回）正常；名下实业积木符合纯净语法（木刻徽标 + 右上角无逗号持股数 + 公司名 + 底部一句话经营现状及绿/琥珀微点 + 虚线添加卡）；单公司档案抽屉去重（无重复年度参考分红 KPI 卡，第 3 格展示真实 ROIC/ROE）且增减持/0 股清仓正常；页脚彩色橡果种子（`一颗橡果 · 静待成林`）与版权文字链（`初心与思路 · 许愿与反馈 · 口径与底线`）及未读红点同步消退。
-- **电报 Tab**：近 14 天法定大事 Bento 卡片流与安静留白空态正常，断连时显示离线重试条。
-- **2 Tab 浮空 Dock 与安全区**：底栏深炭黑浮空 Dock 仅呈现 `总部 · 电报` 2 Tab，iPhone 全面屏底部留出安全区不遮挡内容。
+- **总部 Tab**：顶层并排双卡（左油墨黑集团汇总卡大号分红、集团实体宣言、默认折叠 6 项 TTM 明细点 `明细 ▾` 展开；右淡橡叶绿二十孔物理硬卡 4×5 点阵无荧光橙催促点，点击翻出完整物理硬卡弹层、安静落孔与空仓买回）正常；实业积木卡直接呈现实物产出与右上角无逗号持股数，好公司不显示绿点、仅分红预警以琥珀色轻点提示；单公司档案抽屉去重（第 3 格展示真实 ROIC/ROE）与增减持/0 股清仓正常；页脚彩色橡果种子（`一颗橡果 · 静待成林`）与版权文字链及未读红点同步消退。
+- **0 持仓 1 秒体验卡**：0 持仓时首屏正常呈现 `贵州茅台`/`招商银行`/`长江电力` 切换与 `100/500/1000 股` 无逗号试算，实时更新实物产出与分红，点「为它落第 1 孔」可直通打孔入账。
+- **电报 Tab**：近 14 天在持公司法定大事卡片流与安静留白空态正常，断连时显示离线重试条。
+- **2 Tab 浮空 Dock、三原色与安全区**：底栏极简 2 Tab 油墨黑浮空 Dock（`总部` · `电报`，纯白激活态 + 棉纸渐变底托）正常；全站仅棉纸白 `#F4F2EC`/`#FFFFFF` + 油墨黑 `#181A18` + 橡叶深绿 `#1E4631`（预警琥珀 `#B45309`），无青柠绿/信号橙与装饰英文 `//`；iPhone 全面屏底部留足 `safe-area-inset-bottom` 不遮挡页脚与抽屉。
 
 ---
 

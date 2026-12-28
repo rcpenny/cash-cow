@@ -1,11 +1,12 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo } from 'react';
 import Taro from '@tarojs/taro';
 import { View, Text, Image } from '@tarojs/components';
 import { useGroupStore } from '@/store/GroupContext';
-import type { TabKey } from '@/domain/types';
 import { HomeView } from '@/views/HomeView';
 import { TimelineView } from '@/views/TimelineView';
 import { FactorySheet } from '@/components/FactorySheet';
+import { triggerHaptic } from '@/platform/haptic';
+import type { TabKey } from '@/domain/types';
 import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
 
 const IS_WEAPP = process.env.TARO_ENV === 'weapp';
@@ -16,8 +17,7 @@ const DOCK_TABS: Array<{ key: TabKey; label: string }> = [
 ];
 
 export default function IndexPage() {
-  const { activeTab, setActiveTab, backendStatus, retryBootstrap, unreadReplyCount } = useGroupStore();
-  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const { activeTab, setActiveTab, backendStatus, retryBootstrap } = useGroupStore();
 
   const weappNavStyle = useMemo<React.CSSProperties | undefined>(() => {
     if (!IS_WEAPP) return undefined;
@@ -39,10 +39,9 @@ export default function IndexPage() {
   }, []);
 
   const handleTabSwitch = (key: TabKey) => {
+    if (key === activeTab) return;
+    triggerHaptic('light');
     setActiveTab(key);
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = 0;
-    }
   };
 
   return (
@@ -51,9 +50,9 @@ export default function IndexPage() {
         <View className='preview-toolbar'>
           <View className='preview-brand'>
             <View className='dot-live' />
-            <Text>OAKTREE CLUB // BENTO NEO-CRAFT</Text>
+            <Text>橡树俱乐部</Text>
           </View>
-          <Text className='preview-hint'>橡树俱乐部 · 买股票就是买公司</Text>
+          <Text className='preview-hint'>买股票就是买公司</Text>
         </View>
       )}
 
@@ -63,7 +62,7 @@ export default function IndexPage() {
           <View className='oak-navbar' style={weappNavStyle}>
             <View className='oak-nav-brand'>
               <Image className='oak-nav-mark' src={oaktreeEmblem} mode='aspectFit' />
-              <Text className='oak-nav-title'>OAKTREE CLUB</Text>
+              <Text className='oak-nav-title'>橡树俱乐部</Text>
             </View>
             {!IS_WEAPP && (
               <View className='wx-capsule'>
@@ -75,11 +74,7 @@ export default function IndexPage() {
           </View>
 
           {/* 主滚动区 */}
-          <View
-            className='phone-scroll'
-            // @ts-ignore H5 scroll ref
-            ref={scrollRef}
-          >
+          <View className='phone-scroll'>
             {backendStatus !== 'online' && (
               <View className={`bento-status-strip ${backendStatus === 'offline' ? 'is-offline' : ''}`}>
                 <Text className='bento-status-text'>
@@ -98,27 +93,26 @@ export default function IndexPage() {
             {activeTab === 'timeline' && <TimelineView />}
           </View>
 
-          {/* 底部弹层 */}
-          <FactorySheet />
-
-          {/* 两段式深炭黑浮空 Dock */}
-          <View className='bottom-dock'>
-            {DOCK_TABS.map((t) => {
-              const active = activeTab === t.key;
-              return (
-                <View
-                  key={t.key}
-                  className={`dock-btn ${active ? 'active' : ''}`}
-                  onClick={() => handleTabSwitch(t.key)}
-                >
-                  <Text className='dock-btn-label'>{t.label}</Text>
-                  {t.key === 'ledger' && unreadReplyCount > 0 && (
-                    <View className={`dock-unread-dot ${active ? 'is-on-lime' : ''}`} />
-                  )}
-                </View>
-              );
-            })}
+          {/* 极简 2 Tab 油墨黑浮空 Dock（外层渐变遮罩防止底部文字漏到 Home Bar 下方） */}
+          <View className='bottom-dock-wrap'>
+            <View className='bottom-dock'>
+              {DOCK_TABS.map((t) => {
+                const isActive = activeTab === t.key;
+                return (
+                  <View
+                    key={t.key}
+                    className={`dock-btn ${isActive ? 'active' : ''}`}
+                    onClick={() => handleTabSwitch(t.key)}
+                  >
+                    <Text className='dock-btn-label'>{t.label}</Text>
+                  </View>
+                );
+              })}
+            </View>
           </View>
+
+          {/* 底部弹层（20孔硬卡 / 严选名录 / 单公司档案 / 关于与回信） */}
+          <FactorySheet />
         </View>
       </View>
     </View>

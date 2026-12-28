@@ -22,13 +22,13 @@
 ## 二、工程结构
 
 - **前端 `frontend/src/`**：
-  - `styles/`：`bento-oak.css`（2026 Bento Neo-Craft 视觉 Token 与组件样式）
+  - `styles/`：`bento-oak.css`（三原色橡木棉纸视觉 Token 与组件样式）
   - `domain/`：`calculator.ts`、`catalog.ts`、`types.ts`
   - `platform/`：`request.ts`（`callContainer` + 本地 HTTP 适配）、`svgDataUri.ts`（零依赖 Base64 SVG 编码）、`haptic.ts`
   - `store/`：`GroupContext.tsx`
-  - `components/`：`PixelCowIcon.tsx`（21 家原创套色木刻徽标）、`PunchCardBanner.tsx`（20 孔打孔卡弹层）、`FactorySheet.tsx`（去重后的单公司档案，第 3 格展示 ROIC/ROE / 名录搜索 / 许愿与说明抽屉）
-  - `views/`：`HomeView.tsx`（总部：顶部双积木 + 纯净实业积木卡 + 页脚橡果）、`TimelineView.tsx`（电报）
-  - `pages/index/index.tsx`：极简 2 Tab 深炭黑浮空 Dock（`ledger | timeline`）与离线重试条
+  - `components/`：`PixelCowIcon.tsx`（21 家原创套色木刻徽标）、`PunchCardBanner.tsx`（20 孔物理硬卡弹层）、`FactorySheet.tsx`（去重后的单公司档案，第 3 格展示 ROIC/ROE / 名录搜索 / 许愿与说明抽屉）
+  - `views/`：`HomeView.tsx`（总部：顶层并排双卡 + 实物产出实业网格 + 0 持仓 1 秒体验卡 + 页脚橡果）、`TimelineView.tsx`（电报）
+  - `pages/index/index.tsx`：极简 2 Tab 油墨黑浮空 Dock（`总部` · `电报`，纯白激活态 + 棉纸渐变安全区底托）与离线重试条
 - **后端 `backend/`**：
   - `cmd/server`（HTTP 服务 + 定时任务 HTTP 触发器）、`cmd/cron`（CLI 定时任务）
   - `internal/config/`、`internal/handler/`、`internal/middleware/`、`internal/domain/summary/`（`big.Rat` 穿透汇总）、`internal/jobs/`、`internal/store/`（`Store` 接口 + `LocalJSONStore` + `MySQLStore`）
