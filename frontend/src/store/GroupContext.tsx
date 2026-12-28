@@ -109,7 +109,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     stampTimerRef.current = setTimeout(() => {
       setJustStamped(null);
       stampTimerRef.current = null;
-    }, 1150);
+    }, 2000);
   }, []);
 
   const clearJustStamped = useCallback(() => {

@@ -764,7 +764,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(244, 242, 236, 0.28);
-  animation: stampFadeOut 1.15s ease forwards;
+  animation: stampFadeOut 2s ease forwards;
 }
 
 .oak-stamp-seal {
@@ -830,7 +830,7 @@
 }
 
 @keyframes stampFadeOut {
-  0%, 76% {
+  0%, 82% {
     opacity: 1;
   }
   100% {
