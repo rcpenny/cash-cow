@@ -86,6 +86,13 @@ export function buildComputedCompanyFromApi(
       grossMargin,
       roic,
       roe,
+      healthNote: holding.healthNote ?? company?.healthNote ?? visual.healthNote,
+      healthStatus: holding.healthStatus ?? company?.healthStatus ?? visual.healthStatus,
+      dividendNote: holding.healthNote ?? company?.healthNote ?? visual.dividendNote,
+      dividendWarning:
+        holding.healthStatus === 'watch' ||
+        company?.healthStatus === 'watch' ||
+        visual.dividendWarning,
       physical: {
         ...visual.physical,
         unitName: pj?.unitName || visual.physical.unitName,
@@ -142,6 +149,10 @@ export function buildComputedCompanyFromApi(
       grossMargin,
       roic,
       roe,
+      healthNote: company.healthNote ?? visual.healthNote,
+      healthStatus: company.healthStatus ?? visual.healthStatus,
+      dividendNote: company.healthNote ?? visual.dividendNote,
+      dividendWarning: company.healthStatus === 'watch' || visual.dividendWarning,
       physical: {
         ...visual.physical,
         unitName: pj?.unitName || visual.physical.unitName,

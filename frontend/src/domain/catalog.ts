@@ -195,6 +195,56 @@ const SECTOR_PHYSICAL_TYPE: Record<number, PhysicalType> = {
   9: 'energy',     // 材料
 };
 
+export interface CompanyHealthBrief {
+  text: string;
+  watch: boolean;
+}
+
+const COMPANY_HEALTH_BRIEFS: Record<string, CompanyHealthBrief> = {
+  moutai: { text: '现金流充沛 · 持续回购', watch: false },
+  cmb: { text: '分红稳健 · 拨备厚实', watch: false },
+  midea: { text: '高分红 · 持续注销回购', watch: false },
+  wuliangye: { text: '履约分红 · 跟踪动销', watch: true },
+  cypc: { text: '永续水电 · 现金稳健', watch: false },
+  yili: { text: '刚需乳业 · 高比例分红', watch: false },
+  abc: { text: '县域护城河 · 派息稳定', watch: false },
+  pingan: { text: '综合金融 · 分红稳步增', watch: false },
+  shenhua: { text: '煤电一体 · 现金流充沛', watch: false },
+  cnooc: { text: '低桶油成本 · 高息厚实', watch: false },
+  petrochina: { text: '油气大动脉 · 现金强劲', watch: false },
+  gree: { text: '现金储备厚 · 回购分红', watch: false },
+  haier: { text: '全球白电 · 稳步提分红', watch: false },
+  fuyao: { text: '汽玻龙头 · 长期高派息', watch: false },
+  cmcc: { text: '通信基建 · 高分红承诺', watch: false },
+  ctcc: { text: '宽带云网 · 派息率提升', watch: false },
+  focus_media: { text: '梯媒垄断 · 低开支高息', watch: false },
+  yunnan_baiyao: { text: '保密配方 · 高比例分红', watch: false },
+  mindray: { text: '器械平台 · 高毛利派息', watch: false },
+  zijin: { text: '金铜扩产 · 分红创新高', watch: false },
+  wanhua: { text: '化工壁垒 · 稳健回报', watch: false },
+};
+
+/**
+ * 为首页积木卡生成极简一句话经营现状短评（不堆砌数字、杜绝截断）
+ */
+export function getCompanyHealthBrief(
+  id: CompanyId,
+  opts?: { healthStatus?: 'healthy' | 'watch'; dividendWarning?: boolean }
+): CompanyHealthBrief {
+  const preset = COMPANY_HEALTH_BRIEFS[id];
+  const watch =
+    opts?.healthStatus === 'watch' ||
+    Boolean(opts?.dividendWarning) ||
+    Boolean(preset?.watch);
+  if (preset) {
+    return { text: preset.text, watch };
+  }
+  return {
+    text: watch ? '跟踪经营 · 关注现金流' : '经营稳健 · 现金分红',
+    watch,
+  };
+}
+
 /**
  * 解除前端硬编码：有定制配置走 COMPANIES，其余所有后端 A 股现金牛自动按行业生成完整视图模型。
  */

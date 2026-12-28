@@ -31,6 +31,8 @@ export interface CompanyProfile {
   grossMargin: number;
   roic?: number | null;
   roe?: number | null;
+  healthNote?: string;
+  healthStatus?: 'healthy' | 'watch';
   netProfit: number;
   freeCashFlow: number;
   totalDividend: number;
@@ -52,7 +54,7 @@ export interface ComputedCompany extends CompanyProfile {
   physicalVal: number;
 }
 
-export type TabKey = 'ledger' | 'warehouse' | 'timeline';
+export type TabKey = 'ledger' | 'timeline';
 export type SheetTarget =
   | null
   | CompanyId
@@ -127,6 +129,8 @@ export interface BackendCompany {
   employeeCnt?: number | null;
   physicalJson?: BackendPhysicalJSON;
   admissionNote: string;
+  healthNote?: string;
+  healthStatus?: 'healthy' | 'watch';
   isCashCow: boolean;
 }
 
@@ -173,6 +177,8 @@ export interface BackendHoldingSummaryItem {
   exclusiveSeconds: string;
   physicalVal: string | null;
   physicalJson?: BackendPhysicalJSON;
+  healthNote?: string;
+  healthStatus?: 'healthy' | 'watch';
 }
 
 export interface HoldingGroupSummaryResponse {

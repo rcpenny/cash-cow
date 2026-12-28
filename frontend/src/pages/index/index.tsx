@@ -4,7 +4,6 @@ import { View, Text, Image } from '@tarojs/components';
 import { useGroupStore } from '@/store/GroupContext';
 import type { TabKey } from '@/domain/types';
 import { HomeView } from '@/views/HomeView';
-import { WarehouseView } from '@/views/WarehouseView';
 import { TimelineView } from '@/views/TimelineView';
 import { FactorySheet } from '@/components/FactorySheet';
 import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
@@ -12,8 +11,7 @@ import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
 const IS_WEAPP = process.env.TARO_ENV === 'weapp';
 
 const DOCK_TABS: Array<{ key: TabKey; label: string }> = [
-  { key: 'ledger', label: '总账' },
-  { key: 'warehouse', label: '仓库' },
+  { key: 'ledger', label: '总部' },
   { key: 'timeline', label: '电报' },
 ];
 
@@ -97,14 +95,13 @@ export default function IndexPage() {
               </View>
             )}
             {activeTab === 'ledger' && <HomeView />}
-            {activeTab === 'warehouse' && <WarehouseView />}
             {activeTab === 'timeline' && <TimelineView />}
           </View>
 
           {/* 底部弹层 */}
           <FactorySheet />
 
-          {/* 三段式深炭黑浮空 Dock */}
+          {/* 两段式深炭黑浮空 Dock */}
           <View className='bottom-dock'>
             {DOCK_TABS.map((t) => {
               const active = activeTab === t.key;
