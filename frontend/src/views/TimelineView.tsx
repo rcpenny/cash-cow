@@ -1,11 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import { View, Text, Image } from '@tarojs/components';
-import { apiRequest } from '@/platform/request';
-import type {
-  BackendEventFeedItem,
-  BackendEventsResponse,
-  EventCategory,
-} from '@/domain/types';
+import type { BackendEventFeedItem, EventCategory } from '@/domain/types';
 import { useGroupStore } from '@/store/GroupContext';
 import { PixelCowIcon, resolvePixelCowSector } from '@/components/PixelCowIcon';
 import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
@@ -28,68 +23,34 @@ function resolveEventTag(ev: BackendEventFeedItem): { label: string; tone: Event
 }
 
 export const TimelineView: React.FC = () => {
-  const { holdings, openSheet, getComputedCompany } = useGroupStore();
-  const [events, setEvents] = useState<BackendEventFeedItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [errorMsg, setErrorMsg] = useState<string>('');
-  const [reloadTick, setReloadTick] = useState<number>(0);
+  const {
+    holdings,
+    recentEvents,
+    eventsLoading,
+    eventsError,
+    reloadEvents,
+    openSheet,
+    getComputedCompany,
+  } = useGroupStore();
 
-  const holdingsKey = JSON.stringify(holdings);
-  const hasHoldings = Object.values(holdings).some((s) => (s || 0) > 0);
-
-  const retryLoad = useCallback(() => {
-    setReloadTick((n) => n + 1);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setErrorMsg('');
-
-    apiRequest<BackendEventsResponse>({
-      path: '/api/v1/events',
-      method: 'GET',
-    })
-      .then((res) => {
-        if (cancelled) return;
-        setEvents(Array.isArray(res?.events) ? res.events : []);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setEvents([]);
-          setErrorMsg('无法连接后端动态服务');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [holdingsKey, reloadTick]);
+  const hasHoldings = Object.values(holdings).some((s) => Number(s) > 0);
 
   return (
     <View className='bento-page'>
-      <View className='tl-hero'>
-        <View>
-          <Text className='mono-xs tl-kicker'>DISPATCHES // 14 DAYS</Text>
-          <Text className='tl-title'>集团经营电报</Text>
-        </View>
-        <View className='tl-count-pill'>
-          <Text>{loading ? '同步中' : `${events.length} 条`}</Text>
-        </View>
+      <View className='tl-header'>
+        <Text className='tl-title'>实业电报</Text>
+        <Text className='tl-window'>近 14 日法定大事</Text>
       </View>
 
-      {loading ? (
+      {eventsLoading ? (
         <View className='tl-empty-card'>
           <Image className='tl-empty-emblem' src={oaktreeEmblem} mode='aspectFit' />
           <Text className='tl-empty-title'>正在接收最新公告...</Text>
         </View>
-      ) : errorMsg ? (
+      ) : eventsError ? (
         <View className='tl-empty-card'>
-          <Text className='tl-empty-title'>{errorMsg}</Text>
-          <View className='bento-btn is-dark' style={{ marginTop: '14px' }} onClick={retryLoad}>
+          <Text className='tl-empty-title'>{eventsError}</Text>
+          <View className='bento-btn is-dark' style={{ marginTop: '14px' }} onClick={reloadEvents}>
             <Text>重新加载</Text>
           </View>
         </View>
@@ -97,18 +58,16 @@ export const TimelineView: React.FC = () => {
         <View className='tl-empty-card'>
           <Image className='tl-empty-emblem' src={oaktreeEmblem} mode='aspectFit' />
           <Text className='tl-empty-title'>尚未收录在持实业</Text>
-          <Text className='tl-empty-sub'>
-            收录你的第一家现金牛后，这里将只推送名下公司的重大分红、回购与财报电报。
-          </Text>
+          <Text className='tl-empty-sub'>打孔收录你持有的公司后，将自动为你汇总近 14 日分红、回购与财报公告。</Text>
           <View
             className='bento-btn is-dark'
-            style={{ marginTop: '14px' }}
+            style={{ marginTop: '16px' }}
             onClick={() => openSheet('__company_catalog__')}
           >
             <Text>去打孔收录</Text>
           </View>
         </View>
-      ) : events.length === 0 ? (
+      ) : recentEvents.length === 0 ? (
         <View className='tl-empty-card'>
           <Image className='tl-empty-emblem' src={oaktreeEmblem} mode='aspectFit' />
           <Text className='tl-empty-title'>近 14 日无重大法定公告</Text>
@@ -116,7 +75,7 @@ export const TimelineView: React.FC = () => {
         </View>
       ) : (
         <View className='tl-list'>
-          {events.map((ev) => {
+          {recentEvents.map((ev) => {
             const tag = resolveEventTag(ev);
             const comp = getComputedCompany(ev.companyId);
             const sectorKey = resolvePixelCowSector(comp.sector, comp.physical.type);

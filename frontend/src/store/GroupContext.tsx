@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { buildComputedCompanyFromApi } from '@/domain/calculator';
 import type {
   BackendCompany,
+  BackendEventFeedItem,
+  BackendEventsResponse,
   BackendFeedbackListResponse,
   BackendHoldingSummaryItem,
   CompaniesCatalogResponse,
@@ -36,19 +38,23 @@ interface GroupContextValue {
   lastActionError: string | null;
   unreadReplyCount: number;
   catalogPresetCompanyId: CompanyId | null;
+  catalogPresetShares: number | null;
   justAddedId: CompanyId | null;
   backendStatus: 'connecting' | 'online' | 'offline';
   catalogCompanies: BackendCompany[];
   groupSummary: HoldingGroupSummaryResponse | null;
+  recentEvents: BackendEventFeedItem[];
+  eventsLoading: boolean;
+  eventsError: string;
   punchBusy: boolean;
   getComputedCompany: (id: CompanyId, overrideShares?: number) => ComputedCompany;
 
   setActiveTab: (tab: TabKey) => void;
   openSheet: (target: SheetTarget) => void;
-  openBuybackCatalog: (id: CompanyId) => void;
+  openBuybackCatalog: (id: CompanyId, presetShares?: number) => void;
   closeSheet: () => void;
   retryBootstrap: () => void;
-  refreshUnreadReplies: () => Promise<void>;
+  reloadEvents: () => void;
   markFeedbacksRead: () => Promise<void>;
   setUnreadReplyCount: (n: number) => void;
   clearLastActionError: () => void;
@@ -68,16 +74,21 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [catalogCompanies, setCatalogCompanies] = useState<BackendCompany[]>([]);
   const [fxRates, setFxRates] = useState<Record<string, number>>({});
   const [groupSummary, setGroupSummary] = useState<HoldingGroupSummaryResponse | null>(null);
+  const [recentEvents, setRecentEvents] = useState<BackendEventFeedItem[]>([]);
+  const [eventsLoading, setEventsLoading] = useState<boolean>(false);
+  const [eventsError, setEventsError] = useState<string>('');
+  const [eventsReloadTick, setEventsReloadTick] = useState<number>(0);
   const [punchBusy, setPunchBusy] = useState(false);
 
   const remainingPunches = Math.max(0, MAX_ACTIVE_SLOTS - punchHistory.length);
 
-  const [activeTab, setActiveTabState] = useState<TabKey>('ledger');
+  const [activeTab, setActiveTab] = useState<TabKey>('ledger');
   const [openSheetId, setOpenSheetId] = useState<SheetTarget>(null);
   const [catalogCapWarning, setCatalogCapWarning] = useState<string | null>(null);
   const [lastActionError, setLastActionError] = useState<string | null>(null);
   const [unreadReplyCount, setUnreadReplyCount] = useState<number>(0);
   const [catalogPresetCompanyId, setCatalogPresetCompanyId] = useState<CompanyId | null>(null);
+  const [catalogPresetShares, setCatalogPresetShares] = useState<number | null>(null);
   const [justAddedId, setJustAddedId] = useState<CompanyId | null>(null);
   const markReadPromiseRef = useRef<Promise<void> | null>(null);
 
@@ -176,6 +187,43 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     loadInitialData();
   }, [loadInitialData]);
 
+  const holdingsKey = JSON.stringify(holdings);
+  const hasHoldings = Object.values(holdings).some((s) => (s || 0) > 0);
+
+  useEffect(() => {
+    if (backendStatus !== 'online' || !hasHoldings) {
+      setRecentEvents([]);
+      setEventsLoading(false);
+      setEventsError('');
+      return;
+    }
+    let cancelled = false;
+    setEventsLoading(true);
+    setEventsError('');
+    apiRequest<BackendEventsResponse>({ path: '/api/v1/events', method: 'GET' })
+      .then((res) => {
+        if (!cancelled) {
+          setRecentEvents(Array.isArray(res?.events) ? res.events : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setRecentEvents([]);
+          setEventsError('无法连接实业电报服务');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setEventsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [backendStatus, hasHoldings, holdingsKey, eventsReloadTick]);
+
+  const reloadEvents = useCallback(() => {
+    setEventsReloadTick((n) => n + 1);
+  }, []);
+
   const retryBootstrap = useCallback(() => {
     loadInitialData();
   }, [loadInitialData]);
@@ -219,23 +267,22 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [order, getComputedCompany]
   );
 
-  const setActiveTab = useCallback((tab: TabKey) => {
-    setActiveTabState(tab);
-  }, []);
-
   const openSheet = useCallback((target: SheetTarget) => {
     setCatalogPresetCompanyId(null);
+    setCatalogPresetShares(null);
     setOpenSheetId(target);
   }, []);
 
-  const openBuybackCatalog = useCallback((id: CompanyId) => {
+  const openBuybackCatalog = useCallback((id: CompanyId, presetShares?: number) => {
     setCatalogPresetCompanyId(id);
+    setCatalogPresetShares(presetShares !== undefined ? presetShares : null);
     setOpenSheetId('__company_catalog__');
   }, []);
 
   const closeSheet = useCallback(() => {
     setOpenSheetId(null);
     setCatalogPresetCompanyId(null);
+    setCatalogPresetShares(null);
     setCatalogCapWarning(null);
     setLastActionError(null);
   }, []);
@@ -256,9 +303,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [punchHistory]
   );
 
-  // 加入展柜 / 直接确认落孔（无盲盒倒计时）：
-  // - 若公司已在永久打孔席位中（之前清仓为 0 股），直接 POST /api/v1/holdings/shares 买回（免耗孔）；
-  // - 若为新公司，直接落孔（支持 0 股先占席位），落库后静默入柜。
   const addCompany = useCallback(
     async (id: CompanyId, opts?: { shares?: number; reason?: string }): Promise<boolean> => {
       const targetShares = opts?.shares !== undefined ? Math.max(0, Math.round(opts.shares)) : 0;
@@ -292,7 +336,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           refreshGroupSummary();
           setCatalogCapWarning(null);
           setOpenSheetId(null);
-          setActiveTabState('ledger');
           setJustAddedId(id);
           setTimeout(() => setJustAddedId((curr) => (curr === id ? null : curr)), 1500);
           triggerHaptic('medium');
@@ -338,7 +381,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           refreshGroupSummary();
         }
         setCatalogCapWarning(null);
-        setActiveTabState('ledger');
         if (targetShares === 0) {
           setOpenSheetId('__punch_card__');
         } else {
@@ -359,7 +401,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [punchHistory, companyById, applyRemoteState, refreshGroupSummary]
   );
 
-  // 清仓：持股数置为 0（移出展柜，保留永久打孔席位，以后买回不耗孔）
   const removeCompany = useCallback(
     async (id: CompanyId): Promise<boolean> => {
       setPunchBusy(true);
@@ -423,10 +464,14 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     lastActionError,
     unreadReplyCount,
     catalogPresetCompanyId,
+    catalogPresetShares,
     justAddedId,
     backendStatus,
     catalogCompanies,
     groupSummary,
+    recentEvents,
+    eventsLoading,
+    eventsError,
     punchBusy,
     getComputedCompany,
     setActiveTab,
@@ -434,7 +479,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     openBuybackCatalog,
     closeSheet,
     retryBootstrap,
-    refreshUnreadReplies,
+    reloadEvents,
     markFeedbacksRead,
     setUnreadReplyCount,
     clearLastActionError,

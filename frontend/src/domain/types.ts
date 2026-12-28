@@ -55,6 +55,7 @@ export interface ComputedCompany extends CompanyProfile {
 }
 
 export type TabKey = 'ledger' | 'timeline';
+
 export type SheetTarget =
   | null
   | CompanyId

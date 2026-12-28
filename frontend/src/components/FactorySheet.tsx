@@ -38,6 +38,7 @@ export const FactorySheet: React.FC = () => {
     lastActionError,
     clearLastActionError,
     catalogPresetCompanyId,
+    catalogPresetShares,
     markFeedbacksRead,
     setUnreadReplyCount,
     addCompany,
@@ -92,12 +93,18 @@ export const FactorySheet: React.FC = () => {
       setSearchResults([]);
     } else if (catalogPresetCompanyId) {
       setPendingAddId(catalogPresetCompanyId);
-      setAddSharesText(String(COMPANIES[catalogPresetCompanyId]?.stepShares ?? 100));
+      setAddSharesText(
+        String(
+          catalogPresetShares !== null
+            ? catalogPresetShares
+            : COMPANIES[catalogPresetCompanyId]?.stepShares ?? 100
+        )
+      );
       setAddReason('');
       setSearchQuery('');
       setSearchResults([]);
     }
-  }, [openSheetId, catalogPresetCompanyId]);
+  }, [openSheetId, catalogPresetCompanyId, catalogPresetShares]);
 
   useEffect(() => {
     if (openSheetId !== '__about_feedback__') return;
@@ -239,15 +246,22 @@ export const FactorySheet: React.FC = () => {
         .filter((rec) => !order.includes(rec.companyId))
         .map((rec) => rec.companyId);
 
+      const defaultIds: CompanyId[] =
+        catalogPresetCompanyId && !emptyPunchedIds.includes(catalogPresetCompanyId)
+          ? [catalogPresetCompanyId, ...emptyPunchedIds]
+          : emptyPunchedIds;
+
       const displayIds: CompanyId[] = trimmedQuery
         ? searchResults.map((c) => c.id)
-        : emptyPunchedIds;
+        : defaultIds;
 
       return (
         <View className='catalog-sheet'>
           <View className='sheet-header'>
             <View>
-              <Text className='sheet-kicker'>CATALOG // {remainingPunches}/{MAX_ACTIVE_SLOTS} OPEN</Text>
+              <Text className='sheet-kicker'>
+                严选名录 · 余 {remainingPunches}/{MAX_ACTIVE_SLOTS} 孔
+              </Text>
               <Text className='sheet-title'>
                 {remainingPunches === 0 ? '买回空仓实业' : '打孔收录新实业'}
               </Text>
@@ -436,8 +450,8 @@ export const FactorySheet: React.FC = () => {
         <View>
           <View className='sheet-header'>
             <View>
-              <Text className='sheet-kicker'>OPERATING PHILOSOPHY</Text>
-              <Text className='sheet-title'>橡树俱乐部 · 初心与思路</Text>
+              <Text className='sheet-kicker'>关于橡树俱乐部</Text>
+              <Text className='sheet-title'>初心与思路</Text>
             </View>
             <View className='sheet-close-btn' onClick={closeSheet}>
               <Text>✕</Text>
@@ -463,8 +477,8 @@ export const FactorySheet: React.FC = () => {
         <View>
           <View className='sheet-header'>
             <View>
-              <Text className='sheet-kicker'>METHODOLOGY & PRINCIPLES</Text>
-              <Text className='sheet-title'>计算口径 & 不为清单</Text>
+              <Text className='sheet-kicker'>计算口径与底线</Text>
+              <Text className='sheet-title'>计算口径与不为清单</Text>
             </View>
             <View className='sheet-close-btn' onClick={closeSheet}>
               <Text>✕</Text>
@@ -518,7 +532,7 @@ export const FactorySheet: React.FC = () => {
         <View>
           <View className='sheet-header'>
             <View>
-              <Text className='sheet-kicker'>WISHLIST & FEEDBACK</Text>
+              <Text className='sheet-kicker'>总部信箱</Text>
               <Text className='sheet-title'>许愿与回信</Text>
             </View>
             <View className='sheet-close-btn' onClick={closeSheet}>
@@ -574,10 +588,10 @@ export const FactorySheet: React.FC = () => {
                 <View className='fb-box-head'>
                   <Text className='mono-xs'>
                     {fbCategory === 'wishlist'
-                      ? 'WISHLIST'
+                      ? '许愿公司'
                       : fbCategory === 'suggestion'
-                        ? 'SUGGESTION'
-                        : 'BUG REPORT'}
+                        ? '功能建议'
+                        : '问题反馈'}
                   </Text>
                   <Text className='mono-xs'>{fbContent.length} / 500</Text>
                 </View>
@@ -759,7 +773,7 @@ export const FactorySheet: React.FC = () => {
         <View className='bento-share-card'>
           <View className='bento-share-top'>
             <View>
-              <Text className='mono-xs'>CURRENT HOLDINGS</Text>
+              <Text className='mono-xs'>当前持股</Text>
               <Text className='bento-share-val'>{c.shares} 股</Text>
             </View>
             <View
@@ -1002,8 +1016,10 @@ export const FactorySheet: React.FC = () => {
         <View className='sheet-grabber-wrap' onClick={closeSheet}>
           <View className='sheet-grabber' />
         </View>
-        <ScrollView scrollY className='sheet-content'>
-          {renderBody()}
+        <ScrollView scrollY className='sheet-scroll'>
+          <View className='sheet-content'>
+            {renderBody()}
+          </View>
         </ScrollView>
       </View>
     </View>
