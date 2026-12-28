@@ -5,7 +5,6 @@ import { useGroupStore } from '@/store/GroupContext';
 import { HomeView } from '@/views/HomeView';
 import { TimelineView } from '@/views/TimelineView';
 import { FactorySheet } from '@/components/FactorySheet';
-import { triggerHaptic } from '@/platform/haptic';
 import type { TabKey } from '@/domain/types';
 import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
 
@@ -40,7 +39,6 @@ export default function IndexPage() {
 
   const handleTabSwitch = (key: TabKey) => {
     if (key === activeTab) return;
-    triggerHaptic('light');
     setActiveTab(key);
   };
 

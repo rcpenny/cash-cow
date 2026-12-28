@@ -15,7 +15,6 @@ import type {
   SheetTarget,
   TabKey,
 } from '@/domain/types';
-import { triggerHaptic } from '@/platform/haptic';
 import { ApiError, apiRequest } from '@/platform/request';
 
 export const MAX_ACTIVE_SLOTS = 20;
@@ -452,7 +451,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         refreshGroupSummary();
         setCatalogCapWarning(null);
         setLastActionError(null);
-        triggerHaptic('medium');
         return true;
       } catch (err) {
         const msg = err instanceof ApiError ? err.message : '清仓失败，请稍后重试';
@@ -478,7 +476,6 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         });
         applyRemoteState(remote);
         refreshGroupSummary();
-        triggerHaptic('medium');
         return true;
       } catch (err) {
         setLastActionError(err instanceof ApiError ? err.message : '保存失败，请确认网络与后端状态');
