@@ -5,7 +5,6 @@ import { useGroupStore } from '@/store/GroupContext';
 import { HomeView } from '@/views/HomeView';
 import { TimelineView } from '@/views/TimelineView';
 import { FactorySheet } from '@/components/FactorySheet';
-import { triggerHaptic } from '@/platform/haptic';
 import type { TabKey } from '@/domain/types';
 import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
 
@@ -17,7 +16,7 @@ const DOCK_TABS: Array<{ key: TabKey; label: string }> = [
 ];
 
 export default function IndexPage() {
-  const { activeTab, setActiveTab, backendStatus, retryBootstrap } = useGroupStore();
+  const { activeTab, setActiveTab, backendStatus, retryBootstrap, justStamped, clearJustStamped } = useGroupStore();
 
   const weappNavStyle = useMemo<React.CSSProperties | undefined>(() => {
     if (!IS_WEAPP) return undefined;
@@ -40,7 +39,6 @@ export default function IndexPage() {
 
   const handleTabSwitch = (key: TabKey) => {
     if (key === activeTab) return;
-    triggerHaptic('light');
     setActiveTab(key);
   };
 
@@ -113,6 +111,21 @@ export default function IndexPage() {
 
           {/* 底部弹层（20孔硬卡 / 严选名录 / 单公司档案 / 关于与回信） */}
           <FactorySheet />
+
+          {/* 落孔盖章视觉印记（替代震动） */}
+          {justStamped && (
+            <View className='oak-stamp-overlay' onClick={clearJustStamped}>
+              <View className='oak-stamp-seal'>
+                <View className='oak-stamp-inner'>
+                  <Text className='oak-stamp-top'>
+                    {justStamped.isBuyback ? '归位入册' : `第 ${String(justStamped.holeNumber).padStart(2, '0')} 孔`}
+                  </Text>
+                  <Text className='oak-stamp-name'>{justStamped.companyName}</Text>
+                  <Text className='oak-stamp-date'>{justStamped.date}</Text>
+                </View>
+              </View>
+            </View>
+          )}
         </View>
       </View>
     </View>
