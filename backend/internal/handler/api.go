@@ -285,7 +285,12 @@ func (a *API) PunchCompany(w http.ResponseWriter, r *http.Request) {
 		CompanyID string `json:"companyId"`
 		Reason    string `json:"reason"`
 	}
-	if err := decodeJSON(r, &req); err != nil || req.CompanyID == "" {
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "missing companyId")
+		return
+	}
+	req.CompanyID = strings.TrimSpace(req.CompanyID)
+	if req.CompanyID == "" {
 		writeError(w, http.StatusBadRequest, "missing companyId")
 		return
 	}
@@ -355,7 +360,12 @@ func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
 		CompanyID string  `json:"companyId"`
 		Shares    *uint64 `json:"shares"`
 	}
-	if err := decodeJSON(r, &req); err != nil || req.CompanyID == "" || req.Shares == nil {
+	if err := decodeJSON(r, &req); err != nil || req.Shares == nil {
+		writeError(w, http.StatusBadRequest, "missing companyId or shares")
+		return
+	}
+	req.CompanyID = strings.TrimSpace(req.CompanyID)
+	if req.CompanyID == "" {
 		writeError(w, http.StatusBadRequest, "missing companyId or shares")
 		return
 	}
@@ -655,8 +665,8 @@ func (a *API) ListEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	fxMap := make(map[string]*big.Rat, len(fxRates))
 	for _, fx := range fxRates {
-		if rVal, ok := new(big.Rat).SetString(fx.RateToCNY); ok {
-			fxMap[strings.ToUpper(fx.Currency)] = rVal
+		if rVal, ok := new(big.Rat).SetString(fx.RateToCNY); ok && rVal.Sign() > 0 {
+			fxMap[strings.ToUpper(strings.TrimSpace(fx.Currency))] = rVal
 		}
 	}
 

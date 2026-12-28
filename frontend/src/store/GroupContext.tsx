@@ -84,7 +84,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const refreshGroupSummary = useCallback(() => {
     apiRequest<HoldingGroupSummaryResponse>({ path: '/api/v1/holdings/summary', method: 'GET' })
       .then((res) => setGroupSummary(res))
-      .catch(() => {});
+      .catch(() => setGroupSummary(null));
   }, []);
 
   const applyRemoteState = useCallback((remote: PersistedGroupData) => {
@@ -263,6 +263,18 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     async (id: CompanyId, opts?: { shares?: number; reason?: string }): Promise<boolean> => {
       const targetShares = opts?.shares !== undefined ? Math.max(0, Math.round(opts.shares)) : 0;
       const alreadyPunched = punchHistory.some((rec) => rec.companyId === id);
+      const totalShares = companyById[id]?.totalShares || 0;
+      const effectiveMax =
+        totalShares > 0 ? Math.min(totalShares, MAX_HOLDING_SHARES) : MAX_HOLDING_SHARES;
+
+      if (targetShares > MAX_HOLDING_SHARES) {
+        setCatalogCapWarning('单家公司持股数不能超过 1000 万股');
+        return false;
+      }
+      if (targetShares > effectiveMax) {
+        setCatalogCapWarning('持股数不能超过该公司总股本');
+        return false;
+      }
 
       if (alreadyPunched) {
         if (targetShares <= 0) {
@@ -299,6 +311,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       setPunchBusy(true);
+      let punchedOk = false;
       try {
         let remote = await apiRequest<PersistedGroupData>({
           path: '/api/v1/punches',
@@ -308,6 +321,10 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             reason: opts?.reason?.trim() || '',
           },
         });
+        punchedOk = true;
+        applyRemoteState(remote);
+        refreshGroupSummary();
+
         if (targetShares > 0) {
           remote = await apiRequest<PersistedGroupData>({
             path: '/api/v1/holdings/shares',
@@ -317,9 +334,9 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               shares: targetShares,
             },
           });
+          applyRemoteState(remote);
+          refreshGroupSummary();
         }
-        applyRemoteState(remote);
-        refreshGroupSummary();
         setCatalogCapWarning(null);
         setActiveTabState('ledger');
         if (targetShares === 0) {
@@ -332,13 +349,14 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         triggerHaptic('medium');
         return true;
       } catch (err) {
-        setCatalogCapWarning(err instanceof ApiError ? err.message : '落孔失败，请确认后端已启动');
+        const msg = err instanceof ApiError ? err.message : '落孔失败，请确认后端已启动';
+        setCatalogCapWarning(punchedOk ? `已落孔占席，但持股保存失败：${msg}` : msg);
         return false;
       } finally {
         setPunchBusy(false);
       }
     },
-    [punchHistory, applyRemoteState, refreshGroupSummary]
+    [punchHistory, companyById, applyRemoteState, refreshGroupSummary]
   );
 
   // 清仓：持股数置为 0（移出展柜，保留永久打孔席位，以后买回不耗孔）

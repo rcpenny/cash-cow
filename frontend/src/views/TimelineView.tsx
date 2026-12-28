@@ -35,6 +35,7 @@ export const TimelineView: React.FC = () => {
   const [reloadTick, setReloadTick] = useState<number>(0);
 
   const holdingsKey = JSON.stringify(holdings);
+  const hasHoldings = Object.values(holdings).some((s) => (s || 0) > 0);
 
   const retryLoad = useCallback(() => {
     setReloadTick((n) => n + 1);
@@ -90,6 +91,21 @@ export const TimelineView: React.FC = () => {
           <Text className='tl-empty-title'>{errorMsg}</Text>
           <View className='bento-btn is-dark' style={{ marginTop: '14px' }} onClick={retryLoad}>
             <Text>重新加载</Text>
+          </View>
+        </View>
+      ) : !hasHoldings ? (
+        <View className='tl-empty-card'>
+          <Image className='tl-empty-emblem' src={oaktreeEmblem} mode='aspectFit' />
+          <Text className='tl-empty-title'>尚未收录在持实业</Text>
+          <Text className='tl-empty-sub'>
+            收录你的第一家现金牛后，这里将只推送名下公司的重大分红、回购与财报电报。
+          </Text>
+          <View
+            className='bento-btn is-dark'
+            style={{ marginTop: '14px' }}
+            onClick={() => openSheet('__company_catalog__')}
+          >
+            <Text>去打孔收录</Text>
           </View>
         </View>
       ) : events.length === 0 ? (

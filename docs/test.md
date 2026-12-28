@@ -15,22 +15,25 @@ bash scripts/verify.sh
 | 阶段 | 命令 | 验证内容 |
 | :---: | --- | --- |
 | **1/6** | `cd backend && go vet ./...` | Go 静态分析与逻辑缺陷检查 |
-| **2/6** | `cd backend && go test -count=1 ./...` | 全量 Go 单元测试 + 全链路 E2E 契约测试（无缓存） |
+| **2/6** | `cd backend && go test -race -count=1 ./...` | 全量 Go 单元测试 + 全链路 E2E 契约测试（开启 `-race` 并发竞争检测，无缓存） |
 | **3/6** | `cd frontend && npm run typecheck` | TypeScript 严格类型检查（`tsc --noEmit`） |
 | **4/6** | `cd frontend && npm run test` | 前端领域单测（`frontend/scripts/domain.test.mjs`） |
 | **5/6** | `cd frontend && npm run build:weapp` | 微信小程序生产构建 |
-| **6/6** | `node scripts/lint-invariants.mjs` | 6 条结构化静态不变量 Linter（精确到 `file:line`） |
+| **6/6** | `node scripts/lint-invariants.mjs` | 9 条结构化静态不变量 Linter（精确到 `file:line`） |
 
 ---
 
-## 二、6 条结构化静态不变量（`scripts/lint-invariants.mjs`）
+## 二、9 条结构化静态不变量（`scripts/lint-invariants.mjs`）
 
 1. **`no-inline-svg`**：禁止 `frontend/src/` 与 `dist/weapp/**/*.wxml` 出现内联 `<svg>`（统一走 `svgToDataUri` + `<Image>`）。
 2. **`no-bare-child-pseudo`**：禁止 CSS / WXSS 中出现裸 `:first-child` / `:last-child` / `:nth-child` 子伪类选择器（防止微信 `wcsc` 报错）。
 3. **`no-comma-formatted-shares`**：禁止前后端对股数使用千分位逗号，全站股数统一纯数字展示（如 `5000股`）。
 4. **`catalog-single-source`**：21 家核心公司四端强一致——`backend/internal/model/types.go`、`backend/sql/seeds/dev_seed.sql`、`frontend/src/components/PixelCowIcon.tsx`、`frontend/src/domain/calculator.ts`（`formatOwnerOutputLine`）。
-5. **`weapp-bundle-budget`**：`frontend/dist/weapp` 整包严格控制在 **1024 KB 以内**（当前约 **471 KB**，远低于微信 2 MB 主包红线）。
+5. **`weapp-bundle-budget`**：`frontend/dist/weapp` 整包严格控制在 **1024 KB 以内**（当前约 **467 KB**，远低于微信 2 MB 主包红线）。
 6. **`project-config-appid`**：确保 `frontend/project.config.json` 保持 `"touristappid"`，防止误提交个人/测试 AppID。
+7. **`weapp-safe-area-bottom`**：检查 `frontend/src/styles/*.css` 中底部固定 Dock / 抽屉滚动容器样式必须包含 `env(safe-area-inset-bottom)`，防止 iPhone 全面屏 Home Bar 遮挡。
+8. **`no-bare-fr-grid-tracks`**：检查 `frontend/src/styles/*.css` 中多列 `grid-template-columns` 禁止出现未包裹 `minmax(0, ...)` 的裸 `fr` 轨道，防止 375px 小屏被大数字撑破。
+9. **`no-dead-user-api-routes`**：静态解析 `backend/internal/handler/api.go` 中 `RegisterRoutes` 注册的所有用户端路由（排除 `/api/v1/health` 与管理端 `/api/v1/admin/*`、`/admin/*`），逐一校验在 `frontend/src/` 中均有实际调用，自动拦截遗留死 API。
 
 ---
 

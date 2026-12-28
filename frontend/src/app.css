@@ -120,7 +120,7 @@ body {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 8px 14px 96px;
+  padding: 8px 14px calc(100px + env(safe-area-inset-bottom));
   scroll-behavior: smooth;
 }
 
@@ -134,6 +134,7 @@ body {
   .phone-frame {
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     border-radius: 0;
     box-shadow: none;
   }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Input, Textarea } from '@tarojs/components';
+import { View, Text, Input, Textarea, ScrollView } from '@tarojs/components';
 import { apiRequest, ApiError } from '@/platform/request';
 import { COMPANIES } from '@/domain/catalog';
 import { fmtExact, formatOwnerOutputLine } from '@/domain/calculator';
@@ -248,7 +248,9 @@ export const FactorySheet: React.FC = () => {
           <View className='sheet-header'>
             <View>
               <Text className='sheet-kicker'>CATALOG // {remainingPunches}/{MAX_ACTIVE_SLOTS} OPEN</Text>
-              <Text className='sheet-title'>打孔收录新实业</Text>
+              <Text className='sheet-title'>
+                {remainingPunches === 0 ? '买回空仓实业' : '打孔收录新实业'}
+              </Text>
             </View>
             <View className='sheet-close-btn' onClick={closeSheet}>
               <Text>✕</Text>
@@ -649,8 +651,16 @@ export const FactorySheet: React.FC = () => {
                 </Text>
               </View>
 
-              {fbError && <View className='bento-alert is-danger'>{fbError}</View>}
-              {fbMsg && !fbError && <View className='bento-alert is-sage'>{fbMsg}</View>}
+              {fbError && (
+                <View className='bento-alert is-danger'>
+                  <Text>{fbError}</Text>
+                </View>
+              )}
+              {fbMsg && !fbError && (
+                <View className='bento-alert is-sage'>
+                  <Text>{fbMsg}</Text>
+                </View>
+              )}
             </View>
           ) : (
             <View className='fb-inbox'>
@@ -983,6 +993,7 @@ export const FactorySheet: React.FC = () => {
   return (
     <View
       className='sheet-backdrop'
+      catchMove
       onClick={(e) => {
         if (e.target === e.currentTarget) closeSheet();
       }}
@@ -991,7 +1002,9 @@ export const FactorySheet: React.FC = () => {
         <View className='sheet-grabber-wrap' onClick={closeSheet}>
           <View className='sheet-grabber' />
         </View>
-        <View className='sheet-content'>{renderBody()}</View>
+        <ScrollView scrollY className='sheet-content'>
+          {renderBody()}
+        </ScrollView>
       </View>
     </View>
   );

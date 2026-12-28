@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, Image } from '@tarojs/components';
 import {
   computeGroupSummary,
@@ -35,19 +35,12 @@ export const HomeView: React.FC = () => {
     punchHistory,
     remainingPunches,
     groupSummary,
-    openSheetId,
     unreadReplyCount,
     justAddedId,
-    refreshUnreadReplies,
     openSheet,
   } = useGroupStore();
 
   const [ledgerExpanded, setLedgerExpanded] = useState(false);
-
-  useEffect(() => {
-    if (openSheetId !== null) return;
-    void refreshUnreadReplies();
-  }, [openSheetId, refreshUnreadReplies]);
 
   const localSummary = useMemo(() => computeGroupSummary(list), [list]);
   const totalDiv = groupSummary
@@ -126,9 +119,13 @@ export const HomeView: React.FC = () => {
           <Text className='dark-eyebrow'>
             {companyCount} 家实业 · 静持第 {holdingDays} 天
           </Text>
-          <Text className='big-val'>{fmtExact(totalDiv)}</Text>
+          <Text className='big-val'>
+            {totalDiv >= 1_000_000 ? fmtCompact(totalDiv) : fmtExact(totalDiv)}
+          </Text>
           <View className='dark-tile-foot'>
-            <Text className='sub-line'>年度参考派现 · 月均 {fmtExact(monthlyDiv)}</Text>
+            <Text className='sub-line'>
+              年度参考 · 月均 {monthlyDiv >= 100_000 ? fmtCompact(monthlyDiv) : fmtExact(monthlyDiv)}
+            </Text>
             <Text className='dark-expand-hint'>{ledgerExpanded ? '收起 ▴' : '明细 ▾'}</Text>
           </View>
         </View>

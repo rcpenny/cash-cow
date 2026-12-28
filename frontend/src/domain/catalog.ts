@@ -233,9 +233,11 @@ export function getCompanyHealthBrief(
 ): CompanyHealthBrief {
   const preset = COMPANY_HEALTH_BRIEFS[id];
   const watch =
-    opts?.healthStatus === 'watch' ||
-    Boolean(opts?.dividendWarning) ||
-    Boolean(preset?.watch);
+    opts?.healthStatus !== undefined
+      ? opts.healthStatus === 'watch'
+      : opts?.dividendWarning !== undefined
+        ? opts.dividendWarning
+        : Boolean(preset?.watch);
   if (preset) {
     return { text: preset.text, watch };
   }
