@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView } from '@tarojs/components';
+import { View, Text, Image } from '@tarojs/components';
 import { apiRequest } from '@/platform/request';
 import type {
   BackendEventFeedItem,
@@ -7,21 +7,33 @@ import type {
   EventCategory,
 } from '@/domain/types';
 import { useGroupStore } from '@/store/GroupContext';
-import { MacTerminal } from '@/components/MacPrimitives';
+import { PixelCowIcon, resolvePixelCowSector } from '@/components/PixelCowIcon';
+import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
 
-const CATEGORY_BADGE_MAP: Record<EventCategory, string> = {
-  capital: 'CAPITAL',
-  product: 'PRODUCT',
-  mgmt: 'MGMT',
-};
+function resolveEventTag(ev: BackendEventFeedItem): { label: string; tone: EventCategory } {
+  const text = `${ev.factSummary || ''} ${ev.ownerTake || ''}`;
+  if (ev.category === 'capital') {
+    if (text.includes('回购') || text.includes('注销')) {
+      return { label: '回购', tone: 'capital' };
+    }
+    return { label: '分红', tone: 'capital' };
+  }
+  if (ev.category === 'product') {
+    if (text.includes('季报') || text.includes('年报') || text.includes('财报') || text.includes('营收')) {
+      return { label: '财报', tone: 'product' };
+    }
+    return { label: '经营', tone: 'product' };
+  }
+  return { label: '治理', tone: 'mgmt' };
+}
 
 export const TimelineView: React.FC = () => {
-  const { holdings, openSheet } = useGroupStore();
+  const { holdings, openSheet, getComputedCompany } = useGroupStore();
   const [events, setEvents] = useState<BackendEventFeedItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
-
   const [reloadTick, setReloadTick] = useState<number>(0);
+
   const holdingsKey = JSON.stringify(holdings);
 
   const retryLoad = useCallback(() => {
@@ -57,75 +69,84 @@ export const TimelineView: React.FC = () => {
   }, [holdingsKey, reloadTick]);
 
   return (
-    <View className='view active timeline-view'>
-      <MacTerminal
-        title='OAKTREE · 集团经营电报'
-        badge={loading ? 'SYNCING...' : `${String(events.length).padStart(2, '0')} ITEMS`}
-        isLedger
-        ventsCount={22}
-        className='timeline-crt-terminal'
-      >
-        <ScrollView scrollY className='crt-dispatch-scroll'>
-          {loading ? (
-            <View className='crt-dispatch-empty'>
-              <Text>&gt; RECEIVING DISPATCHES...</Text>
-              <View className='mac-cursor' />
-            </View>
-          ) : errorMsg ? (
-            <View className='crt-dispatch-empty is-warn'>
-              <Text>! {errorMsg}</Text>
-              <View className='crt-cmd-btn' style={{ marginTop: '10px' }} onClick={retryLoad}>
-                <Text>[ 重试 ]</Text>
-              </View>
-            </View>
-          ) : events.length === 0 ? (
-            <View className='crt-dispatch-empty'>
-              <Text>&gt; NO DISPATCHES · 仅展示当前持仓公司动态</Text>
-              <View className='mac-cursor' />
-            </View>
-          ) : (
-            <View className='crt-dispatch-list'>
-              {events.map((ev) => (
-                <View className='crt-dispatch-item' key={ev.id}>
-                  <View className='crt-dispatch-head'>
-                    <View
-                      className='crt-dispatch-company'
-                      onClick={() => openSheet(ev.companyId)}
-                    >
-                      <Text className='crt-dispatch-name'>{ev.companyName}</Text>
-                      <Text className='crt-dispatch-code'>{ev.companyCode}</Text>
+    <View className='bento-page'>
+      <View className='tl-hero'>
+        <View>
+          <Text className='mono-xs tl-kicker'>DISPATCHES // 14 DAYS</Text>
+          <Text className='tl-title'>集团经营电报</Text>
+        </View>
+        <View className='tl-count-pill'>
+          <Text>{loading ? '同步中' : `${events.length} 条`}</Text>
+        </View>
+      </View>
+
+      {loading ? (
+        <View className='tl-empty-card'>
+          <Image className='tl-empty-emblem' src={oaktreeEmblem} mode='aspectFit' />
+          <Text className='tl-empty-title'>正在接收最新公告...</Text>
+        </View>
+      ) : errorMsg ? (
+        <View className='tl-empty-card'>
+          <Text className='tl-empty-title'>{errorMsg}</Text>
+          <View className='bento-btn is-dark' style={{ marginTop: '14px' }} onClick={retryLoad}>
+            <Text>重新加载</Text>
+          </View>
+        </View>
+      ) : events.length === 0 ? (
+        <View className='tl-empty-card'>
+          <Image className='tl-empty-emblem' src={oaktreeEmblem} mode='aspectFit' />
+          <Text className='tl-empty-title'>近 14 日无重大法定公告</Text>
+          <Text className='tl-empty-sub'>好公司大多数日子都在安静赚钱。</Text>
+        </View>
+      ) : (
+        <View className='tl-list'>
+          {events.map((ev) => {
+            const tag = resolveEventTag(ev);
+            const comp = getComputedCompany(ev.companyId);
+            const sectorKey = resolvePixelCowSector(comp.sector, comp.physical.type);
+            return (
+              <View className='tl-card' key={ev.id}>
+                <View className='tl-card-head'>
+                  <View
+                    className='tl-company-row'
+                    onClick={() => openSheet(ev.companyId)}
+                  >
+                    <View className='tl-icon-wrap'>
+                      <PixelCowIcon companyId={ev.companyId} sector={sectorKey} size={24} />
                     </View>
-                    <View className='crt-dispatch-meta'>
-                      <Text className='crt-dispatch-date'>{ev.eventDate}</Text>
-                      <Text className={`crt-dispatch-tag is-${ev.category}`}>
-                        {CATEGORY_BADGE_MAP[ev.category]}
-                      </Text>
+                    <View>
+                      <Text className='tl-company-name'>{ev.companyName}</Text>
+                      <Text className='tl-company-code'>{ev.companyCode}</Text>
                     </View>
                   </View>
-
-                  <View className='crt-dispatch-fact'>
-                    <Text>{ev.factSummary}</Text>
-                  </View>
-
-                  <View className='crt-dispatch-take'>
-                    <Text>{ev.ownerTake}</Text>
-                  </View>
-
-                  {ev.userImpactText && (
-                    <View className='crt-dispatch-impact'>
-                      <Text>&gt; {ev.userImpactText}</Text>
+                  <View className='tl-meta'>
+                    <Text className='tl-date'>{ev.eventDate}</Text>
+                    <View className={`tl-tag is-${tag.tone}`}>
+                      <Text>{tag.label}</Text>
                     </View>
-                  )}
-
-                  <View className='crt-dispatch-foot'>
-                    <Text className='crt-dispatch-src'>SRC: {ev.sourceName}</Text>
                   </View>
                 </View>
-              ))}
-            </View>
-          )}
-        </ScrollView>
-      </MacTerminal>
+
+                <Text className='tl-fact'>{ev.factSummary}</Text>
+
+                {ev.ownerTake && (
+                  <Text className='tl-take'>{ev.ownerTake}</Text>
+                )}
+
+                {ev.userImpactText && (
+                  <View className='tl-impact'>
+                    <Text className='tl-impact-text'>{ev.userImpactText}</Text>
+                  </View>
+                )}
+
+                <View className='tl-foot'>
+                  <Text className='tl-src'>来源：{ev.sourceName}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 };

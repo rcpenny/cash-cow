@@ -27,13 +27,7 @@ func setupTestServer(t *testing.T) http.Handler {
 	}
 	api := NewAPI(st)
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/v1/companies", api.ListCompanies)
-	mux.HandleFunc("GET /api/v1/bootstrap", api.Bootstrap)
-	mux.HandleFunc("GET /api/v1/holdings/summary", api.GetHoldingsSummary)
-	mux.HandleFunc("POST /api/v1/punches", api.PunchCompany)
-	mux.HandleFunc("POST /api/v1/holdings/shares", api.UpdateShares)
-	mux.HandleFunc("POST /api/v1/holdings/order", api.ReorderHoldings)
-	mux.HandleFunc("POST /api/v1/feedbacks", api.CreateFeedback)
+	api.RegisterRoutes(mux)
 	return middleware.Auth(true, "test-openid")(mux)
 }
 
@@ -204,21 +198,6 @@ func TestPunchCardLifecycle(t *testing.T) {
 	})
 	if rec.Code != http.StatusOK || st.Holdings["cypc"] != 500 || len(st.Order) != 5 || len(st.PunchHistory) != 5 {
 		t.Fatalf("buyback shares failed: code=%d order=%v punches=%d", rec.Code, st.Order, len(st.PunchHistory))
-	}
-
-	// 7. Reorder active holdings validates exact active set
-	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/holdings/order", map[string]any{
-		"order": []string{"moutai", "cmb"},
-	})
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400 for partial order, got %d", rec.Code)
-	}
-	newOrder := []string{"cypc", "midea", "cmb", "wuliangye", "moutai"}
-	rec, st = doStateReq(t, h, http.MethodPost, "/api/v1/holdings/order", map[string]any{
-		"order": newOrder,
-	})
-	if rec.Code != http.StatusOK || len(st.Order) != 5 || st.Order[0] != "cypc" {
-		t.Fatalf("reorder failed: code=%d order=%v", rec.Code, st.Order)
 	}
 }
 

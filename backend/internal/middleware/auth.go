@@ -8,10 +8,7 @@ import (
 
 type ctxKey string
 
-const (
-	openIDKey  ctxKey = "wx_openid"
-	unionIDKey ctxKey = "wx_unionid"
-)
+const openIDKey ctxKey = "wx_openid"
 
 func isPublicOrAdminPath(path string) bool {
 	return path == "/api/v1/health" ||
@@ -46,9 +43,6 @@ func Auth(allowDev bool, defaultOpenID string) func(http.Handler) http.Handler {
 			}
 
 			ctx := context.WithValue(r.Context(), openIDKey, openID)
-			if unionID := r.Header.Get("X-WX-UNIONID"); unionID != "" {
-				ctx = context.WithValue(ctx, unionIDKey, unionID)
-			}
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

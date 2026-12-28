@@ -30,7 +30,7 @@ export class ApiError extends Error {
   }
 }
 
-export interface RequestOptions {
+interface RequestOptions {
   path: string;
   method?: 'GET' | 'POST';
   data?: unknown;

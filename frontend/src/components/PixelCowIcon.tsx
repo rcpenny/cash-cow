@@ -3,7 +3,7 @@ import { Image } from '@tarojs/components';
 import type { CompanyId, PhysicalType } from '@/domain/types';
 import { svgToDataUri } from '@/platform/svgDataUri';
 
-export type PixelCowSector =
+type PixelCowSector =
   | 'liquor'
   | 'dairy'
   | 'finance'
@@ -32,19 +32,6 @@ export function resolvePixelCowSector(
   if (s.includes('工业') || s.includes('制造') || physicalType === 'appliance') return 'industry';
   return 'liquor';
 }
-
-export const SECTOR_LED_COLOR: Record<PixelCowSector, string> = {
-  liquor: '#c8161d',
-  dairy: '#0077c8',
-  finance: '#c8102e',
-  industry: '#0092d8',
-  auto: '#0066b3',
-  energy: '#ea580c',
-  utility: '#0068b7',
-  pharma: '#007a5e',
-  transport: '#1b365d',
-  tech: '#0085d0',
-};
 
 interface PixelCowIconProps {
   companyId?: CompanyId;

@@ -418,14 +418,6 @@ var CompanyByID = func() map[string]Company {
 	return m
 }()
 
-var ValidCompanyIDs = func() map[string]bool {
-	m := make(map[string]bool)
-	for id := range CompanyByID {
-		m[id] = true
-	}
-	return m
-}()
-
 func DefaultUserState(openID, now string) *UserState {
 	dateStr := now
 	if len(dateStr) >= 10 {

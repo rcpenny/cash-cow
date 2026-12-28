@@ -31,7 +31,7 @@ export const fmtCompact = (v: number): string => {
   return fmtExact(v);
 };
 
-export function computeCompanyWithShares(id: CompanyId, shares: number): ComputedCompany {
+function computeCompanyWithShares(id: CompanyId, shares: number): ComputedCompany {
   const c = getCompanyVisualProfile(id);
   const ratio = shares / c.totalShares;
   const rev = c.revenue * ratio;
@@ -52,7 +52,7 @@ export function computeCompanyWithShares(id: CompanyId, shares: number): Compute
 
 /**
  * 优先使用后端 API（GET /api/v1/holdings/summary 与 GET /api/v1/companies）构建单公司视图模型，
- * 确保藏品页列表、巡视弹窗与总部页 100% 同口径；视觉配置（配色、公仔、台词）仍取自本地 catalog.ts。
+ * 确保总账、仓库与单公司档案 100% 同口径；离线兜底配置取自本地 catalog.ts。
  */
 export function buildComputedCompanyFromApi(
   id: CompanyId,
@@ -165,7 +165,7 @@ export function buildComputedCompanyFromApi(
   return computeCompanyWithShares(id, shares);
 }
 
-export interface GroupFinancialSummary {
+interface GroupFinancialSummary {
   totalRevenue: number;
   totalGrossProfit: number;
   totalNetProfit: number;
