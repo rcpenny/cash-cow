@@ -22,6 +22,6 @@
 9. `no-dead-user-api-routes`：`api.go` 全部用户端路由须在 `frontend/src/` 有实际调用。
 
 ## 微信开发者工具验收 SOP
-- **数据保护**：写测试仅用 `X-Dev-OpenID: e2e-test-runner`，严禁改动 `backend/data/dev-openid-local.json`（测试前后校验 SHA256）。
-- **核心检查**：顶层并排双卡（汇总折叠明细 + 二十孔硬卡）、实业卡实物产出与无逗号股数（仅预警琥珀点）、0 持仓 1 秒体验卡、底部 2 Tab 油墨黑浮空 Dock（`总部 · 电报` + 渐变安全区底托）、弹窗 `<ScrollView>` 左右对齐与滚动、三原色无荧光色与 `//`。
+- **数据保护**：写测试仅用 `X-Dev-OpenID: e2e-test-runner`，严禁改动 `backend/data/dev-openid-local.json`。
+- **核心检查**：顶层并排双卡、实业卡实物产出与无逗号股数、0 持仓 1 秒体验卡、底部浮空 Dock 安全区适配、弹窗 `<ScrollView>` 对齐与滚动。
 - **固化规范**：改公司触 `catalog-single-source`；改接口补 `e2e_test.go`；改计算补 `domain.test.mjs`；修样式/兼容坑补 `lint-invariants.mjs`。
