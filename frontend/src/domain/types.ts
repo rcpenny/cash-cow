@@ -54,7 +54,7 @@ export interface ComputedCompany extends CompanyProfile {
   physicalVal: number;
 }
 
-export type TabKey = 'ledger' | 'timeline';
+export type TabKey = 'ledger' | 'report' | 'timeline';
 
 export type SheetTarget =
   | null

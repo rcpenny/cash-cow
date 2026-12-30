@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import Taro from '@tarojs/taro';
 import { View, Text, Image } from '@tarojs/components';
 import { useGroupStore } from '@/store/GroupContext';
 import { HomeView } from '@/views/HomeView';
+import { ReportView } from '@/views/ReportView';
 import { TimelineView } from '@/views/TimelineView';
 import { FactorySheet } from '@/components/FactorySheet';
 import type { TabKey } from '@/domain/types';
@@ -11,12 +12,14 @@ import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
 const IS_WEAPP = process.env.TARO_ENV === 'weapp';
 
 const DOCK_TABS: Array<{ key: TabKey; label: string }> = [
-  { key: 'ledger', label: '总部' },
+  { key: 'ledger', label: '实业' },
+  { key: 'report', label: '年报' },
   { key: 'timeline', label: '电报' },
 ];
 
 export default function IndexPage() {
   const { activeTab, setActiveTab, backendStatus, retryBootstrap, justStamped, clearJustStamped } = useGroupStore();
+  const scrollContainerRef = useRef<any>(null);
 
   const weappNavStyle = useMemo<React.CSSProperties | undefined>(() => {
     if (!IS_WEAPP) return undefined;
@@ -40,6 +43,11 @@ export default function IndexPage() {
   const handleTabSwitch = (key: TabKey) => {
     if (key === activeTab) return;
     setActiveTab(key);
+    if (IS_WEAPP) {
+      Taro.pageScrollTo?.({ scrollTop: 0, duration: 0 });
+    } else if (scrollContainerRef.current && typeof scrollContainerRef.current.scrollTop === 'number') {
+      scrollContainerRef.current.scrollTop = 0;
+    }
   };
 
   return (
@@ -72,7 +80,7 @@ export default function IndexPage() {
           </View>
 
           {/* 主滚动区 */}
-          <View className='phone-scroll'>
+          <View className='phone-scroll' ref={scrollContainerRef}>
             {backendStatus !== 'online' && (
               <View className={`bento-status-strip ${backendStatus === 'offline' ? 'is-offline' : ''}`}>
                 <Text className='bento-status-text'>
@@ -88,6 +96,7 @@ export default function IndexPage() {
               </View>
             )}
             {activeTab === 'ledger' && <HomeView />}
+            {activeTab === 'report' && <ReportView />}
             {activeTab === 'timeline' && <TimelineView />}
           </View>
 

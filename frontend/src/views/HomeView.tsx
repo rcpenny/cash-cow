@@ -2,8 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, Image } from '@tarojs/components';
 import type { CompanyId } from '@/domain/types';
 import {
-  computeGroupSummary,
-  fmtCompact,
   fmtExact,
   formatOwnerOutputLine,
 } from '@/domain/calculator';
@@ -12,17 +10,6 @@ import { MAX_ACTIVE_SLOTS, useGroupStore } from '@/store/GroupContext';
 import { PixelCowIcon, resolvePixelCowSector } from '@/components/PixelCowIcon';
 import oaktreeSeedEmblem from '@/assets/oaktree-seed-emblem.png';
 
-const MACRO_SECTOR_MAP: Record<string, string> = {
-  高端白酒: '消费',
-  浓香白酒: '消费',
-  乳业牧场: '消费',
-  零售金融: '金融',
-  智能制造: '工业',
-  水力发电: '能源',
-  能源矿山: '能源',
-  数字科技: '科技',
-};
-
 const COLD_START_COMPANIES: Array<{ id: CompanyId; label: string }> = [
   { id: 'moutai', label: '贵州茅台' },
   { id: 'cmb', label: '招商银行' },
@@ -30,14 +17,6 @@ const COLD_START_COMPANIES: Array<{ id: CompanyId; label: string }> = [
 ];
 
 const COLD_START_SHARES = [100, 500, 1000] as const;
-
-function computeHoldingDays(earliestDate?: string): number {
-  if (!earliestDate) return 1;
-  const start = new Date(`${earliestDate}T00:00:00`).getTime();
-  if (Number.isNaN(start)) return 1;
-  const diffDays = Math.floor((Date.now() - start) / 86400000) + 1;
-  return Math.max(1, diffDays);
-}
 
 export const HomeView: React.FC = () => {
   const {
@@ -53,63 +32,10 @@ export const HomeView: React.FC = () => {
     openBuybackCatalog,
   } = useGroupStore();
 
-  const [ledgerExpanded, setLedgerExpanded] = useState(false);
   const [demoId, setDemoId] = useState<CompanyId>('moutai');
   const [demoShares, setDemoShares] = useState<number>(100);
 
-  const localSummary = useMemo(() => computeGroupSummary(list), [list]);
-  const totalDiv = groupSummary
-    ? Number(groupSummary.summary.totalDividendCny)
-    : localSummary.totalDividend;
-  const monthlyDiv = groupSummary
-    ? Number(groupSummary.summary.monthlyDividendCny)
-    : totalDiv / 12;
-
-  const earliestDate = punchHistory.length > 0 ? punchHistory[0].date : undefined;
-  const holdingDays = groupSummary ? groupSummary.holdingDays : computeHoldingDays(earliestDate);
   const companyCount = groupSummary ? groupSummary.companyCount : list.length;
-
-  const sectorEntries: Array<[string, number]> = useMemo(() => {
-    if (groupSummary) {
-      return groupSummary.sectorBreakdown.map((item) => [item.sectorName, item.companyCount]);
-    }
-    const sectorMap = new Map<string, number>();
-    list.forEach((c) => {
-      const macro = MACRO_SECTOR_MAP[c.sector] || c.sector;
-      sectorMap.set(macro, (sectorMap.get(macro) || 0) + 1);
-    });
-    return Array.from(sectorMap.entries()).sort((a, b) => b[1] - a[1]);
-  }, [groupSummary, list]);
-
-  const ledgerMetrics = useMemo(() => {
-    if (groupSummary) {
-      return [
-        { label: '营业收入', value: fmtCompact(Number(groupSummary.summary.totalRevenueCny)) },
-        { label: '净利润', value: fmtCompact(Number(groupSummary.summary.totalNetProfitCny)) },
-        { label: '实赚现金', value: fmtCompact(Number(groupSummary.summary.totalOwnerEarningsCny)) },
-        {
-          label: '毛利率',
-          value: groupSummary.summary.grossMarginPct !== null ? `${groupSummary.summary.grossMarginPct}%` : '--',
-        },
-        {
-          label: '净利率',
-          value: groupSummary.summary.netMarginPct !== null ? `${groupSummary.summary.netMarginPct}%` : '--',
-        },
-        {
-          label: '分红率',
-          value: groupSummary.summary.payoutRatioPct !== null ? `${groupSummary.summary.payoutRatioPct}%` : '--',
-        },
-      ];
-    }
-    return [
-      { label: '营业收入', value: fmtCompact(localSummary.totalRevenue) },
-      { label: '净利润', value: fmtCompact(localSummary.totalNetProfit) },
-      { label: '实赚现金', value: fmtCompact(localSummary.totalFCF) },
-      { label: '毛利率', value: `${localSummary.grossMarginPct.toFixed(1)}%` },
-      { label: '净利率', value: `${localSummary.netMarginPct.toFixed(1)}%` },
-      { label: '分红率', value: `${localSummary.payoutRatioPct.toFixed(1)}%` },
-    ];
-  }, [groupSummary, localSummary]);
 
   const sortedList = useMemo(
     () => [...list].sort((a, b) => b.dividend - a.dividend),
@@ -208,78 +134,26 @@ export const HomeView: React.FC = () => {
         </View>
       ) : (
         <>
-          {/* 顶部并排双卡：左油墨黑集团汇总 + 右二十孔物理硬卡 */}
-          <View className='bento-top'>
-            <View
-              className='b-tile dark'
-              onClick={() => setLedgerExpanded((v) => !v)}
-            >
-              <Text className='dark-eyebrow'>
-                {companyCount} 家实业 · 静持第 {holdingDays} 天
-              </Text>
-              <Text className='big-val'>
-                {totalDiv >= 1_000_000 ? fmtCompact(totalDiv) : fmtExact(totalDiv)}
-              </Text>
-              <View className='dark-tile-foot'>
-                <Text className='sub-line'>
-                  月均 {monthlyDiv >= 100_000 ? fmtCompact(monthlyDiv) : fmtExact(monthlyDiv)}
-                </Text>
-                <Text className='dark-expand-hint'>{ledgerExpanded ? '收起 ▴' : '明细 ▾'}</Text>
-              </View>
-            </View>
-
-            <View
-              className='b-tile oak-card'
-              onClick={() => openSheet('__punch_card__')}
-            >
-              <View className='oak-card-head'>
-                <Text className='oak-card-label'>二十孔</Text>
-                <Text className='oak-card-count'>
-                  {String(punchHistory.length).padStart(2, '0')}/{MAX_ACTIVE_SLOTS}
-                </Text>
-              </View>
-              <View className='micro-dots'>
-                {Array.from({ length: MAX_ACTIVE_SLOTS }).map((_, idx) => {
-                  const rec = punchHistory[idx];
-                  const dotClass = rec ? (rec.active ? 'on' : 'retired') : '';
-                  return <View key={idx} className={`m-dot ${dotClass}`} />;
-                })}
-              </View>
-              <Text className='oak-card-foot'>
+          {/* 顶部修长通栏：终身二十孔物理硬卡（2×10 实体点阵，总账收归独立「年报」Tab） */}
+          <View
+            className='oak-banner-card'
+            onClick={() => openSheet('__punch_card__')}
+          >
+            <View className='oak-banner-head'>
+              <Text className='oak-banner-title'>终身二十孔</Text>
+              <Text className='oak-banner-meta'>
+                已落 {String(punchHistory.length).padStart(2, '0')}/{MAX_ACTIVE_SLOTS} 孔 ·{' '}
                 {isAtHardCap ? '二十席已满' : `余 ${remainingPunches} 孔`}
               </Text>
             </View>
-          </View>
-
-          {/* 可展开的完整集团财务明细抽屉（默认折叠） */}
-          {ledgerExpanded && (
-            <View className='b-tile ledger-detail-panel'>
-              <View className='ledger-detail-head'>
-                <Text className='ledger-detail-kicker'>集团合并财务 · 近四季滚动</Text>
-                <Text className='ledger-detail-sub'>
-                  共 {companyCount} 家 · {sectorEntries.length} 行业
-                </Text>
-              </View>
-              <View className='ledger-detail-grid'>
-                {ledgerMetrics.map((m) => (
-                  <View className='ledger-metric-cell' key={m.label}>
-                    <Text className='ledger-metric-k'>{m.label}</Text>
-                    <Text className='ledger-metric-v'>{m.value}</Text>
-                  </View>
-                ))}
-              </View>
-              {sectorEntries.length > 0 && (
-                <View className='ledger-sector-row'>
-                  {sectorEntries.map(([sector, cnt]) => (
-                    <View className='ledger-sector-pill' key={sector}>
-                      <Text className='ledger-sector-name'>{sector}</Text>
-                      <Text className='ledger-sector-cnt'>{cnt}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
+            <View className='micro-dots-2x10'>
+              {Array.from({ length: MAX_ACTIVE_SLOTS }).map((_, idx) => {
+                const rec = punchHistory[idx];
+                const dotClass = rec ? (rec.active ? 'on' : 'retired') : '';
+                return <View key={idx} className={`m-dot ${dotClass}`} />;
+              })}
             </View>
-          )}
+          </View>
 
           {/* 名下实业积木区（主角回归实物产出，仅预警亮琥珀微点） */}
           <View className='sec-head'>

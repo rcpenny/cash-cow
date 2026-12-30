@@ -3,6 +3,10 @@ import { View, Text, Input, Textarea, ScrollView } from '@tarojs/components';
 import { apiRequest, ApiError } from '@/platform/request';
 import { COMPANIES } from '@/domain/catalog';
 import { fmtExact, formatOwnerOutputLine } from '@/domain/calculator';
+import {
+  getCapitalAllocationSummary,
+  getFiveYearReturn,
+} from '@/domain/shareholderReturn';
 import type {
   BackendCompany,
   BackendFeedbackListResponse,
@@ -23,6 +27,14 @@ const FEEDBACK_CATEGORY_OPTIONS = [
   { value: 'suggestion', label: '功能建议' },
   { value: 'bug', label: '问题反馈' },
 ] as const;
+
+function computePunchDays(dateStr?: string): number | null {
+  if (!dateStr) return null;
+  const normalized = dateStr.replace(/\./g, '-').slice(0, 10);
+  const start = new Date(`${normalized}T00:00:00`).getTime();
+  if (Number.isNaN(start)) return null;
+  return Math.max(1, Math.floor((Date.now() - start) / 86400000) + 1);
+}
 
 export const FactorySheet: React.FC = () => {
   const {
@@ -71,12 +83,14 @@ export const FactorySheet: React.FC = () => {
   const [confirmingClear, setConfirmingClear] = useState<boolean>(false);
   const [shareNotice, setShareNotice] = useState<string>('');
   const [shareError, setShareError] = useState<string>('');
+  const [selectedReturnIdx, setSelectedReturnIdx] = useState<number>(4);
 
   useEffect(() => {
     setEditingShares(false);
     setConfirmingClear(false);
     setShareNotice('');
     setShareError('');
+    setSelectedReturnIdx(4);
     clearLastActionError();
     if (openSheetId && !openSheetId.startsWith('__')) {
       setDraftShares(String(holdings[openSheetId as CompanyId] || 0));
@@ -721,14 +735,14 @@ export const FactorySheet: React.FC = () => {
       );
     }
 
-    // 3. 单公司实业档案抽屉
+    // 3. 单公司实业档案抽屉（我的实业份子账 → 真金白银账本 → 近 5 年真金去向 → 底部冷静调股）
     const c = getComputedCompany(openSheetId);
-    const maxBar = Math.max(c.revenue, c.netProfit, c.dividend, 1);
     const punchInfo = getActivePunchInfo(c.id);
     const sectorKey = resolvePixelCowSector(c.sector, c.physical.type);
     const slotLabel = punchInfo
       ? `第 ${String(punchInfo.holeNumber).padStart(2, '0')} 孔`
       : '实业档案';
+    const heldDays = computePunchDays(punchInfo?.record.date);
     const physicalLine = formatOwnerOutputLine(c);
     const draftNum = Math.max(0, parseInt(draftShares || '0', 10) || 0);
     const previewCompany =
@@ -740,27 +754,36 @@ export const FactorySheet: React.FC = () => {
       c.sector.includes('金融') ||
       c.sector.includes('银行') ||
       c.sector.includes('保险');
-    const capitalReturn = isFin
-      ? c.roe != null && c.roe > 0
-        ? { label: '净资产回报', value: `ROE ${(c.roe * 100).toFixed(1)}%` }
-        : null
-      : c.roic != null && c.roic > 0
-        ? { label: '资本回报', value: `ROIC ${(c.roic * 100).toFixed(1)}%` }
-        : c.roe != null && c.roe > 0
-          ? { label: '净资产回报', value: `ROE ${(c.roe * 100).toFixed(1)}%` }
-          : null;
+
+    const fiveYear = getFiveYearReturn(c.id);
+    const safeYearIdx = fiveYear
+      ? Math.min(Math.max(selectedReturnIdx, 0), fiveYear.years.length - 1)
+      : 0;
+    const selectedYearItem = fiveYear ? fiveYear.years[safeYearIdx] : null;
+    const maxAnnualReturn = fiveYear
+      ? Math.max(
+          ...fiveYear.years.map((y) => y.dividendPerShare + y.cancelBuybackPerShare),
+          0.01
+        )
+      : 1;
+    const punchDateDisplay = punchInfo?.record.date
+      ? punchInfo.record.date.replace(/-/g, '.')
+      : '';
 
     return (
       <View className='company-sheet'>
+        {/* 块 1 · 卷宗抬头 */}
         <View className='sheet-header'>
           <View className='sheet-company-head'>
             <View className='co-icon-box'>
               <PixelCowIcon companyId={c.id} sector={sectorKey} size={36} />
             </View>
-            <View>
+            <View className='sheet-company-title-wrap'>
               <Text className='sheet-title'>{c.name}</Text>
               <Text className='sheet-sub'>
-                {slotLabel} · {c.code} · {c.sector}
+                {heldDays !== null
+                  ? `${slotLabel} · ${c.code} · 已静持 ${heldDays} 天`
+                  : `${slotLabel} · ${c.code} · ${c.sector}`}
               </Text>
             </View>
           </View>
@@ -769,35 +792,196 @@ export const FactorySheet: React.FC = () => {
           </View>
         </View>
 
-        {/* 持股控制卡（增持 / 减持 / 清仓） */}
-        <View className='bento-share-card'>
-          <View className='bento-share-top'>
-            <View>
-              <Text className='mono-xs'>当前持股</Text>
-              <Text className='bento-share-val'>{c.shares} 股</Text>
+        {/* 块 2 · 我的实业份子账（Business First） */}
+        <View className='owner-hero-card'>
+          <View className='owner-hero-top'>
+            <Text className='owner-hero-kicker'>我的实业份子账</Text>
+            <Text className='owner-hero-alias'>{c.alias}</Text>
+          </View>
+          <Text className='owner-hero-output'>
+            {c.shares > 0 ? physicalLine : '当前已空仓留席（孔位永久保留）'}
+          </Text>
+          <View className='owner-hero-foot'>
+            <Text className='owner-hero-scale'>每赚 1 亿归你 ¥{c.per100M.toFixed(1)}</Text>
+            <Text className='owner-hero-shares'>
+              {c.shares > 0 ? `在持 ${c.shares} 股` : '空仓留席'}
+            </Text>
+          </View>
+          {punchInfo?.record.reason && (
+            <View className='owner-hero-memo'>
+              <Text className='sheet-punch-memo-meta'>
+                {punchDateDisplay ? `${punchDateDisplay} 落孔写给自己` : '落孔写给自己'}
+              </Text>
+              <Text className='sheet-punch-memo-text'>「{punchInfo.record.reason}」</Text>
             </View>
+          )}
+        </View>
+
+        {/* 块 3 · 真金白银账本（去分析师黑话，只摆现金真相） */}
+        <View className='company-ledger-card'>
+          <View className='ledger-card-head'>
+            <Text className='ledger-card-title'>真金白银账本</Text>
+            <Text className='ledger-card-tag'>近四季滚动</Text>
+          </View>
+
+          <View className='owner-ledger-rows'>
+            <View className='owner-ledger-row'>
+              <Text className='owner-ledger-k'>归属营业收入</Text>
+              <Text className='owner-ledger-v'>{fmtExact(c.revenue)}</Text>
+            </View>
+            <View className='owner-ledger-row'>
+              <Text className='owner-ledger-k'>归属净利润</Text>
+              <Text className='owner-ledger-v'>{fmtExact(c.netProfit)}</Text>
+            </View>
+            {!isFin && (
+              <View className='owner-ledger-row'>
+                <Text className='owner-ledger-k'>归属自由现金流</Text>
+                <Text className={`owner-ledger-v ${c.dividendWarning ? 'is-warn' : ''}`}>
+                  {fmtExact(c.freeCashFlow)}
+                </Text>
+              </View>
+            )}
+            <View className='owner-ledger-row is-dividend'>
+              <Text className='owner-ledger-k is-dividend'>归属现金分红</Text>
+              <Text className='owner-ledger-v is-dividend'>{fmtExact(c.dividend)}</Text>
+            </View>
+          </View>
+
+          <View className={`ledger-health-note ${c.dividendWarning ? 'is-warn' : ''}`}>
+            {c.dividendWarning && <View className='h-dot is-watch' />}
+            <Text className={`ledger-health-text ${c.dividendWarning ? 'is-warn' : ''}`}>
+              {c.dividendNote}
+            </Text>
+          </View>
+        </View>
+
+        {/* 块 4 · 近 5 年「真金去向」（96px 微柱） */}
+        {fiveYear && (
+          <View className='capital-alloc-card'>
+            <View className='capital-alloc-head'>
+              <View>
+                <Text className='ledger-card-title'>近 5 年真金去向</Text>
+                <Text className='capital-alloc-sub'>2021–2025 每股分红 + 注销回购</Text>
+              </View>
+              <View className='capital-alloc-total-wrap'>
+                <Text className='capital-alloc-total'>¥{fiveYear.fiveYearTotal.toFixed(2)}</Text>
+                <Text className='capital-alloc-total-k'>5年每股累计</Text>
+              </View>
+            </View>
+
+            <View className='capital-bars-grid'>
+              {fiveYear.years.map((item, idx) => {
+                const total = item.dividendPerShare + item.cancelBuybackPerShare;
+                const maxBarPx = 52;
+                const totalH =
+                  total > 0 ? Math.max(4, Math.round((total / maxAnnualReturn) * maxBarPx)) : 2;
+                const buybackH =
+                  item.cancelBuybackPerShare > 0
+                    ? Math.max(3, Math.round((item.cancelBuybackPerShare / total) * totalH))
+                    : 0;
+                const divH = Math.max(total > 0 ? 2 : 0, totalH - buybackH);
+                const isSelected = idx === safeYearIdx;
+                const labelVal = total >= 10 ? total.toFixed(1) : total.toFixed(2);
+
+                return (
+                  <View
+                    key={item.year}
+                    className={`capital-bar-col ${isSelected ? 'is-selected' : ''}`}
+                    onClick={() => setSelectedReturnIdx(idx)}
+                  >
+                    <Text className={`capital-bar-val ${isSelected ? 'is-selected' : ''}`}>
+                      {labelVal}
+                    </Text>
+                    <View className='capital-bar-track'>
+                      <View className={`capital-bar-stack ${isSelected ? 'is-selected' : ''}`}>
+                        {buybackH > 0 && (
+                          <View
+                            className='capital-bar-buyback'
+                            style={{ height: `${buybackH}px` }}
+                          />
+                        )}
+                        {divH > 0 && (
+                          <View
+                            className='capital-bar-div'
+                            style={{ height: `${divH}px` }}
+                          />
+                        )}
+                      </View>
+                    </View>
+                    <Text className={`capital-bar-year ${isSelected ? 'is-selected' : ''}`}>
+                      {item.year}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+
+            <View className='capital-alloc-foot'>
+              <View className='capital-legend'>
+                <View className='capital-legend-item'>
+                  <View className='capital-legend-dot is-div' />
+                  <Text className='capital-legend-txt'>分红</Text>
+                </View>
+                <View className='capital-legend-item'>
+                  <View className='capital-legend-dot is-buyback' />
+                  <Text className='capital-legend-txt'>注销回购</Text>
+                </View>
+              </View>
+              {selectedYearItem && (
+                <Text className='capital-detail-readout'>
+                  {selectedYearItem.cancelBuybackPerShare > 0
+                    ? `${selectedYearItem.year}：分红 ¥${selectedYearItem.dividendPerShare.toFixed(2)} + 回购 ¥${selectedYearItem.cancelBuybackPerShare.toFixed(2)}`
+                    : `${selectedYearItem.year}：分红 ¥${selectedYearItem.dividendPerShare.toFixed(2)} · 无注销回购`}
+                </Text>
+              )}
+            </View>
+
+            <View className='ledger-health-note'>
+              <Text className='ledger-health-text'>
+                {getCapitalAllocationSummary(fiveYear)}
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {/* 块 5 · 冷静调股（收在最底端） */}
+        <View className='bento-share-card'>
+          {shareNotice && !editingShares && (
+            <View className='bento-alert is-sage' style={{ marginBottom: '10px' }}>
+              <Text>{shareNotice}</Text>
+            </View>
+          )}
+
+          {!editingShares ? (
             <View
-              className={`bento-chip-btn ${editingShares ? 'is-muted' : 'is-dark'}`}
+              className='sheet-adjust-trigger'
               onClick={() => {
-                setEditingShares((v) => !v);
+                setEditingShares(true);
                 setConfirmingClear(false);
                 setShareNotice('');
                 setShareError('');
                 setDraftShares(String(c.shares));
               }}
             >
-              <Text>{editingShares ? '取消' : '调整持股'}</Text>
+              <Text className='sheet-adjust-trigger-text'>调整持股 / 清仓</Text>
             </View>
-          </View>
+          ) : (
+            <View className='bento-share-editor is-bottom'>
+              <View className='bento-share-editor-head'>
+                <Text className='mono-xs'>修改当前持股（{c.shares} 股）</Text>
+                <Text
+                  className='bento-share-cancel-link'
+                  onClick={() => {
+                    setEditingShares(false);
+                    setConfirmingClear(false);
+                    setShareError('');
+                    setDraftShares(String(c.shares));
+                  }}
+                >
+                  取消
+                </Text>
+              </View>
 
-          {shareNotice && !editingShares && (
-            <View className='bento-alert is-sage' style={{ marginTop: '10px' }}>
-              <Text>{shareNotice}</Text>
-            </View>
-          )}
-
-          {editingShares && (
-            <View className='bento-share-editor'>
               <View className='bento-share-input-row'>
                 <View
                   className='bento-step-btn'
@@ -903,11 +1087,6 @@ export const FactorySheet: React.FC = () => {
                       : c.code}
                     ）
                   </Text>
-                  {punchInfo?.record.reason && (
-                    <View className='bento-memo-echo'>
-                      <Text>当年落孔写下：「{punchInfo.record.reason}」</Text>
-                    </View>
-                  )}
                   <Text className='bento-clear-desc'>
                     清仓后移出在持列表，永久打孔席位仍保留，日后买回不再消耗新孔。
                   </Text>
@@ -916,7 +1095,7 @@ export const FactorySheet: React.FC = () => {
                       className='bento-btn is-muted is-flex'
                       onClick={() => setConfirmingClear(false)}
                     >
-                      <Text>再拿一拿</Text>
+                      <Text>取消</Text>
                     </View>
                     <View
                       className={`bento-btn is-danger is-flex ${punchBusy ? 'is-disabled' : ''}`}
@@ -937,64 +1116,6 @@ export const FactorySheet: React.FC = () => {
               )}
             </View>
           )}
-        </View>
-
-        {/* 企业主 KPI（去重分红卡，第 3 格展示真实 ROIC/ROE；无数据时 2 列排版） */}
-        <View className={`company-kpi-grid ${capitalReturn ? '' : 'is-two-col'}`}>
-          <View className='company-kpi-tile'>
-            <Text className='company-kpi-k'>每赚 1 亿归你</Text>
-            <Text className='company-kpi-v'>¥{c.per100M.toFixed(1)}</Text>
-          </View>
-          <View className='company-kpi-tile'>
-            <Text className='company-kpi-k'>为你全力开工</Text>
-            <Text className='company-kpi-v'>{c.exclusiveSeconds.toFixed(1)} 秒/年</Text>
-          </View>
-          {capitalReturn && (
-            <View className='company-kpi-tile is-sage'>
-              <Text className='company-kpi-k'>{capitalReturn.label}</Text>
-              <Text className='company-kpi-v'>{capitalReturn.value}</Text>
-            </View>
-          )}
-        </View>
-
-        {/* 财务穿透 + 实业产出卡 */}
-        <View className='company-ledger-card'>
-          <View className='funnel-row'>
-            <View className='funnel-meta'>
-              <Text>归属营业收入</Text>
-              <Text className='bold'>{fmtExact(c.revenue)}</Text>
-            </View>
-            <View className='funnel-track'>
-              <View className='funnel-fill fill-rev' style={{ width: `${(c.revenue / maxBar) * 100}%` }} />
-            </View>
-          </View>
-          <View className='funnel-row'>
-            <View className='funnel-meta'>
-              <Text>归属净利润</Text>
-              <Text className='bold'>{fmtExact(c.netProfit)}</Text>
-            </View>
-            <View className='funnel-track'>
-              <View className='funnel-fill fill-prof' style={{ width: `${(c.netProfit / maxBar) * 100}%` }} />
-            </View>
-          </View>
-          <View className='funnel-row is-last'>
-            <View className='funnel-meta'>
-              <Text>归属现金分红</Text>
-              <Text className='bold'>{fmtExact(c.dividend)}</Text>
-            </View>
-            <View className='funnel-track'>
-              <View className='funnel-fill fill-div' style={{ width: `${(c.dividend / maxBar) * 100}%` }} />
-            </View>
-          </View>
-
-          <View className='company-physical-banner'>
-            <Text className='company-physical-text'>{physicalLine}</Text>
-          </View>
-
-          <Text className={`company-note ${c.dividendWarning ? 'is-warn' : ''}`}>
-            {c.dividendWarning ? '! ' : '✓ '}
-            {c.dividendNote}
-          </Text>
         </View>
 
         <Text className='sheet-disclaimer'>
