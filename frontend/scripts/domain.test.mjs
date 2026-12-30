@@ -22,6 +22,7 @@ function loadDomainModules() {
     ['src/domain/types.ts', 'domain/types.js'],
     ['src/domain/catalog.ts', 'domain/catalog.js'],
     ['src/domain/calculator.ts', 'domain/calculator.js'],
+    ['src/domain/shareholderReturn.ts', 'domain/shareholderReturn.js'],
     ['src/platform/svgDataUri.ts', 'platform/svgDataUri.js'],
   ];
 
@@ -45,6 +46,7 @@ function loadDomainModules() {
     tmpDir,
     calculator: require(path.join(tmpDir, 'domain/calculator.js')),
     catalog: require(path.join(tmpDir, 'domain/catalog.js')),
+    shareholderReturn: require(path.join(tmpDir, 'domain/shareholderReturn.js')),
     svgDataUri: require(path.join(tmpDir, 'platform/svgDataUri.js')),
   };
 }
@@ -221,4 +223,40 @@ test('svgToDataUri encodes UTF-8 SVG cleanly as base64 data URI', () => {
   assert.ok(uri.startsWith('data:image/svg+xml;base64,'));
   const decoded = Buffer.from(uri.replace('data:image/svg+xml;base64,', ''), 'base64').toString('utf8');
   assert.equal(decoded, svg);
+});
+
+test('FIVE_YEAR_SHAREHOLDER_RETURN covers all 21 backend companies with 2021-2025 series', () => {
+  const { getFiveYearReturn, getCapitalAllocationSummary } = mods.shareholderReturn;
+  const typesGo = fs.readFileSync(
+    path.join(ROOT_DIR, 'backend', 'internal', 'model', 'types.go'),
+    'utf8'
+  );
+  const blockStart = typesGo.indexOf('func DefaultCompanies()');
+  const blockEnd = typesGo.indexOf('return list', blockStart);
+  const block = typesGo.slice(blockStart, blockEnd);
+
+  const re = /ID:\s*"([a-z0-9_]+)"/g;
+  const ids = [];
+  let m;
+  while ((m = re.exec(block)) !== null) {
+    ids.push(m[1]);
+  }
+  assert.equal(ids.length, 21);
+
+  for (const id of ids) {
+    const profile = getFiveYearReturn(id);
+    assert.ok(profile, `Missing 5-year shareholder return data for ${id}`);
+    assert.equal(profile.years.length, 5, `${id} must have 5 annual entries`);
+    assert.deepEqual(
+      profile.years.map((y) => y.year),
+      [2021, 2022, 2023, 2024, 2025]
+    );
+    assert.ok(profile.fiveYearTotal > 0, `${id} fiveYearTotal must be positive`);
+    for (const y of profile.years) {
+      assert.ok(y.dividendPerShare >= 0, `${id} ${y.year} dividendPerShare < 0`);
+      assert.ok(y.cancelBuybackPerShare >= 0, `${id} ${y.year} cancelBuybackPerShare < 0`);
+    }
+    const summary = getCapitalAllocationSummary(profile);
+    assert.ok(summary.length > 10, `Empty summary for ${id}`);
+  }
 });
