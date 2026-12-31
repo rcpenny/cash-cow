@@ -46,11 +46,9 @@ export const PunchCardBanner: React.FC = () => {
               >
                 <View className='punch-cell-top'>
                   <Text className='punch-cell-num'>{yearLabel || numLabel}</Text>
-                  <View className={`punch-hole-dot ${rec.active ? 'is-on' : 'is-retired'}`} />
+                  <View className='punch-hole-dot is-on' />
                 </View>
-                <Text className='punch-cell-name'>
-                  {rec.active ? rec.name : `${rec.name}·空`}
-                </Text>
+                <Text className='punch-cell-name'>{rec.name}</Text>
               </View>
             );
           }

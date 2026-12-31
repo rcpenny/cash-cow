@@ -12,8 +12,8 @@ import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
 const IS_WEAPP = process.env.TARO_ENV === 'weapp';
 
 const DOCK_TABS: Array<{ key: TabKey; label: string }> = [
-  { key: 'ledger', label: '实业' },
-  { key: 'report', label: '年报' },
+  { key: 'ledger', label: '藏品' },
+  { key: 'report', label: '总部' },
   { key: 'timeline', label: '电报' },
 ];
 

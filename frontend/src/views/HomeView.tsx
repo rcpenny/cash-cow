@@ -134,7 +134,7 @@ export const HomeView: React.FC = () => {
         </View>
       ) : (
         <>
-          {/* 顶部修长通栏：终身二十孔物理硬卡（2×10 实体点阵，总账收归独立「年报」Tab） */}
+          {/* 顶部修长通栏：终身二十孔物理硬卡（2×10 实体点阵，总账收归独立「总部」Tab） */}
           <View
             className='oak-banner-card'
             onClick={() => openSheet('__punch_card__')}
@@ -149,15 +149,15 @@ export const HomeView: React.FC = () => {
             <View className='micro-dots-2x10'>
               {Array.from({ length: MAX_ACTIVE_SLOTS }).map((_, idx) => {
                 const rec = punchHistory[idx];
-                const dotClass = rec ? (rec.active ? 'on' : 'retired') : '';
+                const dotClass = rec ? 'on' : '';
                 return <View key={idx} className={`m-dot ${dotClass}`} />;
               })}
             </View>
           </View>
 
-          {/* 名下实业积木区（主角回归实物产出，仅预警亮琥珀微点） */}
+          {/* 名下藏品积木区（主角回归实物产出，仅预警亮琥珀微点） */}
           <View className='sec-head'>
-            <Text className='sec-title'>名下实业</Text>
+            <Text className='sec-title'>我的藏品</Text>
             <Text className='sec-meta'>共 {companyCount} 家</Text>
           </View>
 

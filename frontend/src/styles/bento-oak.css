@@ -350,7 +350,7 @@
   font-weight: 800;
 }
 
-/* Floating 3-Tab Ink Black Dock with Bottom Safe-Area Veil (实业 · 年报 · 电报) */
+/* Floating 3-Tab Ink Black Dock with Bottom Safe-Area Veil (藏品 · 总部 · 电报) */
 .bottom-dock-wrap {
   position: absolute;
   left: 0;
@@ -1638,7 +1638,7 @@
 }
 
 /* ==========================================================================
-   Report Tab Top Hero Card (Tab 2 · 年报)
+   Report Tab Top Hero Card (Tab 2 · 总部)
    ========================================================================== */
 .report-hero-dark {
   background: var(--dark);
@@ -1688,8 +1688,96 @@
   color: rgba(255, 255, 255, 0.48);
 }
 
+.lookthrough-bar {
+  margin-top: 12px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+}
+
+.lookthrough-seg {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.lookthrough-seg.is-cash {
+  background: #6ea383;
+}
+
+.lookthrough-seg.is-retained {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.lookthrough-split-grid {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lookthrough-split-cell {
+  min-width: 0;
+}
+
+.lookthrough-label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lookthrough-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.lookthrough-dot.is-cash {
+  background: #6ea383;
+}
+
+.lookthrough-dot.is-retained {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.lookthrough-k {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.lookthrough-v {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.lookthrough-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.52);
+  font-variant-numeric: tabular-nums;
+}
+
+.report-cash-summary.is-flush {
+  margin-bottom: 0;
+}
+
+.compound-grid.is-spaced {
+  margin-top: 12px;
+}
+
 /* ==========================================================================
-   Group Report Sheet (《集团年报》二级视图)
+   Group Report Sections (Tab 2 · 总部)
    ========================================================================== */
 .report-section-card {
   background: var(--card);
