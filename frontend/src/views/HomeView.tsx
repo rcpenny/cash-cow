@@ -24,7 +24,6 @@ export const HomeView: React.FC = () => {
     punchHistory,
     remainingPunches,
     groupSummary,
-    unreadReplyCount,
     justAddedId,
     backendStatus,
     getComputedCompany,
@@ -134,7 +133,7 @@ export const HomeView: React.FC = () => {
         </View>
       ) : (
         <>
-          {/* 顶部修长通栏：终身二十孔物理硬卡（2×10 实体点阵，总账收归独立「总部」Tab） */}
+          {/* 顶部修长通栏：油墨黑终身二十孔物理硬卡（打穿透出棉纸白，两行各 10 孔两端齐平） */}
           <View
             className='oak-banner-card'
             onClick={() => openSheet('__punch_card__')}
@@ -142,16 +141,23 @@ export const HomeView: React.FC = () => {
             <View className='oak-banner-head'>
               <Text className='oak-banner-title'>终身二十孔</Text>
               <Text className='oak-banner-meta'>
-                已落 {String(punchHistory.length).padStart(2, '0')}/{MAX_ACTIVE_SLOTS} 孔 ·{' '}
-                {isAtHardCap ? '二十席已满' : `余 ${remainingPunches} 孔`}
+                {String(punchHistory.length).padStart(2, '0')} / {MAX_ACTIVE_SLOTS} ›
               </Text>
             </View>
-            <View className='micro-dots-2x10'>
-              {Array.from({ length: MAX_ACTIVE_SLOTS }).map((_, idx) => {
-                const rec = punchHistory[idx];
-                const dotClass = rec ? 'on' : '';
-                return <View key={idx} className={`m-dot ${dotClass}`} />;
-              })}
+            <View className='micro-dots-rows'>
+              <View className='micro-dots-row'>
+                {Array.from({ length: 10 }).map((_, idx) => {
+                  const rec = punchHistory[idx];
+                  return <View key={idx} className={`m-dot-ink ${rec ? 'on' : ''}`} />;
+                })}
+              </View>
+              <View className='micro-dots-row'>
+                {Array.from({ length: 10 }).map((_, offset) => {
+                  const idx = offset + 10;
+                  const rec = punchHistory[idx];
+                  return <View key={idx} className={`m-dot-ink ${rec ? 'on' : ''}`} />;
+                })}
+              </View>
             </View>
           </View>
 
@@ -238,24 +244,6 @@ export const HomeView: React.FC = () => {
           </View>
         </>
       )}
-
-      {/* 版权页极简文字链 */}
-      <View className='oak-footer-links'>
-        <Text className='oak-footer-link' onClick={() => openSheet('__about_fund__')}>
-          初心与思路
-        </Text>
-        <Text className='oak-footer-sep'>·</Text>
-        <View className='oak-footer-link-wrap' onClick={() => openSheet('__about_feedback__')}>
-          <Text className='oak-footer-link'>
-            {unreadReplyCount > 0 ? '许愿 · 有回信' : '许愿与反馈'}
-          </Text>
-          {unreadReplyCount > 0 && <View className='oak-footer-unread-dot' />}
-        </View>
-        <Text className='oak-footer-sep'>·</Text>
-        <Text className='oak-footer-link' onClick={() => openSheet('__about_compliance__')}>
-          口径与底线
-        </Text>
-      </View>
 
       {/* 橡果种子落款 */}
       <View className='seed-foot'>

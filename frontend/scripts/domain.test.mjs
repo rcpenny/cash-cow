@@ -256,7 +256,110 @@ test('FIVE_YEAR_SHAREHOLDER_RETURN covers all 21 backend companies with 2021-202
       assert.ok(y.dividendPerShare >= 0, `${id} ${y.year} dividendPerShare < 0`);
       assert.ok(y.cancelBuybackPerShare >= 0, `${id} ${y.year} cancelBuybackPerShare < 0`);
     }
+    const sumDiv = profile.years.reduce((acc, y) => acc + y.dividendPerShare, 0);
+    assert.ok(
+      Math.abs(sumDiv - profile.fiveYearDividend) <= 0.05,
+      `${id} 5-year dividend sum (${sumDiv.toFixed(2)}) diverges from fiveYearDividend (${profile.fiveYearDividend})`
+    );
     const summary = getCapitalAllocationSummary(profile);
     assert.ok(summary.length > 10, `Empty summary for ${id}`);
   }
+});
+
+test('computeLookThroughSplit handles zero, normal, rounding boundaries, and dividend > netProfit clamping', () => {
+  const { computeLookThroughSplit } = mods.calculator;
+
+  // Zero / negative net profit -> all zeros, non-negative
+  assert.deepEqual(computeLookThroughSplit(0, 0), {
+    retainedProfit: 0,
+    divRatioPct: 0,
+    retainedRatioPct: 0,
+    divPctInt: 0,
+    retainedPctInt: 0,
+  });
+  assert.deepEqual(computeLookThroughSplit(-100, 50), {
+    retainedProfit: 0,
+    divRatioPct: 0,
+    retainedRatioPct: 0,
+    divPctInt: 0,
+    retainedPctInt: 0,
+  });
+
+  // Normal split
+  const normal = computeLookThroughSplit(218083, 129104);
+  assert.equal(normal.retainedProfit, 88979);
+  assert.equal(normal.divPctInt, 59);
+  assert.equal(normal.retainedPctInt, 41);
+  assert.equal(normal.divPctInt + normal.retainedPctInt, 100);
+  assert.ok(Math.abs(normal.divRatioPct + normal.retainedRatioPct - 100) < 1e-9);
+
+  // Rounding boundaries always sum to 100% and stay non-negative
+  const cases = [
+    [1000, 0, 0, 100],
+    [1000, 504, 50, 50],
+    [1000, 505, 51, 49],
+    [3, 1, 33, 67],
+    [1000, 1000, 100, 0],
+  ];
+  for (const [net, div, expDivInt, expRetInt] of cases) {
+    const res = computeLookThroughSplit(net, div);
+    assert.equal(res.divPctInt, expDivInt);
+    assert.equal(res.retainedPctInt, expRetInt);
+    assert.equal(res.divPctInt + res.retainedPctInt, 100);
+    assert.ok(res.retainedProfit >= 0);
+    assert.ok(res.divRatioPct >= 0 && res.retainedRatioPct >= 0);
+  }
+
+  // Dividend > netProfit (e.g. Wuliangye fulfillment dividend) clamps retainedProfit to 0 and divRatioPct to 100%
+  const clamped = computeLookThroughSplit(8954, 20014);
+  assert.deepEqual(clamped, {
+    retainedProfit: 0,
+    divRatioPct: 100,
+    retainedRatioPct: 0,
+    divPctInt: 100,
+    retainedPctInt: 0,
+  });
+});
+
+test('formatTotalWorkTime formats seconds, minutes, and hours cleanly', () => {
+  const { formatTotalWorkTime } = mods.calculator;
+
+  assert.equal(formatTotalWorkTime(0), '0.0 秒/年');
+  assert.equal(formatTotalWorkTime(-10), '0.0 秒/年');
+  assert.equal(formatTotalWorkTime(25.23), '25.2 秒/年');
+  assert.equal(formatTotalWorkTime(59.9), '59.9 秒/年');
+  assert.equal(formatTotalWorkTime(60), '1.0 分钟/年');
+  assert.equal(formatTotalWorkTime(144), '2.4 分钟/年');
+  assert.equal(formatTotalWorkTime(3600), '1.0 小时/年');
+  assert.equal(formatTotalWorkTime(5400), '1.5 小时/年');
+});
+
+test('getCompanyHealthBrief respects priority: healthStatus > dividendWarning > preset', () => {
+  const { getCompanyHealthBrief } = mods.catalog;
+
+  // Preset fallback
+  assert.equal(getCompanyHealthBrief('moutai').watch, false);
+  assert.equal(getCompanyHealthBrief('wuliangye').watch, true);
+
+  // dividendWarning overrides preset when healthStatus is omitted
+  assert.equal(getCompanyHealthBrief('moutai', { dividendWarning: true }).watch, true);
+  assert.equal(getCompanyHealthBrief('wuliangye', { dividendWarning: false }).watch, false);
+
+  // healthStatus takes highest priority over both dividendWarning and preset
+  assert.equal(
+    getCompanyHealthBrief('moutai', { healthStatus: 'watch', dividendWarning: false }).watch,
+    true
+  );
+  assert.equal(
+    getCompanyHealthBrief('wuliangye', { healthStatus: 'healthy', dividendWarning: true }).watch,
+    false
+  );
+
+  // Unknown company falls back to generic copy with resolved watch flag
+  const unknownWatch = getCompanyHealthBrief('unknown_co', { healthStatus: 'watch' });
+  assert.equal(unknownWatch.watch, true);
+  assert.ok(unknownWatch.text.length > 0);
+  const unknownHealthy = getCompanyHealthBrief('unknown_co');
+  assert.equal(unknownHealthy.watch, false);
+  assert.ok(unknownHealthy.text.length > 0);
 });

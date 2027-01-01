@@ -608,3 +608,73 @@ func TestAdminRunCron(t *testing.T) {
 		t.Fatalf("expected 200 and runs=1, got code=%d runs=%d body=%s", rec.Code, job.runs, rec.Body.String())
 	}
 }
+
+func TestDynamicStoreCompanyPunchAndShares(t *testing.T) {
+	st, err := store.NewLocalJSONStore(t.TempDir())
+	if err != nil {
+		t.Fatalf("init store: %v", err)
+	}
+	companies, err := st.GetCompanies()
+	if err != nil {
+		t.Fatalf("get companies: %v", err)
+	}
+
+	// Add a 22nd company dynamically to store only (absent from compile-time model.CompanyByID)
+	dynamicComp := model.Company{
+		ID:                "custom_dynamic_co",
+		Code:              "600999.SH",
+		Name:              "动态测试实业",
+		Alias:             "测试现金牛",
+		Sector:            consts.SectorConsumer,
+		SectorName:        "消费",
+		SubSector:         1,
+		SubSectorName:     "综合消费",
+		TotalShares:       100_000_000,
+		ReportCurrency:    "CNY",
+		TTMRevenue:        "1000000000",
+		TTMNetProfit:      "200000000",
+		TTMOwnerEarnings:  "180000000",
+		DividendCurrency:  "CNY",
+		TTMDividend:       "100000000",
+		TTMUpdatedQuarter: "2026Q3",
+		AdmissionNote:     "动态名录一致性单测",
+		IsCashCow:         true,
+	}
+	if err := st.SaveCompanies(append(companies, dynamicComp)); err != nil {
+		t.Fatalf("save dynamic company: %v", err)
+	}
+
+	api := NewAPI(st)
+	mux := http.NewServeMux()
+	api.RegisterRoutes(mux)
+	h := middleware.Auth(true, "dynamic-co-tester")(mux)
+
+	// 1. Punch dynamic company succeeds (200)
+	rec, state := doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{
+		"companyId": dynamicComp.ID,
+		"reason":    "验证动态名录打孔一致性",
+	})
+	if rec.Code != http.StatusOK || state == nil {
+		t.Fatalf("expected 200 for dynamic company punch, got %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	// 2. UpdateShares for dynamic company succeeds (200)
+	rec, state = doStateReq(t, h, http.MethodPost, "/api/v1/holdings/shares", map[string]any{
+		"companyId": dynamicComp.ID,
+		"shares":    500,
+	})
+	if rec.Code != http.StatusOK || state == nil {
+		t.Fatalf("expected 200 for dynamic company shares, got %d body=%s", rec.Code, rec.Body.String())
+	}
+	if state.Holdings[dynamicComp.ID] != 500 {
+		t.Fatalf("expected holdings[%s]=500, got %d", dynamicComp.ID, state.Holdings[dynamicComp.ID])
+	}
+
+	// 3. Unknown company still fails with 400
+	rec, _ = doStateReq(t, h, http.MethodPost, "/api/v1/punches", map[string]any{
+		"companyId": "nonexistent_co",
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for nonexistent company punch, got %d", rec.Code)
+	}
+}

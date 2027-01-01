@@ -18,7 +18,14 @@ const DOCK_TABS: Array<{ key: TabKey; label: string }> = [
 ];
 
 export default function IndexPage() {
-  const { activeTab, setActiveTab, backendStatus, retryBootstrap, justStamped, clearJustStamped } = useGroupStore();
+  const {
+    activeTab,
+    setActiveTab,
+    backendStatus,
+    retryBootstrap,
+    justStamped,
+    clearJustStamped,
+  } = useGroupStore();
   const scrollContainerRef = useRef<any>(null);
 
   const weappNavStyle = useMemo<React.CSSProperties | undefined>(() => {
@@ -100,7 +107,7 @@ export default function IndexPage() {
             {activeTab === 'timeline' && <TimelineView />}
           </View>
 
-          {/* 极简 2 Tab 油墨黑浮空 Dock（外层渐变遮罩防止底部文字漏到 Home Bar 下方） */}
+          {/* 极简 3 Tab 油墨黑浮空 Dock（外层渐变遮罩防止底部文字漏到 Home Bar 下方） */}
           <View className='bottom-dock-wrap'>
             <View className='bottom-dock'>
               {DOCK_TABS.map((t) => {

@@ -276,8 +276,9 @@ function checkNoCommaFormattedShares() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Catalog single-source consistency across types.go, dev_seed.sql,
-//    PixelCowIcon.tsx, and formatOwnerOutputLine in calculator.ts
+// 4. Catalog single-source consistency across 6 sources:
+//    types.go, dev_seed.sql, PixelCowIcon.tsx, formatOwnerOutputLine (calculator.ts),
+//    FIVE_YEAR_SHAREHOLDER_RETURN (shareholderReturn.ts), and COMPANY_HEALTH_BRIEFS (catalog.ts)
 // ---------------------------------------------------------------------------
 function checkCatalogConsistency() {
   const rule = 'catalog-single-source';
@@ -285,11 +286,15 @@ function checkCatalogConsistency() {
   const seedPath = path.join(ROOT, 'backend', 'sql', 'seeds', 'dev_seed.sql');
   const iconPath = path.join(ROOT, 'frontend', 'src', 'components', 'PixelCowIcon.tsx');
   const calcPath = path.join(ROOT, 'frontend', 'src', 'domain', 'calculator.ts');
+  const srPath = path.join(ROOT, 'frontend', 'src', 'domain', 'shareholderReturn.ts');
+  const catalogPath = path.join(ROOT, 'frontend', 'src', 'domain', 'catalog.ts');
 
   const typesSrc = fs.readFileSync(typesPath, 'utf8');
   const seedSrc = fs.readFileSync(seedPath, 'utf8');
   const iconSrc = fs.readFileSync(iconPath, 'utf8');
   const calcSrc = fs.readFileSync(calcPath, 'utf8');
+  const srSrc = fs.readFileSync(srPath, 'utf8');
+  const catalogSrc = fs.readFileSync(catalogPath, 'utf8');
 
   // Extract company entries from DefaultCompanies() in types.go
   const defaultCompaniesStart = typesSrc.indexOf('func DefaultCompanies()');
@@ -409,10 +414,84 @@ function checkCatalogConsistency() {
     }
   }
 
+  // 4d. Check FIVE_YEAR_SHAREHOLDER_RETURN in shareholderReturn.ts (bidirectional)
+  const srStart = srSrc.indexOf('export const FIVE_YEAR_SHAREHOLDER_RETURN');
+  const srEnd = srSrc.indexOf('\n};', srStart);
+  if (srStart === -1 || srEnd === -1) {
+    violations++;
+    addError(srPath, 1, rule, 'Could not locate FIVE_YEAR_SHAREHOLDER_RETURN in shareholderReturn.ts.');
+  } else {
+    const srBlock = srSrc.slice(srStart, srEnd);
+    const srIdSet = new Set();
+    const srKeyRe = /^\s{2}([a-z0-9_]+)\s*:\s*\{/gm;
+    while ((m = srKeyRe.exec(srBlock)) !== null) {
+      srIdSet.add(m[1]);
+    }
+    for (const c of companies) {
+      if (!srIdSet.has(c.id)) {
+        violations++;
+        addError(
+          srPath,
+          lineNumberAt(srSrc, srStart),
+          rule,
+          `Company "${c.id}" (defined at types.go:${c.line}) is missing from FIVE_YEAR_SHAREHOLDER_RETURN.`
+        );
+      }
+    }
+    for (const srId of srIdSet) {
+      if (!typesIdSet.has(srId)) {
+        violations++;
+        addError(
+          srPath,
+          lineNumberAt(srSrc, srStart + Math.max(0, srBlock.indexOf(srId))),
+          rule,
+          `Company "${srId}" exists in FIVE_YEAR_SHAREHOLDER_RETURN but not in types.go DefaultCompanies().`
+        );
+      }
+    }
+  }
+
+  // 4e. Check COMPANY_HEALTH_BRIEFS in catalog.ts (bidirectional)
+  const briefStart = catalogSrc.indexOf('const COMPANY_HEALTH_BRIEFS');
+  const briefEnd = catalogSrc.indexOf('\n};', briefStart);
+  if (briefStart === -1 || briefEnd === -1) {
+    violations++;
+    addError(catalogPath, 1, rule, 'Could not locate COMPANY_HEALTH_BRIEFS in catalog.ts.');
+  } else {
+    const briefBlock = catalogSrc.slice(briefStart, briefEnd);
+    const briefIdSet = new Set();
+    const briefKeyRe = /^\s*([a-z0-9_]+)\s*:\s*\{/gm;
+    while ((m = briefKeyRe.exec(briefBlock)) !== null) {
+      briefIdSet.add(m[1]);
+    }
+    for (const c of companies) {
+      if (!briefIdSet.has(c.id)) {
+        violations++;
+        addError(
+          catalogPath,
+          lineNumberAt(catalogSrc, briefStart),
+          rule,
+          `Company "${c.id}" (defined at types.go:${c.line}) is missing from COMPANY_HEALTH_BRIEFS.`
+        );
+      }
+    }
+    for (const briefId of briefIdSet) {
+      if (!typesIdSet.has(briefId)) {
+        violations++;
+        addError(
+          catalogPath,
+          lineNumberAt(catalogSrc, briefStart + Math.max(0, briefBlock.indexOf(briefId))),
+          rule,
+          `Company "${briefId}" exists in COMPANY_HEALTH_BRIEFS but not in types.go DefaultCompanies().`
+        );
+      }
+    }
+  }
+
   if (violations === 0) {
     addPass(
       rule,
-      `All ${companies.length} companies synced across types.go, dev_seed.sql, PixelCowIcon.tsx, and formatOwnerOutputLine.`
+      `All ${companies.length} companies synced across 6 sources (types.go, dev_seed.sql, PixelCowIcon.tsx, calculator.ts, shareholderReturn.ts, catalog.ts).`
     );
   }
 }
@@ -478,7 +557,7 @@ function checkProjectConfigAppId() {
   }
 
   if (appid !== 'touristappid') {
-    addWarn(
+    addError(
       cfgPath,
       appidLine,
       rule,
@@ -727,6 +806,249 @@ function checkNoDeadUserApiRoutes() {
 }
 
 // ---------------------------------------------------------------------------
+// 10. Dock tab count & keys must stay in sync with .bottom-dock grid columns
+//     and activeTab rendering branches
+// ---------------------------------------------------------------------------
+function checkDockGridSync() {
+  const rule = 'dock-grid-sync';
+  const indexPath = path.join(ROOT, 'frontend', 'src', 'pages', 'index', 'index.tsx');
+  const indexSrc = fs.readFileSync(indexPath, 'utf8');
+  const indexNoComments = stripJsCommentsOnly(indexSrc);
+
+  const dockStart = indexNoComments.indexOf('const DOCK_TABS');
+  const dockEnd = indexNoComments.indexOf('\n];', dockStart);
+  if (dockStart === -1 || dockEnd === -1) {
+    addError(indexPath, 1, rule, 'Could not locate const DOCK_TABS array in pages/index/index.tsx.');
+    return;
+  }
+
+  const dockBlock = indexNoComments.slice(dockStart, dockEnd);
+  const dockKeys = [];
+  const keyRe = /key\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g;
+  let m;
+  while ((m = keyRe.exec(dockBlock)) !== null) {
+    dockKeys.push(m[1]);
+  }
+
+  if (dockKeys.length === 0) {
+    addError(indexPath, lineNumberAt(indexSrc, dockStart), rule, 'DOCK_TABS has 0 tab entries.');
+    return;
+  }
+
+  let violations = 0;
+
+  // 10a. Verify every DOCK_TABS key has a corresponding `activeTab === '<key>'` render branch
+  for (const key of dockKeys) {
+    const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const branchRe = new RegExp(`activeTab\\s*===\\s*['"]${escaped}['"]`);
+    if (!branchRe.test(indexNoComments)) {
+      violations++;
+      addError(
+        indexPath,
+        lineNumberAt(indexSrc, dockStart),
+        rule,
+        `DOCK_TABS key "${key}" has no matching activeTab === '${key}' render branch.`
+      );
+    }
+  }
+
+  // 10b. If .bottom-dock uses display: grid, grid-template-columns count must equal DOCK_TABS.length
+  const cssFiles = walkFiles(path.join(ROOT, 'frontend', 'src', 'styles'), ['.css']);
+  const ruleBlockRe = /([^{}@]+)\{([^{}]+)\}/g;
+  let checkedGridBlocks = 0;
+
+  for (const file of cssFiles) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const stripped = stripCssComments(raw);
+    while ((m = ruleBlockRe.exec(stripped)) !== null) {
+      const selectors = m[1]
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!selectors.includes('.bottom-dock')) continue;
+
+      const body = m[2];
+      if (!/\bdisplay\s*:\s*grid\b/i.test(body)) continue;
+
+      checkedGridBlocks++;
+      const colsMatch = body.match(/grid-template-columns\s*:\s*([^;{}]+)/i);
+      if (!colsMatch) {
+        violations++;
+        addError(
+          file,
+          lineNumberAt(raw, m.index),
+          rule,
+          `.bottom-dock uses display: grid but is missing grid-template-columns for ${dockKeys.length} DOCK_TABS.`
+        );
+        continue;
+      }
+
+      const val = colsMatch[1].trim();
+      const repeatMatch = val.match(/^repeat\(\s*(\d+)\s*,/i);
+      let colCount = 0;
+      if (repeatMatch) {
+        colCount = Number(repeatMatch[1]);
+      } else {
+        const collapsed = val.replace(/\([^()]*\)/g, '()').replace(/\([^()]*\)/g, '()');
+        colCount = collapsed.split(/\s+/).filter(Boolean).length;
+      }
+
+      if (colCount !== dockKeys.length) {
+        violations++;
+        addError(
+          file,
+          lineNumberAt(raw, m.index),
+          rule,
+          `.bottom-dock grid-template-columns has ${colCount} column(s) ("${val}"), expected ${dockKeys.length} to match DOCK_TABS (${dockKeys.join(', ')}).`
+        );
+      }
+    }
+  }
+
+  if (violations === 0) {
+    addPass(
+      rule,
+      `DOCK_TABS (${dockKeys.length}: ${dockKeys.join(', ')}) synced with render branches and ${checkedGridBlocks} .bottom-dock grid rule(s).`
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 11. Compiled WeChat WXSS compatibility check (frontend/dist/weapp/**/*.wxss)
+//     Forbids wildcard `*`, `:is()/:where()/:has()`, bare HTML tags, and `backdrop-filter`.
+// ---------------------------------------------------------------------------
+function checkWeappWxssCompat() {
+  const rule = 'weapp-wxss-compat';
+  const distDir = path.join(ROOT, 'frontend', 'dist', 'weapp');
+  const wxssFiles = walkFiles(distDir, ['.wxss']);
+
+  if (wxssFiles.length === 0) {
+    addPass(rule, 'frontend/dist/weapp has no .wxss files yet (skipped).');
+    return;
+  }
+
+  let violations = 0;
+  const backdropRe = /(?:-webkit-)?backdrop-filter\s*:/gi;
+  const modernPseudoRe = /:(?:is|where|has)\s*\(/i;
+  const bareHtmlTagRe = /(?:^|[\s,>+~(])(?:div|span|p|h[1-6])(?=$|[\s,>+~).:#\[])/i;
+
+  for (const file of wxssFiles) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const stripped = stripCssComments(raw);
+
+    // 11a. Check backdrop-filter anywhere in WXSS declarations
+    let m;
+    while ((m = backdropRe.exec(stripped)) !== null) {
+      violations++;
+      addError(
+        file,
+        lineNumberAt(raw, m.index),
+        rule,
+        `Unsupported WXSS property "${m[0].trim()}" can fail or degrade poorly in WeChat Mini Program.`
+      );
+    }
+
+    // 11b. Parse selectors while respecting quoted strings, @media/@supports nesting, and declaration blocks
+    const stack = [];
+    let buf = '';
+    let bufStart = 0;
+    let quote = null;
+
+    for (let i = 0; i < stripped.length; i++) {
+      const ch = stripped[i];
+      if (quote) {
+        if (ch === '\\' && i + 1 < stripped.length) {
+          i++;
+          continue;
+        }
+        if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        quote = ch;
+        if (buf.length === 0) bufStart = i;
+        buf += ch;
+        continue;
+      }
+
+      if (ch === '{') {
+        const prelude = buf.trim();
+        const top = stack[stack.length - 1];
+        if (top === 'decl' || top === 'skip') {
+          stack.push('skip');
+        } else if (/^@(?:media|supports|layer|container)\b/i.test(prelude)) {
+          stack.push('group');
+        } else if (prelude.startsWith('@')) {
+          stack.push('skip');
+        } else {
+          if (prelude) {
+            const line = lineNumberAt(raw, bufStart);
+            if (modernPseudoRe.test(prelude)) {
+              violations++;
+              addError(
+                file,
+                line,
+                rule,
+                `Unsupported WXSS selector pseudo-class (:is/:where/:has) in "${prelude.slice(0, 80)}".`
+              );
+            }
+            const selNoAttr = prelude.replace(/\[[^\]]*\]/g, '');
+            if (/\*/.test(selNoAttr)) {
+              violations++;
+              addError(
+                file,
+                line,
+                rule,
+                `Unsupported WXSS universal wildcard selector "*" in "${prelude.slice(0, 80)}".`
+              );
+            }
+            const htmlMatch = selNoAttr.match(bareHtmlTagRe);
+            if (htmlMatch) {
+              violations++;
+              addError(
+                file,
+                line,
+                rule,
+                `Bare HTML tag selector "${htmlMatch[0].trim()}" is invalid in WXSS ("${prelude.slice(0, 80)}").`
+              );
+            }
+          }
+          stack.push('decl');
+        }
+        buf = '';
+        bufStart = i + 1;
+        continue;
+      }
+
+      if (ch === '}') {
+        stack.pop();
+        buf = '';
+        bufStart = i + 1;
+        continue;
+      }
+
+      if (ch === ';' && (stack.length === 0 || stack[stack.length - 1] === 'group')) {
+        buf = '';
+        bufStart = i + 1;
+        continue;
+      }
+
+      if (buf.length === 0 && !/\s/.test(ch)) {
+        bufStart = i;
+      }
+      buf += ch;
+    }
+  }
+
+  if (violations === 0) {
+    addPass(
+      rule,
+      `Scanned ${wxssFiles.length} compiled WXSS file(s): 0 wildcard/modern-pseudo/bare-HTML/backdrop-filter issues.`
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Run all checks
 // ---------------------------------------------------------------------------
 checkNoInlineSvg();
@@ -738,6 +1060,8 @@ checkProjectConfigAppId();
 checkWeappSafeAreaBottom();
 checkNoBareFrGridTracks();
 checkNoDeadUserApiRoutes();
+checkDockGridSync();
+checkWeappWxssCompat();
 
 for (const line of passed) console.log(line);
 for (const line of warnings) console.warn(line);

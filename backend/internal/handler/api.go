@@ -275,6 +275,19 @@ func hasPunched(st *model.UserState, companyID string) bool {
 	return false
 }
 
+func (a *API) findCompanyByID(companyID string) (model.Company, bool, error) {
+	companies, err := a.store.GetCompanies()
+	if err != nil {
+		return model.Company{}, false, err
+	}
+	for _, comp := range companies {
+		if comp.ID == companyID {
+			return comp, true, nil
+		}
+	}
+	return model.Company{}, false, nil
+}
+
 // POST /api/v1/punches — 打孔（纯席位动作，永久解锁该公司，最多 20 家）
 func (a *API) PunchCompany(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
@@ -294,7 +307,11 @@ func (a *API) PunchCompany(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "missing companyId")
 		return
 	}
-	company, ok := model.CompanyByID[req.CompanyID]
+	company, ok, err := a.findCompanyByID(req.CompanyID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 	if !ok {
 		writeError(w, http.StatusBadRequest, "unknown companyId")
 		return
@@ -336,20 +353,6 @@ func (a *API) PunchCompany(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, st)
 }
 
-func (a *API) companyTotalShares(companyID string) uint64 {
-	if companies, err := a.store.GetCompanies(); err == nil {
-		for _, comp := range companies {
-			if comp.ID == companyID {
-				return comp.TotalShares
-			}
-		}
-	}
-	if comp, ok := model.CompanyByID[companyID]; ok {
-		return comp.TotalShares
-	}
-	return 0
-}
-
 // POST /api/v1/holdings/shares — 调整已打孔公司的持股数（shares >= 0；0 表示清仓空仓保留记录，不耗孔）
 func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
@@ -369,7 +372,12 @@ func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "missing companyId or shares")
 		return
 	}
-	if _, ok := model.CompanyByID[req.CompanyID]; !ok {
+	company, ok, err := a.findCompanyByID(req.CompanyID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if !ok {
 		writeError(w, http.StatusBadRequest, "unknown companyId")
 		return
 	}
@@ -377,7 +385,7 @@ func (a *API) UpdateShares(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "单家公司持股数不能超过 1000 万股")
 		return
 	}
-	if totalShares := a.companyTotalShares(req.CompanyID); totalShares > 0 && *req.Shares > totalShares {
+	if company.TotalShares > 0 && *req.Shares > company.TotalShares {
 		writeError(w, http.StatusBadRequest, "持股数不能超过该公司总股本")
 		return
 	}

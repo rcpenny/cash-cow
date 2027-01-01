@@ -839,13 +839,22 @@
   }
 }
 
+.oak-footer-links.is-compact {
+  margin-top: 12px;
+  padding-top: 8px;
+}
+
 .seed-foot {
-  margin-top: 10px;
+  margin-top: 22px;
   padding-bottom: 6px;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 6px;
+}
+
+.seed-foot.is-tight {
+  margin-top: 10px;
 }
 
 .seed-foot-img {
@@ -1225,10 +1234,12 @@
 }
 
 .punch-sheet-note {
-  margin-top: 14px;
+  margin: 0 0 12px;
+  padding-left: 10px;
+  border-left: 2px solid rgba(30, 70, 49, 0.35);
   font-size: 11.5px;
   line-height: 1.55;
-  color: var(--muted);
+  color: var(--ink-secondary);
 }
 
 /* Buttons & Segmented Controls */
@@ -1581,9 +1592,17 @@
 }
 
 .bento-share-cancel-link {
+  display: inline-block;
   font-size: 12px;
   font-weight: 700;
+  line-height: 16px;
   color: var(--muted);
+  padding: 8px 10px;
+  margin: -8px -10px -8px 0;
+  min-width: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -1592,13 +1611,14 @@
 }
 
 /* ==========================================================================
-   Full-Width 2×10 Punch Card Banner (Tab 1 · 实业)
+   Full-Width 2×10 Ink Black Punch Card Banner (Tab 1 · 藏品)
    ========================================================================== */
 .oak-banner-card {
-  background: var(--oak-soft);
-  border: 1px solid rgba(30, 70, 49, 0.14);
+  background: var(--dark);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 18px rgba(24, 26, 24, 0.14);
   border-radius: 20px;
-  padding: 13px 15px 14px;
+  padding: 13px 16px 14px;
   cursor: pointer;
 }
 
@@ -1607,34 +1627,47 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 11px;
 }
 
 .oak-banner-title {
   font-size: 13px;
   font-weight: 800;
-  color: var(--oak);
+  color: var(--bg);
 }
 
 .oak-banner-meta {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  color: rgba(30, 70, 49, 0.78);
+  color: rgba(244, 242, 236, 0.72);
 }
 
-.micro-dots-2x10 {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 9px 6px;
-  justify-items: center;
+.micro-dots-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.micro-dots-row {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
 }
 
-.micro-dots-2x10 .m-dot {
+.m-dot-ink {
   width: 13px;
   height: 13px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.04);
   box-sizing: border-box;
+}
+
+.m-dot-ink.on {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: var(--bg);
+  box-shadow: inset 0 1.5px 2px rgba(24, 26, 24, 0.35);
 }
 
 /* ==========================================================================
@@ -1819,6 +1852,83 @@
   font-weight: 700;
   color: var(--oak);
   flex-shrink: 0;
+}
+
+.report-section-badge.is-clickable {
+  cursor: pointer;
+}
+
+.report-section-badge.is-active {
+  box-shadow: 0 0 0 1px rgba(30, 70, 49, 0.35);
+}
+
+.report-badge-dotted {
+  border-bottom: 1px dotted rgba(30, 70, 49, 0.45);
+  padding-bottom: 1px;
+}
+
+.metric-explain-box {
+  margin-bottom: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--oak-soft);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.metric-explain-body {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--oak);
+}
+
+.metric-explain-title {
+  font-weight: 800;
+  color: var(--oak);
+}
+
+.metric-explain-desc {
+  color: var(--oak);
+}
+
+.metric-explain-close {
+  display: inline-block;
+  font-size: 11px;
+  line-height: 16px;
+  color: rgba(30, 70, 49, 0.6);
+  padding: 8px 10px;
+  margin: -8px -10px -8px 0;
+  min-width: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+  text-align: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.ledger-metric-cell.is-clickable {
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.ledger-metric-cell.is-active {
+  background: var(--oak-soft);
+  border-color: rgba(30, 70, 49, 0.25);
+}
+
+.ledger-metric-k.is-dotted {
+  align-self: flex-start;
+  border-bottom: 1px dotted rgba(24, 26, 24, 0.35);
+  padding-bottom: 1px;
+}
+
+.ledger-metric-k.is-dotted.is-active {
+  color: var(--oak);
+  border-bottom-color: rgba(30, 70, 49, 0.55);
 }
 
 .harvest-list {

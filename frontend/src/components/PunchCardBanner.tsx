@@ -8,7 +8,6 @@ import { MAX_ACTIVE_SLOTS, useGroupStore } from '@/store/GroupContext';
 export const PunchCardBanner: React.FC = () => {
   const {
     punchHistory,
-    remainingPunches,
     openSheet,
     openBuybackCatalog,
     closeSheet,
@@ -17,16 +16,14 @@ export const PunchCardBanner: React.FC = () => {
   return (
     <View className='punch-sheet'>
       <View className='sheet-header'>
-        <View>
-          <Text className='sheet-kicker'>巴菲特二十孔原则</Text>
-          <Text className='sheet-title'>二十孔投资打孔卡</Text>
-          <Text className='sheet-sub'>
-            已落 {punchHistory.length} / {MAX_ACTIVE_SLOTS} 孔 · 余 {remainingPunches} 孔慎用
-          </Text>
-        </View>
+        <Text className='sheet-title'>二十孔投资打孔卡</Text>
         <View className='sheet-close-btn' onClick={closeSheet}>
           <Text>✕</Text>
         </View>
+      </View>
+
+      <View className='punch-sheet-note'>
+        <Text>“如果一生只有一张 20 个孔的打孔卡，每做一次决定就打掉一个孔，你一定会想得非常清楚，而且这 20 次就足以让你非常富有。” —— 沃伦·巴菲特</Text>
       </View>
 
       <View className='punch-sheet-grid'>
@@ -67,10 +64,6 @@ export const PunchCardBanner: React.FC = () => {
             </View>
           );
         })}
-      </View>
-
-      <View className='punch-sheet-note'>
-        <Text>一生只需打好二十个孔。每收录一家新公司即永久占一孔；清仓后席位保留，日后买回不再消耗新孔。</Text>
       </View>
     </View>
   );

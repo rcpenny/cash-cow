@@ -1,9 +1,16 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, Image } from '@tarojs/components';
-import { computeGroupSummary, fmtCompact, fmtExact } from '@/domain/calculator';
+import {
+  computeGroupSummary,
+  computeLookThroughSplit,
+  fmtCompact,
+  fmtExact,
+  formatTotalWorkTime,
+} from '@/domain/calculator';
 import { getFiveYearReturn } from '@/domain/shareholderReturn';
 import { MAX_ACTIVE_SLOTS, useGroupStore } from '@/store/GroupContext';
 import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
+import oaktreeSeedEmblem from '@/assets/oaktree-seed-emblem.png';
 
 function computeHoldingDays(earliestDate?: string): number {
   if (!earliestDate) return 1;
@@ -12,18 +19,41 @@ function computeHoldingDays(earliestDate?: string): number {
   return Math.max(1, Math.floor((Date.now() - start) / 86400000) + 1);
 }
 
-function formatTotalWorkTime(totalSeconds: number): string {
-  if (totalSeconds >= 3600) {
-    return `${(totalSeconds / 3600).toFixed(1)} 小时/年`;
-  }
-  if (totalSeconds >= 60) {
-    return `${(totalSeconds / 60).toFixed(1)} 分钟/年`;
-  }
-  return `${totalSeconds.toFixed(1)} 秒/年`;
-}
+const METRIC_EXPLAINS: Record<string, { title: string; desc: string }> = {
+  rev: {
+    title: '营业收入',
+    desc: '过去四个季度，按你的持股比例折算，名下公司一共卖出了多少钱的货与服务。',
+  },
+  profit: {
+    title: '净利润',
+    desc: '扣掉所有成本、费用和税金后，账面上真正归属于你的年度利润。',
+  },
+  oe: {
+    title: '所有者盈余',
+    desc: '巴菲特最看重的“真金利润”——扣掉维持生意运转的必要投入后，真正归股东支配的现金（金融类以归母净利计）。',
+  },
+  gm: {
+    title: '毛利率',
+    desc: '卖货扣掉直接成本后留下的空间，越高通常说明生意的定价权与护城河越厚。',
+  },
+  nm: {
+    title: '净利率',
+    desc: '每卖出 100 元营收最终能落成净利润的比例，衡量集团整体的赚钱效率。',
+  },
+  payout: {
+    title: '分红率',
+    desc: '净利润中拿出来直接派发现金给股东的比例，一眼看清管理层对股东厚不厚道。',
+  },
+  work: {
+    title: '全年运转时长',
+    desc: '按你的持股比例折算，这批公司全年火力全开、专门为你一个人干活的累计时长。',
+  },
+};
 
 export const ReportView: React.FC = () => {
-  const { list, punchHistory, groupSummary, setActiveTab } = useGroupStore();
+  const { list, punchHistory, groupSummary, unreadReplyCount, openSheet, setActiveTab } =
+    useGroupStore();
+  const [activeMetricKey, setActiveMetricKey] = useState<string | null>(null);
 
   const activeList = useMemo(
     () => list.filter((c) => c.shares > 0),
@@ -61,12 +91,8 @@ export const ReportView: React.FC = () => {
     : `${localSummary.payoutRatioPct.toFixed(1)}%`;
 
   // 一分两半：分给你（现金分红） vs 留在公司（继续经营），保证百分比之和恒为 100%
-  const retainedProfit = Math.max(0, totalNetProfit - totalDividend);
-  const divRatioPct =
-    totalNetProfit > 0 ? Math.min(100, Math.max(0, (totalDividend / totalNetProfit) * 100)) : 0;
-  const retainedRatioPct = Math.max(0, 100 - divRatioPct);
-  const divPctInt = Math.round(divRatioPct);
-  const retainedPctInt = totalNetProfit > 0 ? Math.max(0, 100 - divPctInt) : 0;
+  const { retainedProfit, divRatioPct, retainedRatioPct, divPctInt, retainedPctInt } =
+    computeLookThroughSplit(totalNetProfit, totalDividend);
 
   const earliestDate = punchHistory.length > 0 ? punchHistory[0].date : undefined;
   const holdingDays = groupSummary ? groupSummary.holdingDays : computeHoldingDays(earliestDate);
@@ -87,13 +113,18 @@ export const ReportView: React.FC = () => {
   );
 
   const groupMetrics = [
-    { label: '营业收入', value: fmtCompact(totalRevenue) },
-    { label: '净利润', value: fmtCompact(totalNetProfit) },
-    { label: '所有者盈余', value: fmtCompact(totalOwnerEarnings) },
-    { label: '毛利率', value: grossMarginText },
-    { label: '净利率', value: netMarginText },
-    { label: '分红率', value: payoutRatioText },
+    { key: 'rev', label: '营业收入', value: fmtCompact(totalRevenue) },
+    { key: 'profit', label: '净利润', value: fmtCompact(totalNetProfit) },
+    { key: 'oe', label: '所有者盈余', value: fmtCompact(totalOwnerEarnings) },
+    { key: 'gm', label: '毛利率', value: grossMarginText },
+    { key: 'nm', label: '净利率', value: netMarginText },
+    { key: 'payout', label: '分红率', value: payoutRatioText },
   ];
+
+  const activeExplain = activeMetricKey ? METRIC_EXPLAINS[activeMetricKey] : null;
+  const toggleMetricExplain = (key: string) => {
+    setActiveMetricKey((prev) => (prev === key ? null : key));
+  };
 
   return (
     <View className='bento-page'>
@@ -171,18 +202,47 @@ export const ReportView: React.FC = () => {
                 <Text className='report-section-kicker'>我是企业主 · 近四季滚动</Text>
                 <Text className='report-section-title'>集团合并体量</Text>
               </View>
-              <Text className='report-section-badge'>
-                运转 {formatTotalWorkTime(totalExclusiveSeconds)}
-              </Text>
+              <View
+                className={`report-section-badge is-clickable ${activeMetricKey === 'work' ? 'is-active' : ''}`}
+                onClick={() => toggleMetricExplain('work')}
+              >
+                <Text className='report-badge-dotted'>
+                  运转 {formatTotalWorkTime(totalExclusiveSeconds)}
+                </Text>
+              </View>
             </View>
 
-            <View className='ledger-detail-grid'>
-              {groupMetrics.map((m) => (
-                <View className='ledger-metric-cell' key={m.label}>
-                  <Text className='ledger-metric-k'>{m.label}</Text>
-                  <Text className='ledger-metric-v'>{m.value}</Text>
+            {activeExplain && (
+              <View className='metric-explain-box'>
+                <View className='metric-explain-body'>
+                  <Text className='metric-explain-title'>{activeExplain.title}：</Text>
+                  <Text className='metric-explain-desc'>{activeExplain.desc}</Text>
                 </View>
-              ))}
+                <Text
+                  className='metric-explain-close'
+                  onClick={() => setActiveMetricKey(null)}
+                >
+                  ✕
+                </Text>
+              </View>
+            )}
+
+            <View className='ledger-detail-grid'>
+              {groupMetrics.map((m) => {
+                const isSelected = activeMetricKey === m.key;
+                return (
+                  <View
+                    className={`ledger-metric-cell is-clickable ${isSelected ? 'is-active' : ''}`}
+                    key={m.key}
+                    onClick={() => toggleMetricExplain(m.key)}
+                  >
+                    <Text className={`ledger-metric-k is-dotted ${isSelected ? 'is-active' : ''}`}>
+                      {m.label}
+                    </Text>
+                    <Text className='ledger-metric-v'>{m.value}</Text>
+                  </View>
+                );
+              })}
             </View>
           </View>
 
@@ -218,6 +278,30 @@ export const ReportView: React.FC = () => {
           </Text>
         </>
       )}
+
+      {/* 总部页底极简文字链（一屏直接可见） */}
+      <View className='oak-footer-links is-compact'>
+        <Text className='oak-footer-link' onClick={() => openSheet('__about_fund__')}>
+          初心与思路
+        </Text>
+        <Text className='oak-footer-sep'>·</Text>
+        <View className='oak-footer-link-wrap' onClick={() => openSheet('__about_feedback__')}>
+          <Text className='oak-footer-link'>
+            {unreadReplyCount > 0 ? '许愿 · 有回信' : '许愿与反馈'}
+          </Text>
+          {unreadReplyCount > 0 && <View className='oak-footer-unread-dot' />}
+        </View>
+        <Text className='oak-footer-sep'>·</Text>
+        <Text className='oak-footer-link' onClick={() => openSheet('__about_compliance__')}>
+          口径与底线
+        </Text>
+      </View>
+
+      {/* 橡果种子落款 */}
+      <View className='seed-foot is-tight'>
+        <Image className='seed-foot-img' src={oaktreeSeedEmblem} mode='aspectFit' />
+        <Text className='seed-foot-text'>一颗橡果 · 静待成林</Text>
+      </View>
     </View>
   );
 };
