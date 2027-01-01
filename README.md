@@ -30,6 +30,7 @@ bash scripts/verify.sh                            # 6 阶段全栈质量门禁
 | 文档 | 说明 |
 | --- | --- |
 | [product-design.md](./docs/product-design.md) | 核心定位、已完成功能与演进脑暴池 |
+| [cash-cow-criteria.md](./docs/cash-cow-criteria.md) | 好公司入选标准（自由现金流增长 / 释放） |
 | [ux-design.md](./docs/ux-design.md) | 诚实三原色视觉与 2 Tab 交互规范 |
 | [twenty-hole-punch-card.md](./docs/twenty-hole-punch-card.md) | 终身 20 孔物理硬卡规则 |
 | [tech-design.md](./docs/tech-design.md) | 技术栈、目录、接口与数据表 |
