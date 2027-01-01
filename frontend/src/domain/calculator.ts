@@ -226,6 +226,61 @@ export function computeGroupSummary(list: ComputedCompany[]): GroupFinancialSumm
   };
 }
 
+export interface LookThroughSplit {
+  retainedProfit: number;
+  divRatioPct: number;
+  retainedRatioPct: number;
+  divPctInt: number;
+  retainedPctInt: number;
+}
+
+/**
+ * 透视盈余「一分两半」：分给你（现金分红） vs 留在公司（继续经营）。
+ * 保证所有返回值非负；当净利润 > 0 时，分红占比与留存占比之和恒为 100%。
+ */
+export function computeLookThroughSplit(
+  totalNetProfit: number,
+  totalDividend: number
+): LookThroughSplit {
+  const safeNet = Number.isFinite(totalNetProfit) && totalNetProfit > 0 ? totalNetProfit : 0;
+  const safeDiv = Number.isFinite(totalDividend) && totalDividend > 0 ? totalDividend : 0;
+  if (safeNet <= 0) {
+    return {
+      retainedProfit: 0,
+      divRatioPct: 0,
+      retainedRatioPct: 0,
+      divPctInt: 0,
+      retainedPctInt: 0,
+    };
+  }
+  const retainedProfit = Math.max(0, safeNet - safeDiv);
+  const divRatioPct = Math.min(100, Math.max(0, (safeDiv / safeNet) * 100));
+  const retainedRatioPct = Math.max(0, 100 - divRatioPct);
+  const divPctInt = Math.round(divRatioPct);
+  const retainedPctInt = Math.max(0, 100 - divPctInt);
+  return {
+    retainedProfit,
+    divRatioPct,
+    retainedRatioPct,
+    divPctInt,
+    retainedPctInt,
+  };
+}
+
+/**
+ * 将年度专属运转秒数格式化为可读时长文案（秒 / 分钟 / 小时）
+ */
+export function formatTotalWorkTime(totalSeconds: number): string {
+  const safe = Number.isFinite(totalSeconds) && totalSeconds > 0 ? totalSeconds : 0;
+  if (safe >= 3600) {
+    return `${(safe / 3600).toFixed(1)} 小时/年`;
+  }
+  if (safe >= 60) {
+    return `${(safe / 60).toFixed(1)} 分钟/年`;
+  }
+  return `${safe.toFixed(1)} 秒/年`;
+}
+
 /**
  * 按行业/公司业务语境生成克制、有差异化的企业主视角经营句式（避免全列表重复同一套词）
  */

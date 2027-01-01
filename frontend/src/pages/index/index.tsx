@@ -12,13 +12,20 @@ import oaktreeEmblem from '@/assets/oaktree-club-emblem.png';
 const IS_WEAPP = process.env.TARO_ENV === 'weapp';
 
 const DOCK_TABS: Array<{ key: TabKey; label: string }> = [
-  { key: 'ledger', label: '实业' },
-  { key: 'report', label: '年报' },
+  { key: 'ledger', label: '藏品' },
+  { key: 'report', label: '总部' },
   { key: 'timeline', label: '电报' },
 ];
 
 export default function IndexPage() {
-  const { activeTab, setActiveTab, backendStatus, retryBootstrap, justStamped, clearJustStamped } = useGroupStore();
+  const {
+    activeTab,
+    setActiveTab,
+    backendStatus,
+    retryBootstrap,
+    justStamped,
+    clearJustStamped,
+  } = useGroupStore();
   const scrollContainerRef = useRef<any>(null);
 
   const weappNavStyle = useMemo<React.CSSProperties | undefined>(() => {
@@ -100,7 +107,7 @@ export default function IndexPage() {
             {activeTab === 'timeline' && <TimelineView />}
           </View>
 
-          {/* 极简 2 Tab 油墨黑浮空 Dock（外层渐变遮罩防止底部文字漏到 Home Bar 下方） */}
+          {/* 极简 3 Tab 油墨黑浮空 Dock（外层渐变遮罩防止底部文字漏到 Home Bar 下方） */}
           <View className='bottom-dock-wrap'>
             <View className='bottom-dock'>
               {DOCK_TABS.map((t) => {
