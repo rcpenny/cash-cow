@@ -2,6 +2,7 @@ package model
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"image/png"
 	"math"
@@ -73,10 +74,11 @@ func TestExtendedDatasetAndLogosParity(t *testing.T) {
 	}
 
 	// All 428 extended companies must have valid physicalJson (verb + product)
-	// and valid 128x128 transparent-corner PNGs in LogosFS
+	// and valid, 100% unique 128x128 transparent-corner PNGs in LogosFS
 	badProducts := map[string]bool{
 		"主业1": true, "其他": true, "公司权益": true, "非酒类": true, "医药商业": true,
 	}
+	seenLogoHashes := make(map[[32]byte]string, len(ext))
 	for _, c := range ext {
 		var pj struct {
 			Verb    string `json:"verb"`
@@ -100,6 +102,11 @@ func TestExtendedDatasetAndLogosParity(t *testing.T) {
 		if err != nil {
 			t.Fatalf("missing embedded logo PNG for %s: %v", c.ID, err)
 		}
+		sum := sha256.Sum256(raw)
+		if prev, dup := seenLogoHashes[sum]; dup {
+			t.Fatalf("duplicate embedded logo PNG hash for %s (matches %s)", c.ID, prev)
+		}
+		seenLogoHashes[sum] = c.ID
 		img, err := png.Decode(bytes.NewReader(raw))
 		if err != nil {
 			t.Fatalf("invalid PNG for %s: %v", c.ID, err)

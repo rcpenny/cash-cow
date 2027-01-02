@@ -23,10 +23,13 @@ import csv
 import hashlib
 import json
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import time
+import zlib
+from collections import deque
 from pathlib import Path
 from typing import Any
 
@@ -37,20 +40,35 @@ OUT_DIR = REPO_ROOT / "backend" / "data" / "logos"
 
 INK = "#1a1d1b"
 
-# Curated heritage woodcut palettes: (primary, secondary, accent, light, shade)
+# 27 curated heritage woodcut palettes: (primary, secondary, accent, light, shade)
 PALETTES: list[tuple[str, str, str, str, str]] = [
-    ("#c8161d", "#e5b53a", "#8c0d12", "#faf8f2", "#e6dfd1"),  # 朱砂鎏金
-    ("#1d4ed8", "#f5c43d", "#1e3a8a", "#f8fafc", "#dbeafe"),  # 青花宣白
-    ("#007a5e", "#e5b53a", "#004d3b", "#f7faf8", "#d1ece3"),  # 翡翠暖金
-    ("#b45309", "#fbbf24", "#78350f", "#fffbeb", "#f3e2c7"),  # 琥珀赤铜
-    ("#0369a1", "#38bdf8", "#0c4a6e", "#f0f9ff", "#cfe7f5"),  # 沧海天青
-    ("#9f1239", "#f4b942", "#6b0f2a", "#fff5f7", "#edd5dc"),  # 绛红金印
-    ("#2f6f4e", "#d97706", "#1d4732", "#f5f9f6", "#d7e6dc"),  # 松烟黛绿
-    ("#334155", "#e11d48", "#1e293b", "#f8fafc", "#dce3ec"),  # 精钢朱印
-    ("#6d28d9", "#f59e0b", "#4c1d95", "#faf5ff", "#e5daf8"),  # 紫檀鎏金
-    ("#0f766e", "#f97316", "#115e59", "#f0fdfa", "#ccece7"),  # 碧玉橘红
-    ("#a16207", "#1e40af", "#713f12", "#fefce8", "#ece2bd"),  # 赭石靛蓝
-    ("#be123c", "#0284c7", "#881337", "#fff1f2", "#f1d7dc"),  # 胭脂海蓝
+    ("#c8161d", "#e5b53a", "#8c0d12", "#faf8f2", "#e6dfd1"),  # 01 朱砂鎏金
+    ("#1d4ed8", "#f5c43d", "#1e3a8a", "#f8fafc", "#dbeafe"),  # 02 青花宣白
+    ("#007a5e", "#e5b53a", "#004d3b", "#f7faf8", "#d1ece3"),  # 03 翡翠暖金
+    ("#b45309", "#fbbf24", "#78350f", "#fffbeb", "#f3e2c7"),  # 04 琥珀赤铜
+    ("#0369a1", "#38bdf8", "#0c4a6e", "#f0f9ff", "#cfe7f5"),  # 05 沧海天青
+    ("#9f1239", "#f4b942", "#6b0f2a", "#fff5f7", "#edd5dc"),  # 06 绛红金印
+    ("#2f6f4e", "#d97706", "#1d4732", "#f5f9f6", "#d7e6dc"),  # 07 松烟黛绿
+    ("#334155", "#e11d48", "#1e293b", "#f8fafc", "#dce3ec"),  # 08 精钢朱印
+    ("#6d28d9", "#f59e0b", "#4c1d95", "#faf5ff", "#e5daf8"),  # 09 紫檀鎏金
+    ("#0f766e", "#f97316", "#115e59", "#f0fdfa", "#ccece7"),  # 10 碧玉橘红
+    ("#a16207", "#1e40af", "#713f12", "#fefce8", "#ece2bd"),  # 11 赭石靛蓝
+    ("#be123c", "#0284c7", "#881337", "#fff1f2", "#f1d7dc"),  # 12 胭脂海蓝
+    ("#15803d", "#facc15", "#14532d", "#f0fdf4", "#d1f0da"),  # 13 竹青明黄
+    ("#c2410c", "#fde047", "#7c2d12", "#fff7ed", "#f5dac6"),  # 14 柿红鹅黄
+    ("#1e40af", "#fb7185", "#172554", "#eff6ff", "#d4e3fc"),  # 15 景泰珊瑚
+    ("#0e7490", "#f59e0b", "#164e63", "#ecfeff", "#cdeef3"),  # 16 孔雀琥珀
+    ("#7e22ce", "#38bdf8", "#581c87", "#faf5ff", "#ead8fb"),  # 17 绛紫天蓝
+    ("#4d7c0f", "#eab308", "#365314", "#f7fee7", "#e0efc4"),  # 18 苔绿暖金
+    ("#9a3412", "#34d399", "#6c230c", "#fff7ed", "#efd7c8"),  # 19 陶褐翠绿
+    ("#4338ca", "#fbbf24", "#312e81", "#eef2ff", "#d8defc"),  # 20 靛青鎏金
+    ("#b91c1c", "#60a5fa", "#7f1d1d", "#fef2f2", "#f4d4d4"),  # 21 丹砂晴蓝
+    ("#047857", "#fb923c", "#064e3b", "#ecfdf5", "#cdeee0"),  # 22 苍松丹橘
+    ("#7c2d12", "#f472b6", "#431407", "#fff7ed", "#edd6c8"),  # 23 栗棕海棠
+    ("#1d4ed8", "#34d399", "#1e3a8a", "#eff6ff", "#d3e5fa"),  # 24 钴蓝碧波
+    ("#a21caf", "#facc15", "#701a75", "#fdf4ff", "#f0d4f7"),  # 25 梅紫金砂
+    ("#0f766e", "#f43f5e", "#134e4a", "#f0fdfa", "#cbece6"),  # 26 黛青朱砂
+    ("#475569", "#eab308", "#1e293b", "#f8fafc", "#dde4ed"),  # 27 玄铁鎏金
 ]
 
 
@@ -63,14 +81,88 @@ def wrap_svg(body: str) -> str:
     )
 
 
-def pick_palette(company_id: str, motif_seed: int = 0) -> tuple[str, str, str, str, str]:
-    h = int(hashlib.sha256(f"{company_id}:{motif_seed}".encode("utf-8")).hexdigest(), 16)
-    return PALETTES[h % len(PALETTES)]
+def pick_palette_for_rank(rank: int, motif_seed: int) -> tuple[str, str, str, str, str]:
+    idx = (rank + motif_seed * 5) % len(PALETTES)
+    p, s, a, lt, sh = PALETTES[idx]
+    if rank >= len(PALETTES):
+        # Visibly invert accent/primary hierarchy for large groups (>27)
+        return (a, s, p, lt, sh)
+    return (p, s, a, lt, sh)
 
 
 def variant_index(company_id: str, mod: int) -> int:
     h = int(hashlib.md5(company_id.encode("utf-8")).hexdigest(), 16)
     return h % mod
+
+
+def render_woodcut_frame(badge_idx: int, p: str, s: str, a: str, lt: str, sh: str) -> tuple[str, bool]:
+    """Return (frame_svg_markup, needs_scale_down). Keeps all 4 outer corners transparent."""
+    if badge_idx == 0:
+        return ("", False)
+    if badge_idx == 1:
+        # 1. Circular woodcut seal with dashed copperplate inner ring
+        return ("".join([
+            f'<circle cx="32" cy="32" r="24.5" fill="{sh}" stroke="{INK}" stroke-width="2.1"/>',
+            f'<circle cx="32" cy="32" r="21" fill="{lt}" stroke="{a}" stroke-width="1.2" stroke-dasharray="3.2 2.2"/>',
+        ]), True)
+    if badge_idx == 2:
+        # 2. Octagonal heritage stamp
+        return ("".join([
+            f'<polygon points="21,8 43,8 56,21 56,43 43,56 21,56 8,43 8,21" fill="{sh}" stroke="{INK}" stroke-width="2.1" stroke-linejoin="round"/>',
+            f'<polygon points="22.5,11.5 41.5,11.5 52.5,22.5 52.5,41.5 41.5,52.5 22.5,52.5 11.5,41.5 11.5,22.5" fill="{lt}" stroke="{s}" stroke-width="1.5" stroke-linejoin="round"/>',
+        ]), True)
+    if badge_idx == 3:
+        # 3. Heraldic woodcut shield backplate
+        return ("".join([
+            f'<path d="M32 7.5 L53 14.5 V33 C53 44.5 44 52 32 56.5 C20 52 11 44.5 11 33 V14.5 Z" fill="{sh}" stroke="{INK}" stroke-width="2.1" stroke-linejoin="round"/>',
+            f'<path d="M32 11 L49.5 17 V32.8 C49.5 42.5 42 49 32 52.8 C22 49 14.5 42.5 14.5 32.8 V17 Z" fill="{lt}" stroke="{p}" stroke-width="1.4" stroke-linejoin="round"/>',
+        ]), True)
+    if badge_idx == 4:
+        # 4. Diamond cartouche stamp
+        return ("".join([
+            f'<polygon points="32,7 57,32 32,57 7,32" fill="{sh}" stroke="{INK}" stroke-width="2.1" stroke-linejoin="round"/>',
+            f'<polygon points="32,11.5 52.5,32 32,52.5 11.5,32" fill="{lt}" stroke="{s}" stroke-width="1.4" stroke-linejoin="round"/>',
+        ]), True)
+    if badge_idx == 5:
+        # 5. Double-ring copperplate medallion
+        return ("".join([
+            f'<circle cx="32" cy="32" r="24.5" fill="{p}" stroke="{INK}" stroke-width="2.1"/>',
+            f'<circle cx="32" cy="32" r="20.5" fill="{lt}" stroke="{INK}" stroke-width="1.6"/>',
+            f'<circle cx="32" cy="32" r="18.2" fill="none" stroke="{s}" stroke-width="1.2"/>',
+        ]), True)
+    # 6. Notched heritage plaque (chamfered rounded plate with inner border)
+    return ("".join([
+        f'<path d="M16 9 H48 L55 16 V48 L48 55 H16 L9 48 V16 Z" fill="{sh}" stroke="{INK}" stroke-width="2.1" stroke-linejoin="round"/>',
+        f'<path d="M18 12.5 H46 L51.5 18 V46 L46 51.5 H18 L12.5 46 V18 Z" fill="{lt}" stroke="{a}" stroke-width="1.3" stroke-linejoin="round"/>',
+    ]), True)
+
+
+def render_woodcut_ornament(orn_idx: int, p: str, s: str, a: str, lt: str) -> str:
+    """Crisp pure-geometric woodcut accent detail (no text/font dependency)."""
+    if orn_idx == 0:
+        return ""
+    if orn_idx == 1:
+        # Top-right 4-point compass spark
+        return f'<polygon points="50,10 51.8,13.2 55,15 51.8,16.8 50,20 48.2,16.8 45,15 48.2,13.2" fill="{s}" stroke="{INK}" stroke-width="1.2" stroke-linejoin="round"/>'
+    if orn_idx == 2:
+        # Twin copperplate side engraving chevrons
+        return (
+            f'<path d="M7.5 29 L10.5 32 L7.5 35 M56.5 29 L53.5 32 L56.5 35" '
+            f'stroke="{INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<circle cx="9.5" cy="24" r="1.4" fill="{s}"/><circle cx="54.5" cy="24" r="1.4" fill="{s}"/>'
+        )
+    if orn_idx == 3:
+        # Top-left wax-seal heritage dot with gold rim
+        return (
+            f'<circle cx="14" cy="14" r="4.2" fill="{p}" stroke="{INK}" stroke-width="1.5"/>'
+            f'<circle cx="14" cy="14" r="1.8" fill="{s}"/>'
+        )
+    # 4. Bottom laurel-bead triple mark
+    return (
+        f'<circle cx="25" cy="54.5" r="1.9" fill="{s}" stroke="{INK}" stroke-width="1.1"/>'
+        f'<circle cx="32" cy="55.5" r="2.3" fill="{p}" stroke="{INK}" stroke-width="1.2"/>'
+        f'<circle cx="39" cy="54.5" r="1.9" fill="{s}" stroke="{INK}" stroke-width="1.1"/>'
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -483,9 +575,20 @@ INDUSTRY_TO_MOTIF: dict[str, str] = {
 }
 
 
-def render_industry_motif(motif: str, cid: str) -> str:
-    p, s, a, lt, sh = pick_palette(cid, len(motif))
+def render_industry_motif(motif: str, cid: str, rank: int, motif_seed: int) -> str:
+    p, s, a, lt, sh = pick_palette_for_rank(rank, motif_seed)
     v = variant_index(cid, 3)
+    badge_idx = rank % 7
+    orn_idx = (rank // 7) % 5
+    frame_svg, needs_scale = render_woodcut_frame(badge_idx, p, s, a, lt, sh)
+    orn_svg = render_woodcut_ornament(orn_idx, p, s, a, lt)
+    motif_svg = _render_motif_core(motif, p, s, a, lt, sh, v)
+    if needs_scale:
+        motif_svg = f'<g transform="translate(32 32) scale(0.74) translate(-32 -32)">{motif_svg}</g>'
+    return f"{frame_svg}{motif_svg}{orn_svg}"
+
+
+def _render_motif_core(motif: str, p: str, s: str, a: str, lt: str, sh: str, v: int) -> str:
 
     if motif == "baijiu":
         # 传统陶瓷酒坛/酒瓶（3种瓶肩/印章变体）
@@ -775,13 +878,120 @@ def render_industry_motif(motif: str, cid: str) -> str:
     ])
 
 
-def generate_svg_for_company(company: dict[str, Any], industry: str) -> str:
+def generate_svg_for_company(company: dict[str, Any], industry: str, rank: int, motif_seed: int) -> str:
     cid = company["id"]
     body = bespoke_5_0(cid)
     if body is None:
         motif = INDUSTRY_TO_MOTIF.get(industry, "machinery")
-        body = render_industry_motif(motif, cid)
+        body = render_industry_motif(motif, cid, rank, motif_seed)
     return wrap_svg(body)
+
+
+def _png_chunk(typ: bytes, data: bytes) -> bytes:
+    crc = zlib.crc32(typ + data) & 0xFFFFFFFF
+    return struct.pack(">I", len(data)) + typ + data + struct.pack(">I", crc)
+
+
+def floodfill_transparent_png(path: Path) -> None:
+    """Flood-fill near-white outer background to transparent (alpha=0) while preserving internal white fills."""
+    raw = path.read_bytes()
+    if raw[:8] != b"\x89PNG\r\n\x1a\n":
+        return
+    pos = 8
+    idat = bytearray()
+    w = h = bd = ct = 0
+    while pos < len(raw):
+        ln = struct.unpack(">I", raw[pos : pos + 4])[0]
+        typ = raw[pos + 4 : pos + 8]
+        chunk = raw[pos + 8 : pos + 8 + ln]
+        pos += 12 + ln
+        if typ == b"IHDR":
+            w, h, bd, ct = struct.unpack(">IIBB", chunk[:10])
+        elif typ == b"IDAT":
+            idat.extend(chunk)
+        elif typ == b"IEND":
+            break
+    if ct != 6 or bd != 8 or w <= 0 or h <= 0:
+        return
+
+    decomp = zlib.decompress(bytes(idat))
+    bpp = 4
+    stride = w * bpp
+    rows: list[bytearray] = []
+    prev = bytearray(stride)
+    idx = 0
+    for _ in range(h):
+        ft = decomp[idx]
+        idx += 1
+        row = bytearray(decomp[idx : idx + stride])
+        idx += stride
+        if ft == 1:
+            for i in range(bpp, stride):
+                row[i] = (row[i] + row[i - bpp]) & 0xFF
+        elif ft == 2:
+            for i in range(stride):
+                row[i] = (row[i] + prev[i]) & 0xFF
+        elif ft == 3:
+            for i in range(stride):
+                a = row[i - bpp] if i >= bpp else 0
+                row[i] = (row[i] + ((a + prev[i]) >> 1)) & 0xFF
+        elif ft == 4:
+            for i in range(stride):
+                a = row[i - bpp] if i >= bpp else 0
+                b = prev[i]
+                c = prev[i - bpp] if i >= bpp else 0
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                row[i] = (row[i] + pr) & 0xFF
+        rows.append(row)
+        prev = row
+
+    def is_outer_white(x: int, y: int) -> bool:
+        o = x * 4
+        r, g, b, a = rows[y][o], rows[y][o + 1], rows[y][o + 2], rows[y][o + 3]
+        return a == 0 or (r >= 242 and g >= 242 and b >= 242)
+
+    visited = bytearray(w * h)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            if is_outer_white(x, y):
+                visited[y * w + x] = 1
+                q.append((x, y))
+    for y in range(1, h - 1):
+        for x in (0, w - 1):
+            if is_outer_white(x, y):
+                visited[y * w + x] = 1
+                q.append((x, y))
+
+    while q:
+        cx, cy = q.popleft()
+        o = cx * 4
+        rows[cy][o] = 0
+        rows[cy][o + 1] = 0
+        rows[cy][o + 2] = 0
+        rows[cy][o + 3] = 0
+        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+            if 0 <= nx < w and 0 <= ny < h:
+                ni = ny * w + nx
+                if not visited[ni] and is_outer_white(nx, ny):
+                    visited[ni] = 1
+                    q.append((nx, ny))
+
+    # Re-encode PNG with filter type 0 (fast & clean)
+    out_raw = bytearray()
+    for row in rows:
+        out_raw.append(0)
+        out_raw.extend(row)
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)
+    png_bytes = (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", ihdr)
+        + _png_chunk(b"IDAT", zlib.compress(bytes(out_raw), 9))
+        + _png_chunk(b"IEND", b"")
+    )
+    path.write_bytes(png_bytes)
 
 
 def rasterize_batch_qlmanage(svg_paths: list[Path], out_dir: Path) -> int:
@@ -806,6 +1016,7 @@ def rasterize_batch_qlmanage(svg_paths: list[Path], out_dir: Path) -> int:
             if generated.exists():
                 target = out_dir / f"{p.stem}.png"
                 shutil.move(str(generated), str(target))
+                floodfill_transparent_png(target)
                 count += 1
         return count
     finally:
@@ -822,6 +1033,23 @@ def main() -> None:
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
+    # Pre-assign deterministic per-motif sequential rank (sorted by companyId)
+    # so every company in the same industry gets a unique (palette, frame, ornament) tuple.
+    motif_names = sorted(set(INDUSTRY_TO_MOTIF.values()))
+    motif_seed_map = {m: idx + 1 for idx, m in enumerate(motif_names)}
+    motif_groups: dict[str, list[str]] = {}
+    for c in companies:
+        cid = c["id"]
+        if bespoke_5_0(cid) is not None:
+            continue
+        industry = (csv_by_code.get(c["code"]) or {}).get("行业", "").strip()
+        m = INDUSTRY_TO_MOTIF.get(industry, "machinery")
+        motif_groups.setdefault(m, []).append(cid)
+    rank_map: dict[str, tuple[int, int]] = {}
+    for m, cids in motif_groups.items():
+        for rank, cid in enumerate(sorted(cids)):
+            rank_map[cid] = (rank, motif_seed_map[m])
+
     svg_paths: list[Path] = []
     bespoke_count = 0
     for c in companies:
@@ -830,7 +1058,8 @@ def main() -> None:
         industry = (csv_by_code.get(code) or {}).get("行业", "").strip()
         if bespoke_5_0(cid) is not None:
             bespoke_count += 1
-        svg_text = generate_svg_for_company(c, industry)
+        rank, mseed = rank_map.get(cid, (0, 0))
+        svg_text = generate_svg_for_company(c, industry, rank, mseed)
         svg_file = OUT_DIR / f"{cid}.svg"
         svg_file.write_text(svg_text, encoding="utf-8")
         svg_paths.append(svg_file)
@@ -852,6 +1081,12 @@ def main() -> None:
 
     svg_bytes = sum(p.stat().st_size for p in OUT_DIR.glob("*.svg"))
     png_bytes = sum(p.stat().st_size for p in OUT_DIR.glob("*.png"))
+    svg_hashes = {hashlib.sha256(p.read_bytes()).hexdigest() for p in svg_paths}
+    png_paths = [OUT_DIR / f"{p.stem}.png" for p in svg_paths]
+    png_hashes = {hashlib.sha256(p.read_bytes()).hexdigest() for p in png_paths if p.exists()}
+    print(f"Uniqueness: SVG={len(svg_hashes)}/{len(svg_paths)}, PNG={len(png_hashes)}/{len(png_paths)}")
+    assert len(svg_hashes) == len(svg_paths), f"Duplicate SVGs detected: {len(svg_hashes)}/{len(svg_paths)}"
+    assert len(png_hashes) == len(png_paths), f"Duplicate PNGs detected: {len(png_hashes)}/{len(png_paths)}"
     print(f"Disk size: SVGs = {svg_bytes / 1024:.1f} KB, PNGs = {png_bytes / 1024:.1f} KB, Total = {(svg_bytes + png_bytes) / 1024:.1f} KB")
 
 

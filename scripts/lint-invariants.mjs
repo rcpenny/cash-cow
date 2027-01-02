@@ -6,6 +6,7 @@
  * Fails fast with exact file:line diagnostics so recurring bugs can never slip in.
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1116,16 +1117,34 @@ function checkExtended449Parity() {
   }
 
   const badProductRe = /^(?:主业\d*|其他|公司权益|非酒类|医药商业)$/;
+  const seenPngHashes = new Map();
+  const seenSvgHashes = new Map();
   for (const c of extCompanies) {
     const pngPath = path.join(logosDir, `${c.id}.png`);
     const svgPath = path.join(logosDir, `${c.id}.svg`);
     if (!fs.existsSync(pngPath) || fs.statSync(pngPath).size === 0) {
       violations++;
       addError(pngPath, 0, rule, `Missing or empty PNG logo for extended company "${c.id}".`);
+    } else {
+      const pngHash = crypto.createHash('sha256').update(fs.readFileSync(pngPath)).digest('hex');
+      if (seenPngHashes.has(pngHash)) {
+        violations++;
+        addError(pngPath, 0, rule, `Duplicate PNG logo hash for "${c.id}" (matches "${seenPngHashes.get(pngHash)}").`);
+      } else {
+        seenPngHashes.set(pngHash, c.id);
+      }
     }
     if (!fs.existsSync(svgPath) || fs.statSync(svgPath).size === 0) {
       violations++;
       addError(svgPath, 0, rule, `Missing or empty SVG logo for extended company "${c.id}".`);
+    } else {
+      const svgHash = crypto.createHash('sha256').update(fs.readFileSync(svgPath)).digest('hex');
+      if (seenSvgHashes.has(svgHash)) {
+        violations++;
+        addError(svgPath, 0, rule, `Duplicate SVG logo hash for "${c.id}" (matches "${seenSvgHashes.get(svgHash)}").`);
+      } else {
+        seenSvgHashes.set(svgHash, c.id);
+      }
     }
     const pj = c.physicalJson || {};
     const verb = typeof pj.verb === 'string' ? pj.verb.trim() : '';
@@ -1188,7 +1207,7 @@ function checkExtended449Parity() {
   if (violations === 0) {
     addPass(
       rule,
-      `Verified ${expectedTotal} companies (21 core + ${extCompanies.length} extended), ${extCompanies.length} PNG+SVG logos, and ${seedIds.size} valid rows in dev_seed.sql.`
+      `Verified ${expectedTotal} companies (21 core + ${extCompanies.length} extended), ${seenPngHashes.size} unique PNG + ${seenSvgHashes.size} unique SVG logos, and ${seedIds.size} valid rows in dev_seed.sql.`
     );
   }
 }
