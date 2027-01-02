@@ -1543,10 +1543,52 @@
 }
 
 /* Company Detail Sheet */
+.sheet-header.is-company {
+  align-items: center;
+  padding-bottom: 10px;
+}
+
 .sheet-company-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+}
+
+.co-icon-box.is-sheet {
+  width: 46px;
+  height: 46px;
+  background: #fdfcf9;
+  border: 1px solid #e4dfd4;
+  box-shadow: 0 1px 2px rgba(26, 27, 24, 0.05);
+}
+
+.sheet-company-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sheet-title.is-inline {
+  margin-top: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sheet-company-alias {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.sheet-sub.is-tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 .bento-share-card {
@@ -2101,14 +2143,14 @@
 }
 
 /* ==========================================================================
-   FactorySheet 实业份子账 & 近 5 年真金去向
+   FactorySheet 我的份额黑墨主卡 & 棉纸无框 OnePage 卷宗
    ========================================================================== */
 .owner-hero-card {
-  background: var(--card);
-  border: 1px solid var(--hairline);
-  border-radius: 20px;
-  padding: 15px;
-  margin-bottom: 10px;
+  background: #1a1b18;
+  color: #f4f2ec;
+  border-radius: 18px;
+  padding: 16px;
+  margin-top: 4px;
 }
 
 .owner-hero-top {
@@ -2119,55 +2161,453 @@
 }
 
 .owner-hero-kicker {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--oak);
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(244, 242, 236, 0.62);
 }
 
-.owner-hero-alias {
-  font-size: 11.5px;
-  color: var(--muted);
+.owner-hero-shares {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(244, 242, 236, 0.68);
+  font-variant-numeric: tabular-nums;
 }
 
 .owner-hero-output {
   display: block;
-  margin-top: 8px;
-  font-size: 19px;
-  font-weight: 800;
-  line-height: 1.35;
-  color: var(--ink);
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: #f4f2ec;
   font-variant-numeric: tabular-nums;
+}
+
+.owner-hero-ledger {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.owner-hero-ledger-col {
+  min-width: 0;
+}
+
+.owner-hero-ledger-k {
+  display: block;
+  font-size: 11px;
+  color: rgba(244, 242, 236, 0.55);
+}
+
+.owner-hero-ledger-v {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: #f4f2ec;
+  font-variant-numeric: tabular-nums;
+}
+
+.owner-hero-ledger-v.is-div {
+  color: #7cc4a6;
 }
 
 .owner-hero-foot {
   margin-top: 11px;
-  padding-top: 9px;
-  border-top: 1px solid var(--hairline);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.owner-hero-memo-inline {
+  font-size: 11px;
+  color: rgba(244, 242, 236, 0.56);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.owner-hero-scale {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(244, 242, 236, 0.56);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* 棉纸无框卷宗节（去白卡成纸） */
+.onepage-section {
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(26, 27, 24, 0.13);
+}
+
+.onepage-section.is-first {
+  padding-top: 16px;
+}
+
+.onepage-sec-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
 }
 
-.owner-hero-scale {
+.onepage-sec-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.onepage-sec-title.is-inline {
+  display: inline;
+  margin-bottom: 0;
+}
+
+.onepage-sec-meta {
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.owner-hero-shares {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink);
+/* 块 3 · 上市以来 */
+.onepage-alltime-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.owner-hero-memo {
-  margin-top: 11px;
-  padding: 9px 10px;
-  border-radius: 12px;
-  background: var(--bg);
-  border-left: 2px solid rgba(30, 70, 49, 0.4);
+.onepage-alltime-col {
+  min-width: 0;
+}
+
+.onepage-alltime-k {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.onepage-alltime-v {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.onepage-alltime-v.is-oak {
+  color: #1f4e3d;
+}
+
+.onepage-alltime-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 块 4 · 主营构成 */
+.onepage-mix-bar {
+  margin-top: 9px;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+  background: #e6e2d7;
+}
+
+.onepage-mix-seg {
+  height: 100%;
+}
+
+.onepage-mix-legend {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.onepage-mix-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.onepage-mix-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.onepage-mix-txt {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 块 5 · 公司 5 年（棉纸微柱 + Value Line 5 年细线纸表） */
+.onepage-5y-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.onepage-5y-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.onepage-5y-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 0 2px 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.onepage-5y-toggle-txt {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f4e3d;
+}
+
+.onepage-compact-wrap {
+  margin-top: 12px;
+}
+
+.onepage-bars-row {
+  height: 66px;
+  padding: 0 4px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.onepage-bar-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.onepage-bar-stack {
+  width: 100%;
+  max-width: 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+  opacity: 0.72;
+}
+
+.onepage-bar-stack.is-selected {
+  opacity: 1;
+  box-shadow: 0 0 0 1px #1f4e3d;
+}
+
+.onepage-bar-buyback {
+  width: 100%;
+  background: #73a992;
+}
+
+.onepage-bar-div {
+  width: 100%;
+  background: rgba(26, 27, 24, 0.45);
+}
+
+.onepage-bar-div.is-selected {
+  background: #1f4e3d;
+}
+
+.onepage-bar-year {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.onepage-bar-year.is-selected {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.onepage-bars-foot {
+  margin-top: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.onepage-bars-readout {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.onepage-bars-sum {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1f4e3d;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* 5 年细线纸表（纯 View + Text Grid 实现，WXSS/小程序全兼容） */
+.onepage-tbl {
+  margin-top: 10px;
+}
+
+.onepage-tbl-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  padding: 5px 0 6px;
+  border-bottom: 1px solid rgba(26, 27, 24, 0.28);
+}
+
+.onepage-tbl-th {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.onepage-tbl-th.is-label {
+  text-align: left;
+  font-family: inherit;
+}
+
+.onepage-tbl-th.is-latest {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.onepage-tbl-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(26, 27, 24, 0.06);
+}
+
+.onepage-tbl-row.is-last {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.onepage-tbl-label {
+  font-size: 12px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.onepage-tbl-label.is-green {
+  color: #1f4e3d;
+  font-weight: 700;
+}
+
+.onepage-tbl-val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.onepage-tbl-val.is-latest {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.onepage-tbl-val.is-neg {
+  color: #b84a39;
+}
+
+.onepage-tbl-val.is-green {
+  color: #1f4e3d;
+  font-weight: 700;
+}
+
+/* 块 6 · 底部冷静调股（极简居中触发 + 展开棉纸编辑器） */
+.sheet-adjust-section {
+  margin-top: 14px;
+}
+
+.sheet-adjust-center {
+  display: flex;
+  justify-content: center;
+}
+
+.sheet-adjust-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.sheet-adjust-link-txt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid rgba(117, 116, 108, 0.55);
+  padding-bottom: 2px;
+}
+
+.sheet-editor-box {
+  border-radius: 16px;
+  padding: 14px;
+  background: rgba(234, 230, 220, 0.78);
+  border: 1px solid #ddd8cc;
+}
+
+.bento-step-btn.is-paper {
+  background: #fdfcf9;
+  border: 1px solid #ddd8cc;
+}
+
+.bento-field-input-wrap.is-paper {
+  background: #fdfcf9;
+  border: 1px solid #ddd8cc;
 }
 
 .ledger-card-head {

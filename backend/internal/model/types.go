@@ -428,10 +428,10 @@ func DefaultUserState(openID, now string) *UserState {
 		shares uint64
 		reason string
 	}{
-		{"moutai", 900, "赤水河稀缺产区与顶级现金流，准备拿十年。"},
-		{"wuliangye", 4800, "浓香龙头分红稳健，估值合理。"},
-		{"cmb", 15000, "零售之王，高分红率持续回报股东。"},
-		{"midea", 3000, "全球制造效率标杆，分红回购两手抓。"},
+		{"moutai", 900, ""},
+		{"wuliangye", 4800, ""},
+		{"cmb", 15000, ""},
+		{"midea", 3000, ""},
 	}
 
 	order := make([]string, 0, len(demoItems))

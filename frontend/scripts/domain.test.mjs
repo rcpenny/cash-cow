@@ -23,6 +23,7 @@ function loadDomainModules() {
     ['src/domain/catalog.ts', 'domain/catalog.js'],
     ['src/domain/calculator.ts', 'domain/calculator.js'],
     ['src/domain/shareholderReturn.ts', 'domain/shareholderReturn.js'],
+    ['src/domain/companyOnePage.ts', 'domain/companyOnePage.js'],
     ['src/platform/svgDataUri.ts', 'platform/svgDataUri.js'],
   ];
 
@@ -47,6 +48,7 @@ function loadDomainModules() {
     calculator: require(path.join(tmpDir, 'domain/calculator.js')),
     catalog: require(path.join(tmpDir, 'domain/catalog.js')),
     shareholderReturn: require(path.join(tmpDir, 'domain/shareholderReturn.js')),
+    companyOnePage: require(path.join(tmpDir, 'domain/companyOnePage.js')),
     svgDataUri: require(path.join(tmpDir, 'platform/svgDataUri.js')),
   };
 }
@@ -362,4 +364,84 @@ test('getCompanyHealthBrief respects priority: healthStatus > dividendWarning > 
   const unknownHealthy = getCompanyHealthBrief('unknown_co');
   assert.equal(unknownHealthy.watch, false);
   assert.ok(unknownHealthy.text.length > 0);
+});
+
+test('COMPANY_ONEPAGE_DATA covers all 21 core companies with valid mix and 2021-2025 financials', () => {
+  const { COMPANY_ONEPAGE_DATA, getCompanyOnePage } = mods.companyOnePage;
+  const { COMPANIES } = mods.catalog;
+
+  const typesGo = fs.readFileSync(
+    path.join(ROOT_DIR, 'backend', 'internal', 'model', 'types.go'),
+    'utf8'
+  );
+  const blockStart = typesGo.indexOf('func DefaultCompanies()');
+  const blockEnd = typesGo.indexOf('return list', blockStart);
+  const block = typesGo.slice(blockStart, blockEnd);
+
+  const re = /ID:\s*"([a-z0-9_]+)"/g;
+  const ids = [];
+  let m;
+  while ((m = re.exec(block)) !== null) {
+    ids.push(m[1]);
+  }
+  assert.equal(ids.length, 21, 'Expected 21 core companies');
+
+  // Ensure every catalog preset company is also included
+  for (const presetId of Object.keys(COMPANIES)) {
+    assert.ok(ids.includes(presetId), `Preset company ${presetId} missing from 21-company list`);
+  }
+
+  assert.equal(Object.keys(COMPANY_ONEPAGE_DATA).length, 21);
+  assert.equal(getCompanyOnePage('nonexistent_co'), null);
+
+  const FINANCIAL_IDS = new Set(['cmb', 'abc', 'pingan']);
+
+  for (const id of ids) {
+    const rec = getCompanyOnePage(id);
+    assert.ok(rec, `Missing OnePage record for ${id}`);
+    assert.equal(rec.companyId, id);
+    assert.ok(rec.allTimeReturnYi > 0, `${id} allTimeReturnYi must be > 0`);
+    assert.ok(rec.allTimeBuybackYi >= 0, `${id} allTimeBuybackYi must be >= 0`);
+    assert.ok(rec.allTimeFinancingYi > 0, `${id} allTimeFinancingYi must be > 0`);
+    assert.ok(rec.returnToFinancing > 0, `${id} returnToFinancing must be > 0`);
+    assert.ok(rec.mixYear === 2024 || rec.mixYear === 2025, `${id} mixYear must be 2024 or 2025`);
+
+    // revenueMix: 2-3 items, concise names, sum to 100 (±0.2)
+    assert.ok(
+      rec.revenueMix.length >= 2 && rec.revenueMix.length <= 3,
+      `${id} revenueMix must have 2-3 items, got ${rec.revenueMix.length}`
+    );
+    for (const item of rec.revenueMix) {
+      assert.ok(item.name.length > 0 && item.name.length <= 6, `${id} mix name "${item.name}" out of bounds`);
+      assert.ok(item.pct > 0 && item.pct <= 100, `${id} mix pct ${item.pct} out of bounds`);
+    }
+    const mixSum = rec.revenueMix.reduce((acc, item) => acc + item.pct, 0);
+    assert.ok(
+      Math.abs(mixSum - 100) <= 0.2,
+      `${id} revenueMix sum (${mixSum.toFixed(1)}) must be 100 (±0.2)`
+    );
+
+    // fiveYear: strictly [2021, 2022, 2023, 2024, 2025]
+    assert.equal(rec.fiveYear.length, 5, `${id} fiveYear must have 5 rows`);
+    assert.deepEqual(
+      rec.fiveYear.map((row) => row.year),
+      [2021, 2022, 2023, 2024, 2025],
+      `${id} fiveYear must be ascending 2021-2025`
+    );
+
+    const expectedFin = FINANCIAL_IDS.has(id);
+    assert.equal(rec.isFinancial, expectedFin, `${id} isFinancial mismatch`);
+
+    for (const row of rec.fiveYear) {
+      assert.ok(Number.isFinite(row.revenueYi) && row.revenueYi > 0, `${id} ${row.year} invalid revenueYi`);
+      assert.ok(Number.isFinite(row.netProfitYi), `${id} ${row.year} invalid netProfitYi`);
+      assert.ok(Number.isFinite(row.returnYi) && row.returnYi >= 0, `${id} ${row.year} invalid returnYi`);
+      if (expectedFin) {
+        assert.equal(row.fcfYi, null, `${id} ${row.year} financial stock fcfYi must be null`);
+      } else {
+        assert.equal(typeof row.fcfYi, 'number', `${id} ${row.year} non-financial fcfYi must be number`);
+        assert.ok(Number.isFinite(row.fcfYi), `${id} ${row.year} non-financial fcfYi must be finite`);
+      }
+    }
+  }
 });
