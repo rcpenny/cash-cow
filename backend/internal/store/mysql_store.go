@@ -783,9 +783,9 @@ func (s *MySQLStore) GetCompanies() ([]model.Company, error) {
 		return nil, err
 	}
 	if len(out) == 0 {
-		return model.DefaultCompanies(), nil
+		return model.MergeExtendedCompanies(model.DefaultCompanies()), nil
 	}
-	return out, nil
+	return model.MergeExtendedCompanies(out), nil
 }
 
 func (s *MySQLStore) SaveCompanies(companies []model.Company) error {

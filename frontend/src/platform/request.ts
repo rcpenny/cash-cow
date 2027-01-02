@@ -6,7 +6,7 @@ import Taro from '@tarojs/taro';
 // - 微信小程序未配置云托管，或 H5 本地开发：
 //   直连本地 Go 后端（默认 http://127.0.0.1:8080，带 X-Dev-OpenID）
 
-const API_BASE = process.env.TARO_APP_API_BASE || 'http://127.0.0.1:8080';
+export const API_BASE = process.env.TARO_APP_API_BASE || 'http://127.0.0.1:8080';
 const WX_CLOUD_ENV = process.env.TARO_APP_WX_CLOUD_ENV || '';
 const WX_CLOUD_SERVICE = process.env.TARO_APP_WX_CLOUD_SERVICE || '';
 const DEFAULT_DEV_OPENID = 'dev-openid-local';

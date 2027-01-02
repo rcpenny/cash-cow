@@ -54,7 +54,12 @@ interface GroupContextValue {
   eventsLoading: boolean;
   eventsError: string;
   punchBusy: boolean;
-  getComputedCompany: (id: CompanyId, overrideShares?: number) => ComputedCompany;
+  getComputedCompany: (
+    id: CompanyId,
+    overrideShares?: number,
+    fallbackCompany?: BackendCompany
+  ) => ComputedCompany;
+  mergeCatalogCompanies: (items: BackendCompany[]) => void;
 
   setActiveTab: (tab: TabKey) => void;
   openSheet: (target: SheetTarget) => void;
@@ -65,6 +70,7 @@ interface GroupContextValue {
   markFeedbacksRead: () => Promise<void>;
   setUnreadReplyCount: (n: number) => void;
   clearLastActionError: () => void;
+  clearCatalogCapWarning: () => void;
   clearJustStamped: () => void;
   addCompany: (id: CompanyId, opts?: { shares?: number; reason?: string }) => Promise<boolean>;
   removeCompany: (id: CompanyId) => Promise<boolean>;
@@ -259,6 +265,10 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setLastActionError(null);
   }, []);
 
+  const clearCatalogCapWarning = useCallback(() => {
+    setCatalogCapWarning(null);
+  }, []);
+
   const companyById = useMemo(() => {
     const map: Partial<Record<CompanyId, BackendCompany>> = {};
     catalogCompanies.forEach((c) => {
@@ -275,14 +285,36 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return map;
   }, [groupSummary]);
 
+  const mergeCatalogCompanies = useCallback((items: BackendCompany[]) => {
+    if (!Array.isArray(items) || items.length === 0) return;
+    setCatalogCompanies((prev) => {
+      const map = new Map<CompanyId, BackendCompany>();
+      prev.forEach((c) => map.set(c.id, c));
+      let changed = false;
+      items.forEach((c) => {
+        if (!c?.id) return;
+        const existing = map.get(c.id);
+        if (!existing || existing.name !== c.name || existing.code !== c.code) {
+          map.set(c.id, c);
+          changed = true;
+        }
+      });
+      return changed ? Array.from(map.values()) : prev;
+    });
+  }, []);
+
   const getComputedCompany = useCallback(
-    (id: CompanyId, overrideShares?: number): ComputedCompany => {
+    (
+      id: CompanyId,
+      overrideShares?: number,
+      fallbackCompany?: BackendCompany
+    ): ComputedCompany => {
       const targetShares = overrideShares !== undefined ? overrideShares : holdings[id] || 0;
       return buildComputedCompanyFromApi(
         id,
         targetShares,
         holdingSummaryById[id],
-        companyById[id],
+        companyById[id] || fallbackCompany,
         fxRates
       );
     },
@@ -297,12 +329,14 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const openSheet = useCallback((target: SheetTarget) => {
     setCatalogPresetCompanyId(null);
     setCatalogPresetShares(null);
+    setCatalogCapWarning(null);
     setOpenSheetId(target);
   }, []);
 
   const openBuybackCatalog = useCallback((id: CompanyId, presetShares?: number) => {
     setCatalogPresetCompanyId(id);
     setCatalogPresetShares(presetShares !== undefined ? presetShares : null);
+    setCatalogCapWarning(null);
     setOpenSheetId('__company_catalog__');
   }, []);
 
@@ -366,8 +400,13 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setJustAddedId(id);
           setTimeout(() => setJustAddedId((curr) => (curr === id ? null : curr)), 1500);
           const punchedIdx = punchHistory.findIndex((rec) => rec.companyId === id);
+          const resolvedName =
+            companyById[id]?.name ||
+            remote?.punchHistory?.find((rec) => rec.companyId === id)?.name ||
+            punchHistory.find((rec) => rec.companyId === id)?.name ||
+            id;
           showStampNotice({
-            companyName: companyById[id]?.name || id,
+            companyName: resolvedName,
             holeNumber: punchedIdx >= 0 ? punchedIdx + 1 : punchHistory.length,
             date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
             isBuyback: true,
@@ -421,8 +460,13 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setJustAddedId(id);
           setTimeout(() => setJustAddedId((curr) => (curr === id ? null : curr)), 1500);
         }
+        const resolvedName =
+          companyById[id]?.name ||
+          remote?.punchHistory?.find((rec) => rec.companyId === id)?.name ||
+          punchHistory.find((rec) => rec.companyId === id)?.name ||
+          id;
         showStampNotice({
-          companyName: companyById[id]?.name || id,
+          companyName: resolvedName,
           holeNumber: punchHistory.length + 1,
           date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
         });
@@ -510,6 +554,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     eventsError,
     punchBusy,
     getComputedCompany,
+    mergeCatalogCompanies,
     setActiveTab,
     openSheet,
     openBuybackCatalog,
@@ -519,6 +564,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     markFeedbacksRead,
     setUnreadReplyCount,
     clearLastActionError,
+    clearCatalogCapWarning,
     clearJustStamped,
     addCompany,
     removeCompany,

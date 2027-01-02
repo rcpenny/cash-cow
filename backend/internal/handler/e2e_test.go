@@ -142,8 +142,14 @@ func TestE2EFullUserLifecycle(t *testing.T) {
 		if err := json.Unmarshal(raw, &searchResp); err != nil {
 			t.Fatalf("decode companies?q=%s: %v", q, err)
 		}
-		if searchResp.Total != 1 || len(searchResp.Companies) != 1 || searchResp.Companies[0].ID != "moutai" {
-			t.Fatalf("companies?q=%s expected exact moutai match, got total=%d list=%+v", q, searchResp.Total, searchResp.Companies)
+		if q == "600519" {
+			if searchResp.Total != 1 || len(searchResp.Companies) != 1 || searchResp.Companies[0].ID != "moutai" {
+				t.Fatalf("companies?q=%s expected exact moutai match, got total=%d list=%+v", q, searchResp.Total, searchResp.Companies)
+			}
+		} else {
+			if searchResp.Total < 1 || len(searchResp.Companies) < 1 || searchResp.Companies[0].ID != "moutai" {
+				t.Fatalf("companies?q=%s expected moutai as first match, got total=%d list=%+v", q, searchResp.Total, searchResp.Companies)
+			}
 		}
 	}
 

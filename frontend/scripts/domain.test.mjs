@@ -213,9 +213,44 @@ test('formatOwnerOutputLine produces non-empty contextual copy for all 21 backen
       isCashCow: true,
     });
     const line = formatOwnerOutputLine(comp);
-    assert.ok(line.length > 4, `formatOwnerOutputLine(${c.id}) returned empty string`);
+    assert.ok(!line.startsWith('为你'), `formatOwnerOutputLine(${c.id}) must not start with 为你: "${line}"`);
+    assert.ok(line.length >= 4 && line.length <= 14, `formatOwnerOutputLine(${c.id}) length out of single-line bounds: "${line}" (${line.length})`);
     assert.ok(!line.includes('NaN') && !line.includes('undefined'), `Invalid line for ${c.id}: ${line}`);
+    if (c.id === 'cmb' || c.id === 'abc') {
+      assert.ok(line.startsWith('收息 '), `bank ${c.id} should use 收息 copy, got "${line}"`);
+    } else if (c.id === 'pingan') {
+      assert.ok(line.startsWith('收保费 '), `pingan should use 收保费 copy, got "${line}"`);
+    } else if (c.id === 'fuyao') {
+      assert.ok(line.endsWith('㎡玻璃'), `fuyao should end with ㎡玻璃, got "${line}"`);
+    } else if (c.id === 'haier') {
+      assert.ok(line.endsWith('台冰箱'), `haier should end with 台冰箱, got "${line}"`);
+    }
   }
+  // Verify compact quantity formatting on cypc (120,564 -> 发出 12.1万度电)
+  const cypcLine = formatOwnerOutputLine(
+    buildComputedCompanyFromApi('cypc', 10000, undefined, {
+      id: 'cypc',
+      code: '600900.SH',
+      name: '长江电力',
+      alias: '三峡梯级水电站',
+      sector: 7,
+      sectorName: '公用',
+      subSector: 5,
+      subSectorName: '水电',
+      totalShares: 24468217716,
+      reportCurrency: 'CNY',
+      ttmRevenue: '83556869408.73',
+      ttmNetProfit: '32653763204.87',
+      ttmOwnerEarnings: '42004766778.08',
+      dividendCurrency: 'CNY',
+      ttmDividend: '24468217716.00',
+      ttmUpdatedQuarter: '2026Q3',
+      physicalJson: { unitName: '度清洁水电', shortUnit: '度', totalOutput: 295000000000 },
+      admissionNote: 'test',
+      isCashCow: true,
+    })
+  );
+  assert.equal(cypcLine, '发出 12.1万度电');
 });
 
 test('svgToDataUri encodes UTF-8 SVG cleanly as base64 data URI', () => {
@@ -442,6 +477,36 @@ test('COMPANY_ONEPAGE_DATA covers all 21 core companies with valid mix and 2021-
         assert.equal(typeof row.fcfYi, 'number', `${id} ${row.year} non-financial fcfYi must be number`);
         assert.ok(Number.isFinite(row.fcfYi), `${id} ${row.year} non-financial fcfYi must be finite`);
       }
+    }
+  }
+});
+
+test('formatOwnerOutputLine produces business-specific single-line copy for all 428 extended companies', () => {
+  const { buildComputedCompanyFromApi, formatOwnerOutputLine } = mods.calculator;
+  const datasetPath = path.join(ROOT_DIR, 'backend', 'data', 'factory_sheet_4plus.json');
+  const dataset = JSON.parse(fs.readFileSync(datasetPath, 'utf8'));
+  const extCompanies = dataset.companies;
+  assert.equal(extCompanies.length, 428, 'Expected 428 extended companies in factory_sheet_4plus.json');
+
+  for (const raw of extCompanies) {
+    assert.ok(raw.physicalJson && raw.physicalJson.verb, `${raw.id} missing physicalJson.verb`);
+    const comp = buildComputedCompanyFromApi(raw.id, 1000, undefined, raw);
+    const line = formatOwnerOutputLine(comp);
+    assert.ok(!line.startsWith('为你'), `${raw.id} must not start with 为你: "${line}"`);
+    assert.ok(!line.includes('份公司权益') && !line.includes('发放贷款') && !line.includes('主业1'), `${raw.id} leaked bogus placeholder copy: "${line}"`);
+    assert.ok(line.startsWith(raw.physicalJson.verb), `${raw.id} expected verb ${raw.physicalJson.verb}, got "${line}"`);
+    if (raw.physicalJson.product) {
+      assert.ok(line.endsWith(raw.physicalJson.product), `${raw.id} expected product ${raw.physicalJson.product}, got "${line}"`);
+    }
+    assert.ok(line.length >= 4 && line.length <= 16, `${raw.id} (${raw.name}) copy too long (${line.length}): "${line}"`);
+    if (raw.id === 'sh600809') {
+      assert.ok(line.startsWith('售出 ') && line.endsWith('汾酒'), `sh600809 expected 售出 ...汾酒, got "${line}"`);
+    } else if (raw.id === 'sz002415') {
+      assert.ok(line.startsWith('交付 ') && line.endsWith('安防设备'), `sz002415 expected 交付 ...安防设备, got "${line}"`);
+    } else if (raw.id === 'sh603288') {
+      assert.ok(line.startsWith('售出 ') && line.endsWith('酱油'), `sh603288 expected 售出 ...酱油, got "${line}"`);
+    } else if (raw.id === 'sh601336') {
+      assert.ok(line.startsWith('收保费 '), `sh601336 expected 收保费 ..., got "${line}"`);
     }
   }
 });

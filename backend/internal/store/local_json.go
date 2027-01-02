@@ -360,7 +360,7 @@ func (s *LocalJSONStore) GetCompanies() ([]model.Company, error) {
 		}
 		return list, nil
 	}
-	return model.DefaultCompanies(), nil
+	return model.MergeExtendedCompanies(model.DefaultCompanies()), nil
 }
 
 func (s *LocalJSONStore) SaveCompanies(companies []model.Company) error {

@@ -1,4 +1,8 @@
-data/
+data/*
+!data/embed.go
+!data/factory_sheet_4plus.json
+!data/logos/
+!data/logos/**
 bin/
 .DS_Store
 *.log

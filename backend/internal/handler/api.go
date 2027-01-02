@@ -16,6 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	factorydata "cashcow-backend/data"
 	"cashcow-backend/internal/domain/summary"
 	"cashcow-backend/internal/jobs"
 	"cashcow-backend/internal/middleware"
@@ -51,6 +52,10 @@ func (a *API) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/health", a.Health)
 	// 获取严选现金牛名录与最新汇率
 	mux.HandleFunc("GET /api/v1/companies", a.ListCompanies)
+	// 获取单公司实业档案（上市以来 + 主营构成 + 5年财报 + 5年每股分红回购）
+	mux.HandleFunc("GET /api/v1/companies/profile", a.GetCompanyProfile)
+	// 获取单公司套色木刻徽标（PNG，供小程序与 H5 <Image> 直接加载）
+	mux.HandleFunc("GET /api/v1/companies/logo", a.GetCompanyLogo)
 	// 获取当前用户完整状态（打孔容量、持仓、顺序、打孔记录）
 	mux.HandleFunc("GET /api/v1/bootstrap", a.Bootstrap)
 	// 获取单公司原币穿透与集团 CNY 汇总指标
@@ -206,6 +211,52 @@ func (a *API) ListCompanies(w http.ResponseWriter, r *http.Request) {
 		"total":     total,
 		"fxRates":   fxRates,
 	})
+}
+
+// GET /api/v1/companies/profile?id=<companyId> — 返回单公司 OnePage + 5年每股股东回报档案
+func (a *API) GetCompanyProfile(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	if id == "" {
+		writeError(w, http.StatusBadRequest, "missing id parameter")
+		return
+	}
+	profile, ok := model.LookupCompanyProfile(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "company profile not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, profile)
+}
+
+func isSafeCompanyID(id string) bool {
+	if id == "" || len(id) > 32 {
+		return false
+	}
+	for i := 0; i < len(id); i++ {
+		c := id[i]
+		if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+// GET /api/v1/companies/logo?id=<companyId> — 返回本地预生成的 128×128 套色木刻 PNG 徽标
+func (a *API) GetCompanyLogo(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	if !isSafeCompanyID(id) {
+		writeError(w, http.StatusBadRequest, "invalid id parameter")
+		return
+	}
+	data, err := factorydata.LogosFS.ReadFile("logos/" + id + ".png")
+	if err != nil {
+		writeError(w, http.StatusNotFound, "company logo not found")
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(data)
 }
 
 // GET /api/v1/bootstrap — 返回当前用户基础信息与持仓（对应 users + user_holdings）

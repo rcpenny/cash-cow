@@ -102,6 +102,8 @@ export function buildComputedCompanyFromApi(
         shortUnit: pj?.shortUnit || visual.physical.shortUnit,
         totalOutput,
         depositsTotal: pj?.depositsTotal ?? visual.physical.depositsTotal,
+        verb: pj?.verb ?? visual.physical.verb,
+        product: pj?.product ?? visual.physical.product,
       },
       shares: holding.shares,
       ratio,
@@ -167,6 +169,8 @@ export function buildComputedCompanyFromApi(
         shortUnit: pj?.shortUnit || visual.physical.shortUnit,
         totalOutput,
         depositsTotal: pj?.depositsTotal ?? visual.physical.depositsTotal,
+        verb: pj?.verb ?? visual.physical.verb,
+        product: pj?.product ?? visual.physical.product,
       },
       shares,
       ratio,
@@ -282,52 +286,100 @@ export function formatTotalWorkTime(totalSeconds: number): string {
 }
 
 /**
- * 按行业/公司业务语境生成克制、有差异化的企业主视角经营句式（避免全列表重复同一套词）
+ * 紧凑数量格式（适配 2 列 Bento 卡片单行展示，避免长数字换行）：
+ * - < 1 万：整数（如 53、432、1,250）
+ * - 1 万 ~ 1 亿：以“万”为单位（如 24.1万、1250万）
+ * - ≥ 1 亿：以“亿”为单位（如 1.2亿）
+ */
+function fmtCompactQty(val: number): string {
+  const safe = Number.isFinite(val) ? val : 0;
+  const abs = Math.abs(safe);
+  const sign = safe < 0 ? '-' : '';
+  if (abs >= 1e8) {
+    return `${sign}${(abs / 1e8).toFixed(1)}亿`;
+  }
+  if (abs >= 1e4) {
+    const wan = abs / 1e4;
+    return wan >= 1000 ? `${sign}${Math.round(wan)}万` : `${sign}${wan.toFixed(1)}万`;
+  }
+  return `${sign}${Math.round(abs).toLocaleString('zh-CN')}`;
+}
+
+/**
+ * 428 家扩展公司直接读取后端 physicalJson.verb + physicalJson.product（每家公司真实核心产品）
+ * 生成自然、克制的单行「动词 + 金额 + 核心产品」短句
+ */
+function formatExtendedBusinessLine(c: ComputedCompany): string {
+  const rev = fmtCompact(c.revenue);
+  const verb = (c.physical.verb || '').trim();
+  const product = (c.physical.product || '').trim();
+  if (verb) {
+    return product ? `${verb} ${rev}${product}` : `${verb} ${rev}`;
+  }
+  if (c.physical.type === 'bank') {
+    return `收息 ${rev}`;
+  }
+  return `创收 ${rev}`;
+}
+
+/**
+ * 按行业/公司业务语境生成统一「动词 + 数量/金额 + 产品/业务」单行短句
  */
 export function formatOwnerOutputLine(c: ComputedCompany): string {
-  const qty = Math.round(c.physicalVal).toLocaleString();
-  const unit = c.physical.unitName;
+  const isPlaceholderPhysical =
+    c.physical.unitName === '份公司权益' ||
+    c.physical.unitName === '份年度实业产出' ||
+    c.physical.totalOutput <= 0;
+  if (isPlaceholderPhysical) {
+    return formatExtendedBusinessLine(c);
+  }
+
+  const qty = fmtCompactQty(c.physicalVal);
+  const hasCnScale = qty.endsWith('万') || qty.endsWith('亿');
+  const sep = hasCnScale ? '' : ' ';
 
   if (c.physical.type === 'bank') {
     if (c.id === 'pingan') {
-      return `承保保单 ¥${qty}万`;
+      return `收保费 ${fmtCompact(c.revenue)}`;
     }
-    return `发放贷款 ¥${qty}万`;
+    return `收息 ${fmtCompact(c.revenue)}`;
   }
 
   switch (c.id) {
     case 'moutai':
-      return `酒厂替你售出 ${qty} ${unit}`;
+      return `售出 ${qty}${sep}瓶茅台`;
     case 'wuliangye':
-      return `名下售出 ${qty} ${unit}`;
+      return `售出 ${qty}${sep}瓶五粮液`;
     case 'yili':
-      return `牧场替你卖出 ${qty} ${unit}`;
+      return `卖出 ${qty}${sep}箱牛奶`;
     case 'midea':
     case 'gree':
+      return `交付 ${qty}${sep}台空调`;
     case 'haier':
+      return `交付 ${qty}${sep}台冰箱`;
     case 'fuyao':
-      return `工厂替你交付 ${qty} ${unit}`;
+      return `生产 ${qty}${sep}㎡玻璃`;
     case 'cypc':
-      return `电站替你送上 ${qty} ${unit}`;
+      return `发出 ${qty}${sep}度电`;
     case 'shenhua':
-      return `矿区替你采出 ${qty} ${unit}`;
+      return `开采 ${qty}${sep}吨煤炭`;
     case 'cnooc':
     case 'petrochina':
-      return `油田替你产出 ${qty} ${unit}`;
+      return `产出 ${qty}${sep}桶油气`;
     case 'cmcc':
     case 'ctcc':
-      return `名下服务 ${qty} ${unit}`;
+      return `服务 ${qty}${sep}位用户`;
     case 'focus_media':
-      return `名下点亮 ${qty} ${unit}`;
+      return `点亮 ${qty}${sep}块电梯屏`;
     case 'mindray':
-      return `替你交付 ${qty} ${unit}`;
+      return `交付 ${qty}${sep}台设备`;
     case 'yunnan_baiyao':
-      return `名下售出 ${qty} ${unit}`;
+      return `售出 ${qty}${sep}支牙膏`;
     case 'zijin':
-      return `矿山替你采出 ${qty} ${unit}`;
+      return `开采 ${qty}${sep}克黄金`;
     case 'wanhua':
-      return `工厂替你交付 ${qty} ${unit}`;
+      return `生产 ${qty}${sep}吨材料`;
     default:
-      return `名下售出 ${qty} ${unit}`;
+      return `产出 ${qty}${sep}${c.physical.shortUnit || c.physical.unitName}`;
   }
 }

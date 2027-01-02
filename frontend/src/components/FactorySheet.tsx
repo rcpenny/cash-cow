@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Input, Textarea, ScrollView } from '@tarojs/components';
 import { apiRequest, ApiError } from '@/platform/request';
 import { COMPANIES } from '@/domain/catalog';
 import { fmtExact, formatOwnerOutputLine } from '@/domain/calculator';
-import { getCompanyOnePage } from '@/domain/companyOnePage';
-import { getFiveYearReturn } from '@/domain/shareholderReturn';
+import {
+  fetchCompanyProfile,
+  getCachedCompanyProfile,
+  type CompanyProfileData,
+} from '@/domain/companyProfile';
 import type {
   BackendCompany,
   BackendFeedbackListResponse,
@@ -54,11 +57,13 @@ export const FactorySheet: React.FC = () => {
     holdings,
     catalogCompanies,
     getComputedCompany,
+    mergeCatalogCompanies,
     punchHistory,
     remainingPunches,
     catalogCapWarning,
     lastActionError,
     clearLastActionError,
+    clearCatalogCapWarning,
     catalogPresetCompanyId,
     catalogPresetShares,
     markFeedbacksRead,
@@ -95,6 +100,13 @@ export const FactorySheet: React.FC = () => {
   const [shareError, setShareError] = useState<string>('');
   const [selectedReturnIdx, setSelectedReturnIdx] = useState<number>(4);
   const [showFiveYearTable, setShowFiveYearTable] = useState<boolean>(false);
+  const [remoteProfile, setRemoteProfile] = useState<CompanyProfileData | null>(null);
+  const [profileLoading, setProfileLoading] = useState<boolean>(false);
+  const [profileError, setProfileError] = useState<boolean>(false);
+  const [profileReloadTick, setProfileReloadTick] = useState<number>(0);
+
+  const catalogCompaniesRef = useRef<BackendCompany[]>(catalogCompanies);
+  catalogCompaniesRef.current = catalogCompanies;
 
   useEffect(() => {
     setEditingShares(false);
@@ -110,6 +122,8 @@ export const FactorySheet: React.FC = () => {
     if (openSheetId !== '__about_feedback__') {
       setFbMsg(null);
       setFbError(null);
+    } else {
+      setFbTab('write');
     }
     if (openSheetId !== '__company_catalog__') {
       setPendingAddId(null);
@@ -133,6 +147,46 @@ export const FactorySheet: React.FC = () => {
   }, [openSheetId, catalogPresetCompanyId, catalogPresetShares]);
 
   useEffect(() => {
+    if (!openSheetId || openSheetId.startsWith('__')) {
+      setRemoteProfile(null);
+      setProfileLoading(false);
+      setProfileError(false);
+      return;
+    }
+    const cached = getCachedCompanyProfile(openSheetId);
+    if (cached) {
+      setRemoteProfile(cached);
+      setProfileLoading(false);
+      setProfileError(false);
+      return;
+    }
+    let cancelled = false;
+    setRemoteProfile(null);
+    setProfileLoading(true);
+    setProfileError(false);
+    void fetchCompanyProfile(openSheetId)
+      .then((res) => {
+        if (!cancelled) {
+          setRemoteProfile(res);
+          setProfileError(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setProfileError(true);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setProfileLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [openSheetId, profileReloadTick]);
+
+  useEffect(() => {
     if (openSheetId !== '__about_feedback__') return;
     let cancelled = false;
     setFbLoading(true);
@@ -154,8 +208,6 @@ export const FactorySheet: React.FC = () => {
           if (!cancelled) {
             setFbUnread(0);
           }
-        } else {
-          setFbTab('write');
         }
       } catch {
         if (!cancelled) setMyFeedbacks([]);
@@ -172,8 +224,9 @@ export const FactorySheet: React.FC = () => {
     const q = rawQuery.trim().toLowerCase();
     if (!q) return [];
 
-    if (catalogCompanies.length > 0) {
-      return catalogCompanies
+    const currentCatalog = catalogCompaniesRef.current;
+    if (currentCatalog.length > 0) {
+      return currentCatalog
         .filter((c) => {
           const hay = [
             c.id,
@@ -213,9 +266,10 @@ export const FactorySheet: React.FC = () => {
       return;
     }
 
+    const currentCatalog = catalogCompaniesRef.current;
     const localIds = filterLocalCompanies(q);
     const localItems = localIds.map((id) => {
-      const fromCatalog = catalogCompanies.find((c) => c.id === id);
+      const fromCatalog = currentCatalog.find((c) => c.id === id);
       if (fromCatalog) return fromCatalog;
       const c = COMPANIES[id];
       return {
@@ -241,6 +295,7 @@ export const FactorySheet: React.FC = () => {
         .then((res) => {
           if (cancelled) return;
           if (Array.isArray(res?.companies)) {
+            mergeCatalogCompanies(res.companies);
             setSearchResults(res.companies);
           }
         })
@@ -255,7 +310,7 @@ export const FactorySheet: React.FC = () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [openSheetId, searchQuery, catalogCompanies]);
+  }, [openSheetId, searchQuery, mergeCatalogCompanies]);
 
   if (!openSheetId) return null;
 
@@ -311,6 +366,7 @@ export const FactorySheet: React.FC = () => {
               onInput={(e) => {
                 setSearchQuery(e.detail.value || '');
                 setPendingAddId(null);
+                clearCatalogCapWarning();
               }}
             />
             {trimmedQuery && (
@@ -319,6 +375,7 @@ export const FactorySheet: React.FC = () => {
                 onClick={() => {
                   setSearchQuery('');
                   setPendingAddId(null);
+                  clearCatalogCapWarning();
                 }}
               >
                 <Text>清空</Text>
@@ -349,7 +406,13 @@ export const FactorySheet: React.FC = () => {
           ) : (
             <View className='bento-search-list'>
               {displayIds.map((id) => {
-                const c = getComputedCompany(id);
+                const punchRec = punchHistory.find((p) => p.companyId === id);
+                const matchedCompany =
+                  searchResults.find((item) => item.id === id) ||
+                  (punchRec
+                    ? ({ id, code: punchRec.code, name: punchRec.name } as BackendCompany)
+                    : undefined);
+                const c = getComputedCompany(id, undefined, matchedCompany);
                 const sectorKey = resolvePixelCowSector(c.sector, c.physical.type);
                 const inCabinet = order.includes(id);
                 const alreadyPunched = punchHistory.some((p) => p.companyId === id);
@@ -389,6 +452,7 @@ export const FactorySheet: React.FC = () => {
                           }`}
                           onClick={() => {
                             if (punchBusy) return;
+                            clearCatalogCapWarning();
                             if (isExpanding) {
                               setPendingAddId(null);
                             } else {
@@ -415,7 +479,10 @@ export const FactorySheet: React.FC = () => {
                               type='number'
                               placeholder={alreadyPunched ? '输入买回股数' : '0（仅占席位）'}
                               value={addSharesText}
-                              onInput={(e) => setAddSharesText(e.detail.value || '')}
+                              onInput={(e) => {
+                                setAddSharesText((e.detail.value || '').replace(/[^\d]/g, ''));
+                                clearCatalogCapWarning();
+                              }}
                             />
                             <Text className='bento-field-unit'>股</Text>
                           </View>
@@ -767,8 +834,11 @@ export const FactorySheet: React.FC = () => {
     const divDelta = previewCompany ? previewCompany.dividend - c.dividend : 0;
     const step = c.stepShares || 100;
 
-    const onePage = getCompanyOnePage(c.id);
-    const fiveYear = getFiveYearReturn(c.id);
+    const cachedProfile = getCachedCompanyProfile(c.id);
+    const activeProfile =
+      cachedProfile ?? (remoteProfile?.companyId === c.id ? remoteProfile : null);
+    const onePage = activeProfile?.onePage ?? undefined;
+    const fiveYear = activeProfile?.fiveYearReturn ?? undefined;
     const safeYearIdx = fiveYear
       ? Math.min(Math.max(selectedReturnIdx, 0), fiveYear.years.length - 1)
       : 0;
@@ -837,6 +907,24 @@ export const FactorySheet: React.FC = () => {
         </View>
 
         {/* 下半场 · 棉纸无框卷宗 */}
+        {profileLoading && !onePage && !fiveYear && (
+          <View className='onepage-section is-first'>
+            <Text className='onepage-5y-sub'>正在加载公开财报档案...</Text>
+          </View>
+        )}
+        {!profileLoading && !onePage && !fiveYear && profileError && (
+          <View className='onepage-section is-first'>
+            <View className='onepage-sec-head'>
+              <Text className='onepage-5y-sub'>公开财报档案加载失败</Text>
+              <View
+                className='onepage-5y-toggle'
+                onClick={() => setProfileReloadTick((t) => t + 1)}
+              >
+                <Text className='onepage-5y-toggle-txt'>重试</Text>
+              </View>
+            </View>
+          </View>
+        )}
 
         {/* 块 3 · 上市以来 */}
         {onePage && (
@@ -885,7 +973,7 @@ export const FactorySheet: React.FC = () => {
                   key={`${seg.name}-${idx}`}
                   className='onepage-mix-seg'
                   style={{
-                    width: `${seg.pct}%`,
+                    flex: `${seg.pct} 1 0%`,
                     backgroundColor: MIX_SEGMENT_COLORS[idx % MIX_SEGMENT_COLORS.length],
                   }}
                 />
@@ -945,7 +1033,12 @@ export const FactorySheet: React.FC = () => {
                       item.cancelBuybackPerShare > 0
                         ? Math.max(4, Math.round((item.cancelBuybackPerShare / total) * totalH))
                         : 0;
-                    const divH = Math.max(4, totalH - buybackH);
+                    const divH =
+                      item.dividendPerShare > 0
+                        ? Math.max(4, totalH - buybackH)
+                        : total === 0
+                          ? 4
+                          : 0;
                     const isSelected = idx === safeYearIdx;
 
                     return (
@@ -961,10 +1054,12 @@ export const FactorySheet: React.FC = () => {
                               style={{ height: `${buybackH}px` }}
                             />
                           )}
-                          <View
-                            className={`onepage-bar-div ${isSelected ? 'is-selected' : ''}`}
-                            style={{ height: `${divH}px` }}
-                          />
+                          {divH > 0 && (
+                            <View
+                              className={`onepage-bar-div ${isSelected ? 'is-selected' : ''}`}
+                              style={{ height: `${divH}px` }}
+                            />
+                          )}
                         </View>
                         <Text className={`onepage-bar-year ${isSelected ? 'is-selected' : ''}`}>
                           {item.year}
@@ -1097,7 +1192,9 @@ export const FactorySheet: React.FC = () => {
                   setDraftShares(String(c.shares));
                 }}
               >
-                <Text className='sheet-adjust-link-txt'>调股 / 清仓</Text>
+                <Text className='sheet-adjust-link-txt'>
+                  {c.shares > 0 ? '调股 / 清仓' : '买回加仓'}
+                </Text>
               </View>
             </View>
           ) : (
@@ -1137,7 +1234,7 @@ export const FactorySheet: React.FC = () => {
                       placeholder='输入股数'
                       value={draftShares}
                       onInput={(e) => {
-                        setDraftShares(e.detail.value || '');
+                        setDraftShares((e.detail.value || '').replace(/[^\d]/g, ''));
                         setShareError('');
                         clearLastActionError();
                       }}
@@ -1179,6 +1276,10 @@ export const FactorySheet: React.FC = () => {
                       setShareError('');
                       clearLastActionError();
                       if (draftNum === 0) {
+                        if (c.shares === 0) {
+                          setShareError('请输入大于 0 的持股数');
+                          return;
+                        }
                         setConfirmingClear(true);
                         return;
                       }
@@ -1204,14 +1305,16 @@ export const FactorySheet: React.FC = () => {
                   >
                     <Text>{punchBusy ? '保存中...' : '保存股数'}</Text>
                   </View>
-                  <View
-                    className={`bento-btn is-danger-ghost ${punchBusy ? 'is-disabled' : ''}`}
-                    onClick={() => {
-                      if (!punchBusy) setConfirmingClear((v) => !v);
-                    }}
-                  >
-                    <Text>{confirmingClear ? '取消清仓' : '清仓'}</Text>
-                  </View>
+                  {c.shares > 0 && (
+                    <View
+                      className={`bento-btn is-danger-ghost ${punchBusy ? 'is-disabled' : ''}`}
+                      onClick={() => {
+                        if (!punchBusy) setConfirmingClear((v) => !v);
+                      }}
+                    >
+                      <Text>{confirmingClear ? '取消清仓' : '清仓'}</Text>
+                    </View>
+                  )}
                 </View>
 
                 {confirmingClear && (
@@ -1266,11 +1369,9 @@ export const FactorySheet: React.FC = () => {
     <View
       className='sheet-backdrop'
       catchMove
-      onClick={(e) => {
-        if (e.target === e.currentTarget) closeSheet();
-      }}
+      onClick={closeSheet}
     >
-      <View className='sheet-panel'>
+      <View className='sheet-panel' onClick={(e) => e.stopPropagation()}>
         <View className='sheet-grabber-wrap' onClick={closeSheet}>
           <View className='sheet-grabber' />
         </View>

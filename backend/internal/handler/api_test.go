@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -71,23 +72,140 @@ func TestCompaniesCatalog(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode companies: %v", err)
 	}
-	if len(resp.Companies) != 21 || resp.Total != 21 || len(resp.FXRates) != 1 {
-		t.Fatalf("unexpected catalog size: companies=%d total=%d fxRates=%d", len(resp.Companies), resp.Total, len(resp.FXRates))
+	expectedTotal := len(model.DefaultCompanies()) + len(model.ExtendedCompanies())
+	if len(resp.Companies) != expectedTotal || resp.Total != expectedTotal || len(resp.FXRates) != 1 {
+		t.Fatalf("unexpected catalog size: companies=%d total=%d expected=%d fxRates=%d", len(resp.Companies), resp.Total, expectedTotal, len(resp.FXRates))
+	}
+	if expectedTotal < 445 {
+		t.Fatalf("expected at least 445 companies (21 core + 428 4.0+ extended), got %d", expectedTotal)
+	}
+	coreIDs := make(map[string]bool, 21)
+	for _, c := range model.DefaultCompanies() {
+		coreIDs[c.ID] = true
 	}
 	for _, c := range resp.Companies {
-		if c.TTMROE == nil || *c.TTMROE == "" {
-			t.Fatalf("company %s missing ttmRoe", c.ID)
-		}
-		if c.Sector == consts.SectorFinance {
-			if c.TTMROIC != nil {
-				t.Fatalf("finance company %s should have nil ttmRoic, got %q", c.ID, *c.TTMROIC)
+		if coreIDs[c.ID] {
+			if c.TTMROE == nil || *c.TTMROE == "" {
+				t.Fatalf("core company %s missing ttmRoe", c.ID)
 			}
-		} else if c.TTMROIC == nil || *c.TTMROIC == "" {
-			t.Fatalf("non-finance company %s missing ttmRoic", c.ID)
+			if c.Sector == consts.SectorFinance {
+				if c.TTMROIC != nil {
+					t.Fatalf("finance company %s should have nil ttmRoic, got %q", c.ID, *c.TTMROIC)
+				}
+			} else if c.TTMROIC == nil || *c.TTMROIC == "" {
+				t.Fatalf("non-finance core company %s missing ttmRoic", c.ID)
+			}
 		}
 		if c.AdmissionNote == "" {
 			t.Fatalf("company %s missing admissionNote", c.ID)
 		}
+	}
+}
+
+func TestCompanyProfileEndpoint(t *testing.T) {
+	h := setupTestServer(t)
+
+	// 1. Missing id -> 400
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/companies/profile", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for missing id, got %d", rec.Code)
+	}
+
+	// 2. Core company (moutai) -> 200 with onePage + fiveYearReturn
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/companies/profile?id=moutai", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for moutai profile, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var coreResp model.CompanyProfileResponse
+	if err := json.NewDecoder(rec.Body).Decode(&coreResp); err != nil {
+		t.Fatalf("decode moutai profile: %v", err)
+	}
+	if coreResp.OnePage == nil || coreResp.FiveYearReturn == nil || len(coreResp.OnePage.FiveYear) != 5 || len(coreResp.FiveYearReturn.Years) != 5 {
+		t.Fatalf("incomplete moutai profile: %+v", coreResp)
+	}
+
+	// 3. Newly added 4.0+ company (山西汾酒 sh600809) -> 200 with onePage + fiveYearReturn
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/companies/profile?id=sh600809", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for sh600809 profile, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var extResp model.CompanyProfileResponse
+	if err := json.NewDecoder(rec.Body).Decode(&extResp); err != nil {
+		t.Fatalf("decode sh600809 profile: %v", err)
+	}
+	if extResp.CompanyID != "sh600809" || extResp.OnePage == nil || extResp.FiveYearReturn == nil {
+		t.Fatalf("incomplete sh600809 profile: %+v", extResp)
+	}
+	if len(extResp.OnePage.FiveYear) != 5 || len(extResp.FiveYearReturn.Years) != 5 || len(extResp.OnePage.RevenueMix) < 2 {
+		t.Fatalf("unexpected sh600809 series lengths: fiveYear=%d years=%d mix=%d",
+			len(extResp.OnePage.FiveYear), len(extResp.FiveYearReturn.Years), len(extResp.OnePage.RevenueMix))
+	}
+
+	// 3b. Case-insensitive ID lookup (SH600809) -> 200
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/companies/profile?id=SH600809", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for uppercase SH600809 profile, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// 4. Unknown company -> 404
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/companies/profile?id=nonexistent_xyz", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for unknown id, got %d", rec.Code)
+	}
+}
+
+func TestCompanyLogoEndpoint(t *testing.T) {
+	h := setupTestServer(t)
+
+	// 1. Missing or unsafe id -> 400
+	for _, path := range []string{"/api/v1/companies/logo", "/api/v1/companies/logo?id=../secret"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for %s, got %d", path, rec.Code)
+		}
+	}
+
+	// 2. Valid 4.0+ company (山西汾酒 sh600809) -> 200 PNG with valid PNG header
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/companies/logo?id=sh600809", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for sh600809 logo, got %d", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "image/png" {
+		t.Fatalf("expected image/png Content-Type, got %q", ct)
+	}
+	body := rec.Body.Bytes()
+	if len(body) < 8 || body[0] != 0x89 || body[1] != 'P' || body[2] != 'N' || body[3] != 'G' {
+		t.Fatalf("expected valid PNG magic bytes, got len=%d", len(body))
+	}
+	img, err := png.Decode(bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("decode sh600809 png: %v", err)
+	}
+	_, _, _, a := img.At(0, 0).RGBA()
+	if a != 0 {
+		t.Fatalf("expected transparent outer corner (0,0) for sh600809 logo, got alpha=%d", a)
+	}
+
+	// 3. Unknown id -> 404
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/companies/logo?id=unknown_co", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for unknown logo, got %d", rec.Code)
 	}
 }
 
@@ -111,9 +229,12 @@ func TestCompaniesSearchAndFilter(t *testing.T) {
 		return rec.Code, resp.Companies, resp.Total
 	}
 
-	// 1. Search by stock code
+	// 1. Search by stock code (core & extended 4.0+)
 	if code, list, total := get("/api/v1/companies?q=600519"); code != 200 || total != 1 || len(list) != 1 || list[0].ID != "moutai" {
 		t.Fatalf("q=600519 failed: code=%d total=%d list=%v", code, total, list)
+	}
+	if code, list, total := get("/api/v1/companies?q=600809"); code != 200 || total != 1 || len(list) != 1 || list[0].ID != "sh600809" {
+		t.Fatalf("q=600809 failed: code=%d total=%d list=%v", code, total, list)
 	}
 
 	// 2. Case-insensitive search by A-share ticker / name
@@ -121,14 +242,21 @@ func TestCompaniesSearchAndFilter(t *testing.T) {
 		t.Fatalf("q=格力 failed: code=%d total=%d list=%v", code, total, list)
 	}
 
-	// 3. Filter by SectorConsumer (消费: 3 A-share companies)
-	if code, list, total := get(fmt.Sprintf("/api/v1/companies?sector=%d", consts.SectorConsumer)); code != 200 || total != 3 || len(list) != 3 {
+	// 3. Filter by SectorConsumer (消费: includes 3 core + extended 4.0+ consumer companies)
+	if code, list, total := get(fmt.Sprintf("/api/v1/companies?sector=%d", consts.SectorConsumer)); code != 200 || total < 3 || len(list) != total {
 		t.Fatalf("sector=%d failed: code=%d total=%d len=%d", consts.SectorConsumer, code, total, len(list))
+	} else {
+		for _, c := range list {
+			if c.Sector != consts.SectorConsumer {
+				t.Fatalf("expected sector %d, got %d for %s", consts.SectorConsumer, c.Sector, c.ID)
+			}
+		}
 	}
 
-	// 4. Limit truncates returned slice while preserving total (21 A-share companies)
-	if code, list, total := get("/api/v1/companies?limit=2"); code != 200 || total != 21 || len(list) != 2 {
-		t.Fatalf("limit=2 failed: code=%d total=%d len=%d", code, total, len(list))
+	// 4. Limit truncates returned slice while preserving full catalog total
+	expectedTotal := len(model.DefaultCompanies()) + len(model.ExtendedCompanies())
+	if code, list, total := get("/api/v1/companies?limit=2"); code != 200 || total != expectedTotal || len(list) != 2 {
+		t.Fatalf("limit=2 failed: code=%d total=%d expected=%d len=%d", code, total, expectedTotal, len(list))
 	}
 
 	// 5. No matches returns empty slice with total=0

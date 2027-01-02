@@ -16,6 +16,8 @@ interface PhysicalSpec {
   shortUnit: string;
   totalOutput: number;
   depositsTotal?: number;
+  verb?: string;
+  product?: string;
   type: PhysicalType;
 }
 
@@ -104,6 +106,8 @@ interface BackendPhysicalJSON {
   shortUnit?: string;
   totalOutput?: number;
   depositsTotal?: number;
+  verb?: string;
+  product?: string;
 }
 
 export interface BackendCompany {
