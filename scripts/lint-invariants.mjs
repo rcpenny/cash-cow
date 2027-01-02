@@ -6,6 +6,7 @@
  * Fails fast with exact file:line diagnostics so recurring bugs can never slip in.
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -348,17 +349,6 @@ function checkCatalogConsistency() {
         lineNumberAt(seedSrc, Math.max(0, seedInsertStart)),
         rule,
         `Company "${c.id}" (defined at types.go:${c.line}) is missing from dev_seed.sql.`
-      );
-    }
-  }
-  for (const seedId of seedIdSet) {
-    if (!typesIdSet.has(seedId)) {
-      violations++;
-      addError(
-        seedPath,
-        lineNumberAt(seedSrc, seedSrc.indexOf(`'${seedId}'`)),
-        rule,
-        `Company "${seedId}" exists in dev_seed.sql but not in types.go DefaultCompanies().`
       );
     }
   }
@@ -1049,6 +1039,260 @@ function checkWeappWxssCompat() {
 }
 
 // ---------------------------------------------------------------------------
+// 12. 449-company dataset, local logo assets, and dev_seed.sql parity check
+// ---------------------------------------------------------------------------
+function checkExtended449Parity() {
+  const rule = 'extended-449-parity';
+  const csvPath = path.join(ROOT, 'docs', 'cash-cow-all-ashares.csv');
+  const jsonPath = path.join(ROOT, 'backend', 'data', 'factory_sheet_4plus.json');
+  const logosDir = path.join(ROOT, 'backend', 'data', 'logos');
+  const seedPath = path.join(ROOT, 'backend', 'sql', 'seeds', 'dev_seed.sql');
+
+  if (!fs.existsSync(jsonPath)) {
+    addError(jsonPath, 0, rule, 'Missing backend/data/factory_sheet_4plus.json dataset.');
+    return;
+  }
+
+  let ds;
+  try {
+    ds = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+  } catch (err) {
+    addError(jsonPath, 1, rule, `Invalid JSON: ${err.message}`);
+    return;
+  }
+
+  let violations = 0;
+
+  // 12a. CSV >= 4.0 exact match with fourPlusCodes
+  if (fs.existsSync(csvPath)) {
+    const csvLines = fs.readFileSync(csvPath, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
+    const header = csvLines[0].split(',');
+    const codeIdx = header.indexOf('代码');
+    const scoreIdx = header.findIndex((h) => h.startsWith('奶牛总分'));
+    if (codeIdx === -1 || scoreIdx === -1) {
+      violations++;
+      addError(csvPath, 1, rule, 'Could not locate 代码 / 奶牛总分 columns in cash-cow-all-ashares.csv.');
+    } else {
+      const csvCodes = new Set();
+      for (let i = 1; i < csvLines.length; i++) {
+        const cols = csvLines[i].split(',');
+        const score = Number(cols[scoreIdx]);
+        if (Number.isFinite(score) && score >= 4.0 && cols[codeIdx]) {
+          csvCodes.add(cols[codeIdx].trim());
+        }
+      }
+      const jsonCodes = new Set(Array.isArray(ds.fourPlusCodes) ? ds.fourPlusCodes : []);
+      if (jsonCodes.size !== (ds.fourPlusCodes || []).length) {
+        violations++;
+        addError(jsonPath, 1, rule, 'Duplicate entries detected in fourPlusCodes.');
+      }
+      for (const code of csvCodes) {
+        if (!jsonCodes.has(code)) {
+          violations++;
+          addError(jsonPath, 1, rule, `CSV >= 4.0 code "${code}" missing from fourPlusCodes.`);
+        }
+      }
+      for (const code of jsonCodes) {
+        if (!csvCodes.has(code)) {
+          violations++;
+          addError(jsonPath, 1, rule, `Extra code "${code}" in fourPlusCodes not >= 4.0 in CSV.`);
+        }
+      }
+    }
+  }
+
+  // 12b. Extended companies + onePage/fiveYearReturn parity + local PNG/SVG logos
+  const extCompanies = Array.isArray(ds.companies) ? ds.companies : [];
+  const onePageMap = ds.onePage || {};
+  const fiveYearMap = ds.fiveYearReturn || {};
+  const expectedTotal = 21 + extCompanies.length;
+
+  if (Object.keys(onePageMap).length !== expectedTotal) {
+    violations++;
+    addError(jsonPath, 1, rule, `Expected ${expectedTotal} onePage entries, found ${Object.keys(onePageMap).length}.`);
+  }
+  if (Object.keys(fiveYearMap).length !== expectedTotal) {
+    violations++;
+    addError(jsonPath, 1, rule, `Expected ${expectedTotal} fiveYearReturn entries, found ${Object.keys(fiveYearMap).length}.`);
+  }
+
+  const badProductRe = /^(?:主业\d*|其他|公司权益|非酒类|医药商业)$/;
+  const seenPngHashes = new Map();
+  const seenSvgHashes = new Map();
+  for (const c of extCompanies) {
+    const pngPath = path.join(logosDir, `${c.id}.png`);
+    const svgPath = path.join(logosDir, `${c.id}.svg`);
+    if (!fs.existsSync(pngPath) || fs.statSync(pngPath).size === 0) {
+      violations++;
+      addError(pngPath, 0, rule, `Missing or empty PNG logo for extended company "${c.id}".`);
+    } else {
+      const pngHash = crypto.createHash('sha256').update(fs.readFileSync(pngPath)).digest('hex');
+      if (seenPngHashes.has(pngHash)) {
+        violations++;
+        addError(pngPath, 0, rule, `Duplicate PNG logo hash for "${c.id}" (matches "${seenPngHashes.get(pngHash)}").`);
+      } else {
+        seenPngHashes.set(pngHash, c.id);
+      }
+    }
+    if (!fs.existsSync(svgPath) || fs.statSync(svgPath).size === 0) {
+      violations++;
+      addError(svgPath, 0, rule, `Missing or empty SVG logo for extended company "${c.id}".`);
+    } else {
+      const svgHash = crypto.createHash('sha256').update(fs.readFileSync(svgPath)).digest('hex');
+      if (seenSvgHashes.has(svgHash)) {
+        violations++;
+        addError(svgPath, 0, rule, `Duplicate SVG logo hash for "${c.id}" (matches "${seenSvgHashes.get(svgHash)}").`);
+      } else {
+        seenSvgHashes.set(svgHash, c.id);
+      }
+    }
+    const pj = c.physicalJson || {};
+    const verb = typeof pj.verb === 'string' ? pj.verb.trim() : '';
+    const product = typeof pj.product === 'string' ? pj.product.trim() : '';
+    if (!verb) {
+      violations++;
+      addError(jsonPath, 1, rule, `Extended company "${c.id}" missing physicalJson.verb.`);
+    }
+    if (product && (badProductRe.test(product) || product.length < 2 || product.length > 4)) {
+      violations++;
+      addError(jsonPath, 1, rule, `Extended company "${c.id}" has invalid physicalJson.product "${product}".`);
+    }
+  }
+
+  // 12c. dev_seed.sql contains all 449 companies and zero invalid YYYYFY quarter strings
+  const seedSrc = fs.readFileSync(seedPath, 'utf8');
+  const seedInsertStart = seedSrc.indexOf('INSERT INTO companies');
+  const seedInsertEnd = seedSrc.indexOf('ON DUPLICATE KEY UPDATE', seedInsertStart);
+  const seedBlock =
+    seedInsertStart !== -1 && seedInsertEnd !== -1
+      ? seedSrc.slice(seedInsertStart, seedInsertEnd)
+      : seedSrc;
+  const seedIds = new Set();
+  const seedRowRe = /^\s*\('([a-z0-9_]+)'\s*,/gm;
+  let m;
+  while ((m = seedRowRe.exec(seedBlock)) !== null) {
+    seedIds.add(m[1]);
+  }
+  for (const c of extCompanies) {
+    if (!seedIds.has(c.id)) {
+      violations++;
+      addError(seedPath, lineNumberAt(seedSrc, Math.max(0, seedInsertStart)), rule, `Extended company "${c.id}" missing from dev_seed.sql.`);
+    }
+  }
+  if (seedIds.size !== expectedTotal) {
+    violations++;
+    addError(seedPath, lineNumberAt(seedSrc, Math.max(0, seedInsertStart)), rule, `Expected ${expectedTotal} companies in dev_seed.sql, found ${seedIds.size}.`);
+  }
+  const verbMatches = seedBlock.match(/"verb"\s*:\s*"[^"]+"/g) || [];
+  if (verbMatches.length !== extCompanies.length) {
+    violations++;
+    addError(
+      seedPath,
+      lineNumberAt(seedSrc, Math.max(0, seedInsertStart)),
+      rule,
+      `Expected ${extCompanies.length} extended rows with "verb" in dev_seed.sql physical_json, found ${verbMatches.length}.`
+    );
+  }
+  const fyMatch = /'[0-9]{4}FY'/.exec(seedBlock);
+  if (fyMatch) {
+    violations++;
+    addError(
+      seedPath,
+      lineNumberAt(seedSrc, seedInsertStart + fyMatch.index),
+      rule,
+      `Invalid quarter string ${fyMatch[0]} in dev_seed.sql (must match YYYYQ[1-4] for chk_ttm_quarter).`
+    );
+  }
+
+  if (violations === 0) {
+    addPass(
+      rule,
+      `Verified ${expectedTotal} companies (21 core + ${extCompanies.length} extended), ${seenPngHashes.size} unique PNG + ${seenSvgHashes.size} unique SVG logos, and ${seedIds.size} valid rows in dev_seed.sql.`
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 13. FactorySheet API-only & WeApp regression guards
+// ---------------------------------------------------------------------------
+function checkFactorySheetWeappGuards() {
+  const rule = 'factory-sheet-weapp-guards';
+  const sheetPath = path.join(ROOT, 'frontend', 'src', 'components', 'FactorySheet.tsx');
+  const profilePath = path.join(ROOT, 'frontend', 'src', 'domain', 'companyProfile.ts');
+
+  let violations = 0;
+
+  // 13a. No runtime imports of companyOnePage or shareholderReturn in FactorySheet / companyProfile
+  const runtimeImportRe = /^\s*import\s+(?!type\b)[^;\n]*from\s+['"][^'"]*(?:companyOnePage|shareholderReturn)['"]/gm;
+  for (const file of [sheetPath, profilePath]) {
+    const raw = fs.readFileSync(file, 'utf8');
+    let m;
+    while ((m = runtimeImportRe.exec(raw)) !== null) {
+      violations++;
+      addError(
+        file,
+        lineNumberAt(raw, m.index),
+        rule,
+        'FactorySheet/companyProfile must not runtime-import static companyOnePage or shareholderReturn (use API + import type only).'
+      );
+    }
+  }
+
+  // 13b. No e.target === e.currentTarget in FactorySheet (fails on WeChat Mini Program backdrop taps)
+  const sheetRaw = fs.readFileSync(sheetPath, 'utf8');
+  const targetEqRe = /e\.target\s*===\s*e\.currentTarget/g;
+  let m;
+  while ((m = targetEqRe.exec(sheetRaw)) !== null) {
+    violations++;
+    addError(
+      sheetPath,
+      lineNumberAt(sheetRaw, m.index),
+      rule,
+      'Avoid e.target === e.currentTarget (broken in WeApp); use onClick={closeSheet} on backdrop + stopPropagation on panel.'
+    );
+  }
+
+  // 13c. .onepage-mix-seg must use flex (not width: `${seg.pct}%`) to prevent gap overflow
+  const mixBlockIdx = sheetRaw.indexOf("className='onepage-mix-seg'");
+  if (mixBlockIdx !== -1) {
+    const mixSnippet = sheetRaw.slice(mixBlockIdx, mixBlockIdx + 260);
+    if (/\bwidth\s*:\s*`?\$\{seg\.pct\}%/.test(mixSnippet)) {
+      violations++;
+      addError(
+        sheetPath,
+        lineNumberAt(sheetRaw, mixBlockIdx),
+        rule,
+        '.onepage-mix-seg must use flex instead of width percentage so gap: 2px does not overflow.'
+      );
+    }
+  }
+
+  // 13d. Confirm static COMPANY_ONEPAGE_DATA is not bundled into dist/weapp
+  const distWeappDir = path.join(ROOT, 'frontend', 'dist', 'weapp');
+  if (fs.existsSync(distWeappDir)) {
+    for (const jsFile of walkFiles(distWeappDir, ['.js'])) {
+      const jsRaw = fs.readFileSync(jsFile, 'utf8');
+      if (/allTimeReturnYi\s*:\s*3901\.6/.test(jsRaw)) {
+        violations++;
+        addError(
+          jsFile,
+          0,
+          rule,
+          'Static COMPANY_ONEPAGE_DATA leaked into compiled frontend/dist/weapp bundle.'
+        );
+      }
+    }
+  }
+
+  if (violations === 0) {
+    addPass(
+      rule,
+      'Verified FactorySheet API-only profile loading, WeApp backdrop handler, flex mix bar, and zero static OnePage bundle leak.'
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Run all checks
 // ---------------------------------------------------------------------------
 checkNoInlineSvg();
@@ -1062,6 +1306,8 @@ checkNoBareFrGridTracks();
 checkNoDeadUserApiRoutes();
 checkDockGridSync();
 checkWeappWxssCompat();
+checkExtended449Parity();
+checkFactorySheetWeappGuards();
 
 for (const line of passed) console.log(line);
 for (const line of warnings) console.warn(line);

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image } from '@tarojs/components';
 import type { CompanyId, PhysicalType } from '@/domain/types';
+import { API_BASE } from '@/platform/request';
 import { svgToDataUri } from '@/platform/svgDataUri';
 
 type PixelCowSector =
@@ -467,18 +468,38 @@ function getSectorWoodcutBody(sector: PixelCowSector): string {
 }
 
 /**
- * 21 家核心 A 股现金牛专属 64×64 套色木刻徽标（使用 <Image> + SVG Data URI，完整兼容微信小程序与 H5）
+ * 21 家核心 A 股现金牛专属 64×64 套色木刻徽标（内联 SVG Data URI），
+ * 其余 428 家 4.0+ 现金牛优先加载本地后端提供的预生成 128×128 PNG 徽标（/api/v1/companies/logo?id=...），
+ * 离线或加载失败时平滑回退至行业木刻徽标，零包体积开销，完整兼容微信小程序与 H5。
  */
+const COMPANY_LOGO_PATH = '/api/v1/companies/logo';
+
 export const PixelCowIcon: React.FC<PixelCowIconProps> = ({
   companyId,
   sector,
   size = 24,
   className = '',
 }) => {
-  const body = getCompanyWoodcutBody(companyId) ?? getSectorWoodcutBody(sector);
-  const src = svgToDataUri(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="4 4 56 56">${body}</svg>`
-  );
+  const [logoFailed, setLogoFailed] = useState(false);
+
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [companyId]);
+
+  const coreBody = getCompanyWoodcutBody(companyId);
+  let src: string;
+  if (coreBody) {
+    src = svgToDataUri(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="4 4 56 56">${coreBody}</svg>`
+    );
+  } else if (companyId && !logoFailed) {
+    src = `${API_BASE}${COMPANY_LOGO_PATH}?id=${encodeURIComponent(companyId)}`;
+  } else {
+    const fallbackBody = getSectorWoodcutBody(sector);
+    src = svgToDataUri(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="4 4 56 56">${fallbackBody}</svg>`
+    );
+  }
 
   return (
     <Image
@@ -486,6 +507,11 @@ export const PixelCowIcon: React.FC<PixelCowIconProps> = ({
       mode='scaleToFill'
       className={`product-badge-svg ${className}`.trim()}
       style={{ width: `${size}PX`, height: `${size}PX`, display: 'block', flexShrink: 0 }}
+      onError={() => {
+        if (!coreBody && !logoFailed) {
+          setLogoFailed(true);
+        }
+      }}
     />
   );
 };

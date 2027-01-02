@@ -5,7 +5,6 @@ import {
   fmtExact,
   formatOwnerOutputLine,
 } from '@/domain/calculator';
-import { getCompanyHealthBrief } from '@/domain/catalog';
 import { MAX_ACTIVE_SLOTS, useGroupStore } from '@/store/GroupContext';
 import { PixelCowIcon, resolvePixelCowSector } from '@/components/PixelCowIcon';
 import oaktreeSeedEmblem from '@/assets/oaktree-seed-emblem.png';
@@ -21,6 +20,7 @@ const COLD_START_SHARES = [100, 500, 1000] as const;
 export const HomeView: React.FC = () => {
   const {
     list,
+    catalogCompanies,
     punchHistory,
     remainingPunches,
     groupSummary,
@@ -128,7 +128,9 @@ export const HomeView: React.FC = () => {
             className='cold-alt-link'
             onClick={() => openSheet('__company_catalog__')}
           >
-            <Text className='cold-alt-text'>或检索全部 21 家严选实业名录 ›</Text>
+            <Text className='cold-alt-text'>
+              或检索全部 {catalogCompanies.length || 21} 家严选实业名录 ›
+            </Text>
           </View>
         </View>
       ) : (
@@ -173,10 +175,6 @@ export const HomeView: React.FC = () => {
               const isNew = justAddedId === item.id;
               const sectorKey = resolvePixelCowSector(item.sector, item.physical.type);
               const outputLine = formatOwnerOutputLine(item);
-              const health = getCompanyHealthBrief(item.id, {
-                healthStatus: item.healthStatus,
-                dividendWarning: item.dividendWarning,
-              });
               const sharesLabel = item.shares > 0 ? `${item.shares} 股` : '已占孔';
 
               if (isHero) {
@@ -195,12 +193,6 @@ export const HomeView: React.FC = () => {
                         <Text className='co-shares-pill'>{sharesLabel}</Text>
                       </View>
                       <Text className='co-output'>{outputLine}</Text>
-                      {health.watch && (
-                        <View className='co-watch'>
-                          <View className='h-dot is-watch' />
-                          <Text className='co-watch-text'>{health.text}</Text>
-                        </View>
-                      )}
                     </View>
                   </View>
                 );
@@ -220,12 +212,6 @@ export const HomeView: React.FC = () => {
                   </View>
                   <Text className='co-name'>{item.name}</Text>
                   <Text className='co-output'>{outputLine}</Text>
-                  {health.watch && (
-                    <View className='co-watch'>
-                      <View className='h-dot is-watch' />
-                      <Text className='co-watch-text'>{health.text}</Text>
-                    </View>
-                  )}
                 </View>
               );
             })}

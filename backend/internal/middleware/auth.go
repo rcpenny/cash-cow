@@ -12,6 +12,7 @@ const openIDKey ctxKey = "wx_openid"
 
 func isPublicOrAdminPath(path string) bool {
 	return path == "/api/v1/health" ||
+		path == "/api/v1/companies/logo" ||
 		path == "/admin/feedbacks" ||
 		strings.HasPrefix(path, "/api/v1/admin/")
 }

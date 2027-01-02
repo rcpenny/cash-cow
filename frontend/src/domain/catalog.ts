@@ -180,6 +180,8 @@ interface DynamicBackendHint {
     shortUnit?: string;
     totalOutput?: number;
     depositsTotal?: number;
+    verb?: string;
+    product?: string;
   };
 }
 
@@ -280,6 +282,8 @@ export function getCompanyVisualProfile(id: CompanyId, hint?: DynamicBackendHint
       shortUnit: pj?.shortUnit || '份',
       totalOutput: pj?.totalOutput || 10_000_000,
       depositsTotal: pj?.depositsTotal,
+      verb: pj?.verb,
+      product: pj?.product,
       type: physicalType,
     },
   };
