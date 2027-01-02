@@ -3,10 +3,8 @@ import { View, Text, Input, Textarea, ScrollView } from '@tarojs/components';
 import { apiRequest, ApiError } from '@/platform/request';
 import { COMPANIES } from '@/domain/catalog';
 import { fmtExact, formatOwnerOutputLine } from '@/domain/calculator';
-import {
-  getCapitalAllocationSummary,
-  getFiveYearReturn,
-} from '@/domain/shareholderReturn';
+import { getCompanyOnePage } from '@/domain/companyOnePage';
+import { getFiveYearReturn } from '@/domain/shareholderReturn';
 import type {
   BackendCompany,
   BackendFeedbackListResponse,
@@ -27,6 +25,18 @@ const FEEDBACK_CATEGORY_OPTIONS = [
   { value: 'suggestion', label: '功能建议' },
   { value: 'bug', label: '问题反馈' },
 ] as const;
+
+const MIX_SEGMENT_COLORS = ['#1F4E3D', '#6F8B7F', '#C5C2B8'] as const;
+
+function fmtYiCompact(val: number): string {
+  const rounded = Math.abs(val) >= 10 ? Math.round(val) : Number(val.toFixed(1));
+  return `${rounded.toLocaleString()}亿`;
+}
+
+function fmtTableYi(val: number): string {
+  if (Math.abs(val) >= 10) return String(Math.round(val));
+  return val === 0 ? '0' : val.toFixed(1);
+}
 
 function computePunchDays(dateStr?: string): number | null {
   if (!dateStr) return null;
@@ -84,6 +94,7 @@ export const FactorySheet: React.FC = () => {
   const [shareNotice, setShareNotice] = useState<string>('');
   const [shareError, setShareError] = useState<string>('');
   const [selectedReturnIdx, setSelectedReturnIdx] = useState<number>(4);
+  const [showFiveYearTable, setShowFiveYearTable] = useState<boolean>(false);
 
   useEffect(() => {
     setEditingShares(false);
@@ -91,6 +102,7 @@ export const FactorySheet: React.FC = () => {
     setShareNotice('');
     setShareError('');
     setSelectedReturnIdx(4);
+    setShowFiveYearTable(false);
     clearLastActionError();
     if (openSheetId && !openSheetId.startsWith('__')) {
       setDraftShares(String(holdings[openSheetId as CompanyId] || 0));
@@ -735,26 +747,27 @@ export const FactorySheet: React.FC = () => {
       );
     }
 
-    // 3. 单公司实业档案抽屉（我的实业份子账 → 真金白银账本 → 近 5 年真金去向 → 底部冷静调股）
+    // 3. 单公司实业档案抽屉（卷宗抬头 → 我的份额黑墨主卡 → 棉纸无框 3 节 → 底部冷静调股）
     const c = getComputedCompany(openSheetId);
     const punchInfo = getActivePunchInfo(c.id);
     const sectorKey = resolvePixelCowSector(c.sector, c.physical.type);
-    const slotLabel = punchInfo
-      ? `第 ${String(punchInfo.holeNumber).padStart(2, '0')} 孔`
-      : '实业档案';
+    const holeLabel = punchInfo
+      ? `${String(punchInfo.holeNumber).padStart(2, '0')} 孔`
+      : null;
     const heldDays = computePunchDays(punchInfo?.record.date);
+    const headerSub = holeLabel
+      ? heldDays !== null
+        ? `${holeLabel} · ${c.code} · 持有 ${heldDays} 天`
+        : `${holeLabel} · ${c.code}`
+      : `实业档案 · ${c.code}`;
     const physicalLine = formatOwnerOutputLine(c);
     const draftNum = Math.max(0, parseInt(draftShares || '0', 10) || 0);
     const previewCompany =
       editingShares && draftNum !== c.shares ? getComputedCompany(c.id, draftNum) : null;
     const divDelta = previewCompany ? previewCompany.dividend - c.dividend : 0;
     const step = c.stepShares || 100;
-    const isFin =
-      c.physical.type === 'bank' ||
-      c.sector.includes('金融') ||
-      c.sector.includes('银行') ||
-      c.sector.includes('保险');
 
+    const onePage = getCompanyOnePage(c.id);
     const fiveYear = getFiveYearReturn(c.id);
     const safeYearIdx = fiveYear
       ? Math.min(Math.max(selectedReturnIdx, 0), fiveYear.years.length - 1)
@@ -766,25 +779,22 @@ export const FactorySheet: React.FC = () => {
           0.01
         )
       : 1;
-    const punchDateDisplay = punchInfo?.record.date
-      ? punchInfo.record.date.replace(/-/g, '.')
-      : '';
+    const hasFiveYearTable = Boolean(onePage && onePage.fiveYear.length > 0);
+    const fiveYearRows = onePage ? onePage.fiveYear : [];
+    const returnRowLabel =
+      onePage && onePage.isFinancial && onePage.allTimeBuybackYi <= 0 ? '分红' : '分红+回购';
 
     return (
       <View className='company-sheet'>
         {/* 块 1 · 卷宗抬头 */}
-        <View className='sheet-header'>
+        <View className='sheet-header is-company'>
           <View className='sheet-company-head'>
-            <View className='co-icon-box'>
-              <PixelCowIcon companyId={c.id} sector={sectorKey} size={36} />
+            <View className='co-icon-box is-sheet'>
+              <PixelCowIcon companyId={c.id} sector={sectorKey} size={34} />
             </View>
             <View className='sheet-company-title-wrap'>
-              <Text className='sheet-title'>{c.name}</Text>
-              <Text className='sheet-sub'>
-                {heldDays !== null
-                  ? `${slotLabel} · ${c.code} · 已静持 ${heldDays} 天`
-                  : `${slotLabel} · ${c.code} · ${c.sector}`}
-              </Text>
+              <Text className='sheet-title is-inline'>{c.name}</Text>
+              <Text className='sheet-sub is-tabular'>{headerSub}</Text>
             </View>
           </View>
           <View className='sheet-close-btn' onClick={closeSheet}>
@@ -792,334 +802,461 @@ export const FactorySheet: React.FC = () => {
           </View>
         </View>
 
-        {/* 块 2 · 我的实业份子账（Business First） */}
+        {/* 块 2 · 上半场：我的份额（唯一一张油墨黑主卡） */}
         <View className='owner-hero-card'>
           <View className='owner-hero-top'>
-            <Text className='owner-hero-kicker'>我的实业份子账</Text>
-            <Text className='owner-hero-alias'>{c.alias}</Text>
+            <Text className='owner-hero-kicker'>我的份额 · 2025</Text>
+            <Text className='owner-hero-shares'>
+              {c.shares > 0 ? `${c.shares} 股` : '空仓留席'}
+            </Text>
           </View>
           <Text className='owner-hero-output'>
             {c.shares > 0 ? physicalLine : '当前已空仓留席（孔位永久保留）'}
           </Text>
-          <View className='owner-hero-foot'>
-            <Text className='owner-hero-scale'>每赚 1 亿归你 ¥{c.per100M.toFixed(1)}</Text>
-            <Text className='owner-hero-shares'>
-              {c.shares > 0 ? `在持 ${c.shares} 股` : '空仓留席'}
-            </Text>
-          </View>
-          {punchInfo?.record.reason && (
-            <View className='owner-hero-memo'>
-              <Text className='sheet-punch-memo-meta'>
-                {punchDateDisplay ? `${punchDateDisplay} 落孔写给自己` : '落孔写给自己'}
-              </Text>
-              <Text className='sheet-punch-memo-text'>「{punchInfo.record.reason}」</Text>
+
+          {c.shares > 0 && (
+            <View className='owner-hero-ledger'>
+              <View className='owner-hero-ledger-col'>
+                <Text className='owner-hero-ledger-k'>营收</Text>
+                <Text className='owner-hero-ledger-v'>{fmtExact(c.revenue)}</Text>
+              </View>
+              <View className='owner-hero-ledger-col'>
+                <Text className='owner-hero-ledger-k'>净利</Text>
+                <Text className='owner-hero-ledger-v'>{fmtExact(c.netProfit)}</Text>
+              </View>
+              <View className='owner-hero-ledger-col'>
+                <Text className='owner-hero-ledger-k'>分红</Text>
+                <Text className='owner-hero-ledger-v is-div'>{fmtExact(c.dividend)}</Text>
+              </View>
             </View>
           )}
-        </View>
 
-        {/* 块 3 · 真金白银账本（去分析师黑话，只摆现金真相） */}
-        <View className='company-ledger-card'>
-          <View className='ledger-card-head'>
-            <Text className='ledger-card-title'>真金白银账本</Text>
-            <Text className='ledger-card-tag'>近四季滚动</Text>
-          </View>
-
-          <View className='owner-ledger-rows'>
-            <View className='owner-ledger-row'>
-              <Text className='owner-ledger-k'>归属营业收入</Text>
-              <Text className='owner-ledger-v'>{fmtExact(c.revenue)}</Text>
-            </View>
-            <View className='owner-ledger-row'>
-              <Text className='owner-ledger-k'>归属净利润</Text>
-              <Text className='owner-ledger-v'>{fmtExact(c.netProfit)}</Text>
-            </View>
-            {!isFin && (
-              <View className='owner-ledger-row'>
-                <Text className='owner-ledger-k'>归属自由现金流</Text>
-                <Text className={`owner-ledger-v ${c.dividendWarning ? 'is-warn' : ''}`}>
-                  {fmtExact(c.freeCashFlow)}
-                </Text>
-              </View>
-            )}
-            <View className='owner-ledger-row is-dividend'>
-              <Text className='owner-ledger-k is-dividend'>归属现金分红</Text>
-              <Text className='owner-ledger-v is-dividend'>{fmtExact(c.dividend)}</Text>
-            </View>
-          </View>
-
-          <View className={`ledger-health-note ${c.dividendWarning ? 'is-warn' : ''}`}>
-            {c.dividendWarning && <View className='h-dot is-watch' />}
-            <Text className={`ledger-health-text ${c.dividendWarning ? 'is-warn' : ''}`}>
-              {c.dividendNote}
-            </Text>
+          <View className='owner-hero-foot'>
+            <Text className='owner-hero-scale'>每亿归你 ¥{c.per100M.toFixed(1)}</Text>
           </View>
         </View>
 
-        {/* 块 4 · 近 5 年「真金去向」（96px 微柱） */}
-        {fiveYear && (
-          <View className='capital-alloc-card'>
-            <View className='capital-alloc-head'>
-              <View>
-                <Text className='ledger-card-title'>近 5 年真金去向</Text>
-                <Text className='capital-alloc-sub'>2021–2025 每股分红 + 注销回购</Text>
-              </View>
-              <View className='capital-alloc-total-wrap'>
-                <Text className='capital-alloc-total'>¥{fiveYear.fiveYearTotal.toFixed(2)}</Text>
-                <Text className='capital-alloc-total-k'>5年每股累计</Text>
-              </View>
-            </View>
+        {/* 下半场 · 棉纸无框卷宗 */}
 
-            <View className='capital-bars-grid'>
-              {fiveYear.years.map((item, idx) => {
-                const total = item.dividendPerShare + item.cancelBuybackPerShare;
-                const maxBarPx = 52;
-                const totalH =
-                  total > 0 ? Math.max(4, Math.round((total / maxAnnualReturn) * maxBarPx)) : 2;
-                const buybackH =
-                  item.cancelBuybackPerShare > 0
-                    ? Math.max(3, Math.round((item.cancelBuybackPerShare / total) * totalH))
-                    : 0;
-                const divH = Math.max(total > 0 ? 2 : 0, totalH - buybackH);
-                const isSelected = idx === safeYearIdx;
-                const labelVal = total >= 10 ? total.toFixed(1) : total.toFixed(2);
-
-                return (
-                  <View
-                    key={item.year}
-                    className={`capital-bar-col ${isSelected ? 'is-selected' : ''}`}
-                    onClick={() => setSelectedReturnIdx(idx)}
-                  >
-                    <Text className={`capital-bar-val ${isSelected ? 'is-selected' : ''}`}>
-                      {labelVal}
-                    </Text>
-                    <View className='capital-bar-track'>
-                      <View className={`capital-bar-stack ${isSelected ? 'is-selected' : ''}`}>
-                        {buybackH > 0 && (
-                          <View
-                            className='capital-bar-buyback'
-                            style={{ height: `${buybackH}px` }}
-                          />
-                        )}
-                        {divH > 0 && (
-                          <View
-                            className='capital-bar-div'
-                            style={{ height: `${divH}px` }}
-                          />
-                        )}
-                      </View>
-                    </View>
-                    <Text className={`capital-bar-year ${isSelected ? 'is-selected' : ''}`}>
-                      {item.year}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-
-            <View className='capital-alloc-foot'>
-              <View className='capital-legend'>
-                <View className='capital-legend-item'>
-                  <View className='capital-legend-dot is-div' />
-                  <Text className='capital-legend-txt'>分红</Text>
-                </View>
-                <View className='capital-legend-item'>
-                  <View className='capital-legend-dot is-buyback' />
-                  <Text className='capital-legend-txt'>注销回购</Text>
-                </View>
-              </View>
-              {selectedYearItem && (
-                <Text className='capital-detail-readout'>
-                  {selectedYearItem.cancelBuybackPerShare > 0
-                    ? `${selectedYearItem.year}：分红 ¥${selectedYearItem.dividendPerShare.toFixed(2)} + 回购 ¥${selectedYearItem.cancelBuybackPerShare.toFixed(2)}`
-                    : `${selectedYearItem.year}：分红 ¥${selectedYearItem.dividendPerShare.toFixed(2)} · 无注销回购`}
+        {/* 块 3 · 上市以来 */}
+        {onePage && (
+          <View className='onepage-section is-first'>
+            <Text className='onepage-sec-title'>上市以来</Text>
+            <View className='onepage-alltime-grid'>
+              <View className='onepage-alltime-col'>
+                <Text className='onepage-alltime-k'>累计回馈</Text>
+                <Text className='onepage-alltime-v'>
+                  {fmtYiCompact(onePage.allTimeReturnYi)}
                 </Text>
-              )}
-            </View>
-
-            <View className='ledger-health-note'>
-              <Text className='ledger-health-text'>
-                {getCapitalAllocationSummary(fiveYear)}
-              </Text>
+                <Text className='onepage-alltime-sub'>
+                  {onePage.allTimeBuybackYi > 0
+                    ? `含${fmtYiCompact(onePage.allTimeBuybackYi)}回购`
+                    : '现金分红'}
+                </Text>
+              </View>
+              <View className='onepage-alltime-col'>
+                <Text className='onepage-alltime-k'>累计融资</Text>
+                <Text className='onepage-alltime-v'>
+                  {fmtYiCompact(onePage.allTimeFinancingYi)}
+                </Text>
+                <Text className='onepage-alltime-sub'>股权融资</Text>
+              </View>
+              <View className='onepage-alltime-col'>
+                <Text className='onepage-alltime-k'>回报倍数</Text>
+                <Text className='onepage-alltime-v is-oak'>
+                  {onePage.returnToFinancing.toFixed(1)}x
+                </Text>
+                <Text className='onepage-alltime-sub'>回馈/融资</Text>
+              </View>
             </View>
           </View>
         )}
 
-        {/* 块 5 · 冷静调股（收在最底端） */}
-        <View className='bento-share-card'>
+        {/* 块 4 · 主营构成 */}
+        {onePage && onePage.revenueMix.length > 0 && (
+          <View className='onepage-section'>
+            <View className='onepage-sec-head'>
+              <Text className='onepage-sec-title is-inline'>主营构成</Text>
+              <Text className='onepage-sec-meta'>{onePage.mixYear}</Text>
+            </View>
+            <View className='onepage-mix-bar'>
+              {onePage.revenueMix.map((seg, idx) => (
+                <View
+                  key={`${seg.name}-${idx}`}
+                  className='onepage-mix-seg'
+                  style={{
+                    width: `${seg.pct}%`,
+                    backgroundColor: MIX_SEGMENT_COLORS[idx % MIX_SEGMENT_COLORS.length],
+                  }}
+                />
+              ))}
+            </View>
+            <View className='onepage-mix-legend'>
+              {onePage.revenueMix.map((seg, idx) => (
+                <View key={`${seg.name}-${idx}`} className='onepage-mix-item'>
+                  <View
+                    className='onepage-mix-dot'
+                    style={{
+                      backgroundColor: MIX_SEGMENT_COLORS[idx % MIX_SEGMENT_COLORS.length],
+                    }}
+                  />
+                  <Text className='onepage-mix-txt'>
+                    {seg.name} {seg.pct.toFixed(1)}%
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* 块 5 · 公司 5 年（默认每股分红回购微柱，按需展开 5 年亿元细线纸表） */}
+        {(fiveYear || hasFiveYearTable) && (
+          <View className='onepage-section'>
+            <View className='onepage-sec-head'>
+              <View className='onepage-5y-title-wrap'>
+                <Text className='onepage-sec-title is-inline'>公司 5 年</Text>
+                <Text className='onepage-5y-sub'>
+                  {showFiveYearTable && hasFiveYearTable
+                    ? '2021–2025 公开年报'
+                    : '每股分红与回购'}
+                </Text>
+              </View>
+              {hasFiveYearTable && (
+                <View
+                  className='onepage-5y-toggle'
+                  onClick={() => setShowFiveYearTable((v) => !v)}
+                >
+                  <Text className='onepage-5y-toggle-txt'>
+                    {showFiveYearTable ? '收起 ▴' : '5 年财报 ▾'}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {(!showFiveYearTable || !hasFiveYearTable) && fiveYear ? (
+              <View className='onepage-compact-wrap'>
+                <View className='onepage-bars-row'>
+                  {fiveYear.years.map((item, idx) => {
+                    const total = item.dividendPerShare + item.cancelBuybackPerShare;
+                    const maxBarPx = 42;
+                    const totalH =
+                      total > 0 ? Math.max(8, Math.round((total / maxAnnualReturn) * maxBarPx)) : 4;
+                    const buybackH =
+                      item.cancelBuybackPerShare > 0
+                        ? Math.max(4, Math.round((item.cancelBuybackPerShare / total) * totalH))
+                        : 0;
+                    const divH = Math.max(4, totalH - buybackH);
+                    const isSelected = idx === safeYearIdx;
+
+                    return (
+                      <View
+                        key={item.year}
+                        className={`onepage-bar-col ${isSelected ? 'is-selected' : ''}`}
+                        onClick={() => setSelectedReturnIdx(idx)}
+                      >
+                        <View className={`onepage-bar-stack ${isSelected ? 'is-selected' : ''}`}>
+                          {buybackH > 0 && (
+                            <View
+                              className='onepage-bar-buyback'
+                              style={{ height: `${buybackH}px` }}
+                            />
+                          )}
+                          <View
+                            className={`onepage-bar-div ${isSelected ? 'is-selected' : ''}`}
+                            style={{ height: `${divH}px` }}
+                          />
+                        </View>
+                        <Text className={`onepage-bar-year ${isSelected ? 'is-selected' : ''}`}>
+                          {item.year}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+
+                <View className='onepage-bars-foot'>
+                  {selectedYearItem && (
+                    <Text className='onepage-bars-readout'>
+                      {selectedYearItem.cancelBuybackPerShare > 0
+                        ? `${selectedYearItem.year} 每股分红 ¥${selectedYearItem.dividendPerShare.toFixed(2)} · 回购 ¥${selectedYearItem.cancelBuybackPerShare.toFixed(2)}`
+                        : `${selectedYearItem.year} 每股分红 ¥${selectedYearItem.dividendPerShare.toFixed(2)}`}
+                    </Text>
+                  )}
+                  <Text className='onepage-bars-sum'>
+                    5年 ¥{fiveYear.fiveYearTotal.toFixed(1)}/股
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              hasFiveYearTable && (
+                <View className='onepage-tbl'>
+                  <View className='onepage-tbl-head'>
+                    <Text className='onepage-tbl-th is-label'>亿元</Text>
+                    {fiveYearRows.map((row, idx) => (
+                      <Text
+                        key={row.year}
+                        className={`onepage-tbl-th ${
+                          idx === fiveYearRows.length - 1 ? 'is-latest' : ''
+                        }`}
+                      >
+                        {String(row.year).slice(-2)}
+                      </Text>
+                    ))}
+                  </View>
+
+                  <View className='onepage-tbl-row'>
+                    <Text className='onepage-tbl-label'>营收</Text>
+                    {fiveYearRows.map((row, idx) => (
+                      <Text
+                        key={row.year}
+                        className={`onepage-tbl-val ${
+                          row.revenueYi < 0
+                            ? 'is-neg'
+                            : idx === fiveYearRows.length - 1
+                              ? 'is-latest'
+                              : ''
+                        }`}
+                      >
+                        {fmtTableYi(row.revenueYi)}
+                      </Text>
+                    ))}
+                  </View>
+
+                  <View className='onepage-tbl-row'>
+                    <Text className='onepage-tbl-label'>净利</Text>
+                    {fiveYearRows.map((row, idx) => (
+                      <Text
+                        key={row.year}
+                        className={`onepage-tbl-val ${
+                          row.netProfitYi < 0
+                            ? 'is-neg'
+                            : idx === fiveYearRows.length - 1
+                              ? 'is-latest'
+                              : ''
+                        }`}
+                      >
+                        {fmtTableYi(row.netProfitYi)}
+                      </Text>
+                    ))}
+                  </View>
+
+                  {onePage && !onePage.isFinancial && (
+                    <View className='onepage-tbl-row'>
+                      <Text className='onepage-tbl-label'>自由现金流</Text>
+                      {fiveYearRows.map((row, idx) => {
+                        const val = row.fcfYi;
+                        return (
+                          <Text
+                            key={row.year}
+                            className={`onepage-tbl-val ${
+                              val !== null && val < 0
+                                ? 'is-neg'
+                                : idx === fiveYearRows.length - 1
+                                  ? 'is-latest'
+                                  : ''
+                            }`}
+                          >
+                            {val === null ? '—' : fmtTableYi(val)}
+                          </Text>
+                        );
+                      })}
+                    </View>
+                  )}
+
+                  <View className='onepage-tbl-row is-last is-green'>
+                    <Text className='onepage-tbl-label is-green'>{returnRowLabel}</Text>
+                    {fiveYearRows.map((row) => (
+                      <Text key={row.year} className='onepage-tbl-val is-green'>
+                        {fmtTableYi(row.returnYi)}
+                      </Text>
+                    ))}
+                  </View>
+                </View>
+              )
+            )}
+          </View>
+        )}
+
+        {/* 块 6 · 底部冷静调股（默认极简居中下划线，点开即展开） */}
+        <View className='sheet-adjust-section'>
           {shareNotice && !editingShares && (
-            <View className='bento-alert is-sage' style={{ marginBottom: '10px' }}>
+            <View className='bento-alert is-sage' style={{ marginBottom: '10px', marginTop: '0px' }}>
               <Text>{shareNotice}</Text>
             </View>
           )}
 
           {!editingShares ? (
-            <View
-              className='sheet-adjust-trigger'
-              onClick={() => {
-                setEditingShares(true);
-                setConfirmingClear(false);
-                setShareNotice('');
-                setShareError('');
-                setDraftShares(String(c.shares));
-              }}
-            >
-              <Text className='sheet-adjust-trigger-text'>调整持股 / 清仓</Text>
+            <View className='sheet-adjust-center'>
+              <View
+                className='sheet-adjust-link-btn'
+                onClick={() => {
+                  setEditingShares(true);
+                  setConfirmingClear(false);
+                  setShareNotice('');
+                  setShareError('');
+                  setDraftShares(String(c.shares));
+                }}
+              >
+                <Text className='sheet-adjust-link-txt'>调股 / 清仓</Text>
+              </View>
             </View>
           ) : (
-            <View className='bento-share-editor is-bottom'>
-              <View className='bento-share-editor-head'>
-                <Text className='mono-xs'>修改当前持股（{c.shares} 股）</Text>
-                <Text
-                  className='bento-share-cancel-link'
-                  onClick={() => {
-                    setEditingShares(false);
-                    setConfirmingClear(false);
-                    setShareError('');
-                    setDraftShares(String(c.shares));
-                  }}
-                >
-                  取消
-                </Text>
-              </View>
-
-              <View className='bento-share-input-row'>
-                <View
-                  className='bento-step-btn'
-                  onClick={() => {
-                    const next = Math.max(0, draftNum - step);
-                    setDraftShares(String(next));
-                    setShareError('');
-                    clearLastActionError();
-                  }}
-                >
-                  <Text>-{step}</Text>
+            <View className='sheet-editor-box'>
+              <View className='bento-share-editor is-bottom'>
+                <View className='bento-share-editor-head'>
+                  <Text className='mono-xs'>修改持股（当前 {c.shares} 股）</Text>
+                  <Text
+                    className='bento-share-cancel-link'
+                    onClick={() => {
+                      setEditingShares(false);
+                      setConfirmingClear(false);
+                      setShareError('');
+                      setDraftShares(String(c.shares));
+                    }}
+                  >
+                    取消
+                  </Text>
                 </View>
-                <View className='bento-field-input-wrap is-center'>
-                  <Input
-                    className='bento-field-input is-center'
-                    type='number'
-                    placeholder='输入股数'
-                    value={draftShares}
-                    onInput={(e) => {
-                      setDraftShares(e.detail.value || '');
+
+                <View className='bento-share-input-row'>
+                  <View
+                    className='bento-step-btn is-paper'
+                    onClick={() => {
+                      const next = Math.max(0, draftNum - step);
+                      setDraftShares(String(next));
                       setShareError('');
                       clearLastActionError();
                     }}
-                  />
-                  <Text className='bento-field-unit'>股</Text>
-                </View>
-                <View
-                  className='bento-step-btn'
-                  onClick={() => {
-                    const next = Math.min(MAX_HOLDING_SHARES, draftNum + step);
-                    setDraftShares(String(next));
-                    setShareError('');
-                    clearLastActionError();
-                  }}
-                >
-                  <Text>+{step}</Text>
-                </View>
-              </View>
-
-              {previewCompany && (
-                <Text className='bento-share-preview'>
-                  预计年分红 {fmtExact(previewCompany.dividend)}（
-                  {divDelta >= 0 ? '+' : '-'}
-                  {fmtExact(Math.abs(divDelta))}）
-                </Text>
-              )}
-
-              {(shareError || lastActionError) && (
-                <View className='bento-alert is-danger' style={{ marginTop: '8px' }}>
-                  <Text>{shareError || lastActionError}</Text>
-                </View>
-              )}
-
-              <View className='bento-share-actions'>
-                <View
-                  className={`bento-btn is-dark is-flex ${punchBusy ? 'is-disabled' : ''}`}
-                  onClick={async () => {
-                    if (punchBusy) return;
-                    setShareError('');
-                    clearLastActionError();
-                    if (draftNum === 0) {
-                      setConfirmingClear(true);
-                      return;
-                    }
-                    const effectiveMax =
-                      c.totalShares > 0
-                        ? Math.min(c.totalShares, MAX_HOLDING_SHARES)
-                        : MAX_HOLDING_SHARES;
-                    if (draftNum > MAX_HOLDING_SHARES) {
-                      setShareError('单家公司持股数不能超过 1000 万股');
-                      return;
-                    }
-                    if (draftNum > effectiveMax) {
-                      setShareError('持股数不能超过该公司总股本');
-                      return;
-                    }
-                    const ok = await saveShares(c.id, draftNum);
-                    if (ok) {
-                      setEditingShares(false);
-                      setConfirmingClear(false);
-                      setShareNotice(`已更新持股为 ${draftNum} 股`);
-                    }
-                  }}
-                >
-                  <Text>{punchBusy ? '保存中...' : '保存股数'}</Text>
-                </View>
-                <View
-                  className={`bento-btn is-danger-ghost ${punchBusy ? 'is-disabled' : ''}`}
-                  onClick={() => {
-                    if (!punchBusy) setConfirmingClear((v) => !v);
-                  }}
-                >
-                  <Text>{confirmingClear ? '取消清仓' : '清仓'}</Text>
-                </View>
-              </View>
-
-              {confirmingClear && (
-                <View className='bento-clear-box'>
-                  <Text className='bento-clear-title'>
-                    确认清仓至 0 股？（
-                    {punchInfo
-                      ? `第 ${String(punchInfo.holeNumber).padStart(2, '0')} 孔永久保留`
-                      : c.code}
-                    ）
-                  </Text>
-                  <Text className='bento-clear-desc'>
-                    清仓后移出在持列表，永久打孔席位仍保留，日后买回不再消耗新孔。
-                  </Text>
-                  <View className='bento-share-actions' style={{ marginTop: '10px' }}>
-                    <View
-                      className='bento-btn is-muted is-flex'
-                      onClick={() => setConfirmingClear(false)}
-                    >
-                      <Text>取消</Text>
-                    </View>
-                    <View
-                      className={`bento-btn is-danger is-flex ${punchBusy ? 'is-disabled' : ''}`}
-                      onClick={async () => {
-                        if (punchBusy) return;
-                        const ok = await removeCompany(c.id);
-                        if (ok) {
-                          setConfirmingClear(false);
-                          setEditingShares(false);
-                          closeSheet();
-                        }
+                  >
+                    <Text>-{step}</Text>
+                  </View>
+                  <View className='bento-field-input-wrap is-center is-paper'>
+                    <Input
+                      className='bento-field-input is-center'
+                      type='number'
+                      placeholder='输入股数'
+                      value={draftShares}
+                      onInput={(e) => {
+                        setDraftShares(e.detail.value || '');
+                        setShareError('');
+                        clearLastActionError();
                       }}
-                    >
-                      <Text>确认清仓</Text>
-                    </View>
+                    />
+                    <Text className='bento-field-unit'>股</Text>
+                  </View>
+                  <View
+                    className='bento-step-btn is-paper'
+                    onClick={() => {
+                      const next = Math.min(MAX_HOLDING_SHARES, draftNum + step);
+                      setDraftShares(String(next));
+                      setShareError('');
+                      clearLastActionError();
+                    }}
+                  >
+                    <Text>+{step}</Text>
                   </View>
                 </View>
-              )}
+
+                {previewCompany && (
+                  <Text className='bento-share-preview'>
+                    预计年分红 {fmtExact(previewCompany.dividend)}（
+                    {divDelta >= 0 ? '+' : '-'}
+                    {fmtExact(Math.abs(divDelta))}）
+                  </Text>
+                )}
+
+                {(shareError || lastActionError) && (
+                  <View className='bento-alert is-danger' style={{ marginTop: '8px' }}>
+                    <Text>{shareError || lastActionError}</Text>
+                  </View>
+                )}
+
+                <View className='bento-share-actions'>
+                  <View
+                    className={`bento-btn is-dark is-flex ${punchBusy ? 'is-disabled' : ''}`}
+                    onClick={async () => {
+                      if (punchBusy) return;
+                      setShareError('');
+                      clearLastActionError();
+                      if (draftNum === 0) {
+                        setConfirmingClear(true);
+                        return;
+                      }
+                      const effectiveMax =
+                        c.totalShares > 0
+                          ? Math.min(c.totalShares, MAX_HOLDING_SHARES)
+                          : MAX_HOLDING_SHARES;
+                      if (draftNum > MAX_HOLDING_SHARES) {
+                        setShareError('单家公司持股数不能超过 1000 万股');
+                        return;
+                      }
+                      if (draftNum > effectiveMax) {
+                        setShareError('持股数不能超过该公司总股本');
+                        return;
+                      }
+                      const ok = await saveShares(c.id, draftNum);
+                      if (ok) {
+                        setEditingShares(false);
+                        setConfirmingClear(false);
+                        setShareNotice(`已更新持股为 ${draftNum} 股`);
+                      }
+                    }}
+                  >
+                    <Text>{punchBusy ? '保存中...' : '保存股数'}</Text>
+                  </View>
+                  <View
+                    className={`bento-btn is-danger-ghost ${punchBusy ? 'is-disabled' : ''}`}
+                    onClick={() => {
+                      if (!punchBusy) setConfirmingClear((v) => !v);
+                    }}
+                  >
+                    <Text>{confirmingClear ? '取消清仓' : '清仓'}</Text>
+                  </View>
+                </View>
+
+                {confirmingClear && (
+                  <View className='bento-clear-box'>
+                    <Text className='bento-clear-title'>
+                      确认清仓至 0 股？（
+                      {punchInfo
+                        ? `第 ${String(punchInfo.holeNumber).padStart(2, '0')} 孔永久保留`
+                        : c.code}
+                      ）
+                    </Text>
+                    <Text className='bento-clear-desc'>
+                      清仓后移出在持列表，永久打孔席位仍保留，日后买回不再消耗新孔。
+                    </Text>
+                    <View className='bento-share-actions' style={{ marginTop: '10px' }}>
+                      <View
+                        className='bento-btn is-muted is-flex'
+                        onClick={() => setConfirmingClear(false)}
+                      >
+                        <Text>取消</Text>
+                      </View>
+                      <View
+                        className={`bento-btn is-danger is-flex ${punchBusy ? 'is-disabled' : ''}`}
+                        onClick={async () => {
+                          if (punchBusy) return;
+                          const ok = await removeCompany(c.id);
+                          if (ok) {
+                            setConfirmingClear(false);
+                            setEditingShares(false);
+                            closeSheet();
+                          }
+                        }}
+                      >
+                        <Text>确认清仓</Text>
+                      </View>
+                    </View>
+                  </View>
+                )}
+              </View>
             </View>
           )}
         </View>
 
         <Text className='sheet-disclaimer'>
-          数据均来自上市公司公开披露财报，仅供个人记录参考，不构成投资建议，与所涉上市公司无任何官方关联。
+          数据取自上市公司公开财报，仅供个人记录，不构成投资建议。
         </Text>
       </View>
     );

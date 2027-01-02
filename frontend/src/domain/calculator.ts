@@ -289,14 +289,10 @@ export function formatOwnerOutputLine(c: ComputedCompany): string {
   const unit = c.physical.unitName;
 
   if (c.physical.type === 'bank') {
-    const dep = Math.round((c.physical.depositsTotal || 0) * c.ratio).toLocaleString();
-    if (c.id === 'cmb') {
-      return `发放零售贷款 ¥${qty}万 · 吸收存款 ¥${dep}万`;
-    }
     if (c.id === 'pingan') {
-      return `承保保单 ¥${qty}万 · 管理资产 ¥${dep}万`;
+      return `承保保单 ¥${qty}万`;
     }
-    return `发放实体贷款 ¥${qty}万 · 吸收存款 ¥${dep}万`;
+    return `发放贷款 ¥${qty}万`;
   }
 
   switch (c.id) {
